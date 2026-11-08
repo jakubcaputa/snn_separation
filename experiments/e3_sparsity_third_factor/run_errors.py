@@ -84,6 +84,7 @@ def main():
     ap.add_argument('--neuron', choices=['izh', 'lif'], required=True)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--order-seed', type=int, default=0)
+    ap.add_argument('--out-sub', default='e39', help='2026-11-01: podkatalog wyników (potwierdzenie E3.11 → e39_confirm)')
     a = ap.parse_args()
     t0 = time.time()
     ctx = Ctx(a.neuron, a.seed, a.order_seed)
@@ -111,8 +112,8 @@ def main():
             print(f"  {rule:6s} {c:21s} acc {d['acc_class']:.3f}  w zadaniu {d['acc_within']:.3f}  "
                   f"po korekcie {d['acc_debiased']:.3f}  błędy→nowsze {d['err_newer']:.2f} →ostatnie {d['err_last']:.2f}", flush=True)
     out['elapsed_s'] = time.time() - t0
-    os.makedirs(os.path.join(RES, 'e39'), exist_ok=True)
-    fn = os.path.join(RES, 'e39', f'{a.neuron}_s{a.seed}_o{a.order_seed}.json')
+    os.makedirs(os.path.join(RES, a.out_sub), exist_ok=True)
+    fn = os.path.join(RES, a.out_sub, f'{a.neuron}_s{a.seed}_o{a.order_seed}.json')
     json.dump(out, open(fn, 'w'))
     print('saved', fn, f'{time.time() - t0:.0f}s')
 

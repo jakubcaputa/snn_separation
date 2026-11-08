@@ -260,3 +260,200 @@ ukryta między DG a czytnikiem (albo plastyczne połączenia PP→DG), uczona tr
 z sygnałem zwrotnym od wybranego wyjścia (typu AGREL, Roelfsema & van Ooyen 2005).
 Kodów nie da się wtedy liczyć z góry — wymaga symulacji w pętli na GPU. Rozpocząć po
 wynikach E3.5 i E3.6.
+
+### 6l. E3.10 — sterowanie rzadkością a standardowa korekta przechylenia (zapisane 2026-11-01, PRZED uruchomieniem)
+
+**Pytanie** (Q-ML1, README sek. 6a): skoro przy czytnikach z osłabianiem korzystne sterowanie działa
+przez przechylenie wyjść (E3.9), czy daje coś ponad standardową korektę bez starych danych?
+Korekta: **WA** (weight aligning, Zhao i in. 2020) — po nauce zadania t wagi wyjść klas zadania t
+mnożone przez γ = średnia norma wag klas starszych / średnia norma wag klas zadania t; dalsza nauka
+startuje z wyrównanych wag. Skrypt `run_wa.py`: czytniki rstdp, delta (rgate pominięty — normalizuje
+kolumny, WA nic w nim nie zmienia); warunki mod, matched_mod, inv, matched_inv, matched_inv_evalrest,
+każdy bez WA i z WA; sieci 0–4 × kolejności 0, 1; oba neurony; hiperparametry bez zmian.
+
+**Kryteria** (każde osobno dla neuronu × czytnika — 4 komórki; Wilcoxon parowany, 10 przebiegów):
+- **H-W1 (WA działa, test poprawności):** BWT(matched_inv, WA) − BWT(matched_inv, bez WA) > 0,
+  p < 0.05, ≥ 8/10.
+- **H-W2 (główne — sterowanie ponad WA):** przy WA Δ(−1) = BWT(inv) − BWT(matched_inv) > 0,
+  p < 0.05, ≥ 8/10.
+- **H-W3 (pomocniczo — co jest silniejsze):** porównanie BWT(inv, bez WA) z BWT(matched_inv, WA)
+  — opisowo, z ACC obok.
+
+**Werdykt:** „sterowanie rzadkością dodaje coś ponad WA”, jeśli H-W2 przechodzi w ≥ 3/4 komórkach;
+„WA zastępuje sterowanie”, jeśli H-W2 nie przechodzi w żadnej, a średnie Δ(−1) przy WA ≤ 0.02 we
+wszystkich; w pozostałych przypadkach — częściowo. Raportujemy też Δ(−1) przy WA względem
+`matched_inv_evalrest` i Δ(+1) („nowość → rzadziej”) przy WA.
+
+### 6m. E3.11 — potwierdzenie E3.9 i E3.5 na nowych sieciach (zapisane 2026-11-01, PRZED uruchomieniem)
+
+**Pytanie** (Q-ML2): czy kluczowe wyniki z sieci 0–4 powtarzają się na sieciach 5–9 (nieużywanych
+w E3.5, E3.8, E3.9; użytych tylko w potwierdzeniu E3.3)? Hiperparametry, regulator i kod bez zmian;
+wyniki w osobnych katalogach (`results/e35_confirm/`, `results/e39_confirm/`).
+
+**Kryteria** (sieci 5–9 × kolejności 0, 1 = 10 przebiegów na komórkę; Wilcoxon parowany):
+- **E3.5 (architektura domyślna, `run_dose.py`):** Δ(+1) > 0 dla rgate oraz Δ(+1) < 0 dla R-STDP
+  i delty, w każdej z 6 komórek (neuron × czytnik) p < 0.05 i właściwy znak w ≥ 8/10.
+  Potwierdzone, jeśli przechodzi 6/6.
+- **E3.9 (`run_errors.py`):** kryteria H-R1, H-R2, H-R3 z sek. 6h bez zmian, dla R-STDP i delty
+  u obu neuronów. Potwierdzone, jeśli przechodzi to samo co na sieciach 0–4 (H-R1, H-R2 wszędzie;
+  H-R3 dla delty); osobno raportujemy, czy H-R3 dla R-STDP przechodzi na nowych sieciach.
+
+### 6n. Program „mapa warunków” E3.12–E3.15 — protokół eksploracji i potwierdzenia (zapisane 2026-11-03, PRZED uruchomieniem)
+
+**Cel** (po rozmowie z promotorem, artykuł ML na ECAI): znaleźć i potwierdzić warunki, w których
+sterowanie rzadkością DG sygnałem nowości zmniejsza zapominanie — i opisać całą mapę, nie tylko
+warunki pozytywne. Osie: **A** czym sterujemy (A1 hamowanie toniczne `K` — zrobione; A2 poziom k-WTA,
+czyli hamowanie zależne od aktywności; A3 rekrutacja rzadko używanych neuronów), **B** reguła uczenia,
+**C** rozmiar warstwy N, **D** zadanie.
+
+**Faza 1 — eksploracja (sieci 0–4 × kolejności 0, 1; Split-MNIST):**
+- **E3.12 (A2, `run_knobs.py --knob kwta`):** kod = k-WTA (binarny, top-k napędu X·M, fan-in 30),
+  nowość przesuwa f między 10% a 2.5% (f_c = 5%, r = 4, ustalone z góry); warunki mod (g = +1), inv
+  (g = −1) i stałe f o ich średnich; czytniki rgate, fly, rstdp, delta; N ∈ {1000, 2000, 5000, 10000, 20000}.
+- **E3.13 (A3, `run_knobs.py --knob recruit`):** k-WTA przy stałym f = 5%; przy wyborze top-k napęd
+  neuronu j dostaje premię n·β·σ·(1 − u_j / max u), gdzie n = nowość z regulatora (0–1), σ = SD napędu
+  w obrazie, u_j = średnia krocząca aktywności neuronu (τ = 2000 obrazów), β = 1 (ustalone z góry).
+  Warunki: `rec` (premia bramkowana nowością), `rec_always` (premia zawsze, bez nowości), `rec_rand`
+  (premia bramkowana nowością, ale dla losowych neuronów zamiast rzadko używanych), `fixed` (bez premii).
+  Przy teście bez premii. Te same czytniki i N. Liczba aktywnych neuronów jest identyczna we wszystkich
+  warunkach, więc kontrola o dopasowanej średniej nie jest potrzebna.
+- Hiperparametry: η każdego czytnika strojone dla każdego N na sieci 99 (MNIST statycznie, walidacja),
+  regulator (a, b) z pilotażu na sieci 99 — przed fazą 1, bez zaglądania do Split-MNIST.
+
+**Reguła wyboru kandydatów (z fazy 1 do potwierdzenia):** komórka = sterowanie × czytnik × N. Efekt
+= BWT(warunek) − BWT(kontrola): dla A2 kontrola = stałe f o tej samej średniej; dla A3 `rec` względem
+każdej z trzech kontroli (`fixed`, `rec_always`, `rec_rand`). Kandydat, jeśli efekt ≥ +0.02, Wilcoxon
+p < 0.01 i ≥ 9/10 dodatnich, a ACC nie spada o więcej niż 0.01 (dla A3: względem wszystkich trzech
+kontroli naraz). **Raportujemy wszystkie komórki** (mapa), z liczbą przetestowanych komórek.
+
+**Faza 2 — sieci głębokie (E3.14):** k-WTA w warstwach ukrytych MLP (2–3 warstwy, backprop), te same
+warianty A2/A3 i kontrole, oraz odniesienia fine-tuning i EWC. Kryteria zapisane osobno przed fazą 2.
+
+**Faza 3 — potwierdzenie (E3.15):** każdy kandydat na sieciach 5–9 × kolejności 0, 1 na Split-MNIST oraz
+na drugim zadaniu (Split-FashionMNIST albo cechy CIFAR-10 — do ustalenia przed fazą 3), bez zmiany
+hiperparametrów. Potwierdzony, jeśli efekt > 0, p < 0.05, ≥ 8/10 na obu zadaniach.
+
+### 6o. E3.14 — sieci głębokie uczone backpropem (zapisane 2026-11-03, PRZED uruchomieniem)
+
+**Pytanie** (argument promotora i moje wcześniejsze zastrzeżenie: dotąd sterowaliśmy tylko stałą warstwą DG):
+czy sterowanie rzadkością **warstw ukrytych, które się uczą**, zmniejsza zapominanie? Skrypt `run_deep.py`:
+MLP z D warstwami ukrytymi po H jednostek (ReLU + k-WTA), SGD, batch 32, jedna epoka na zadanie, Split-MNIST
+class-incremental; sieci 0–4 × kolejności 0, 1. Osie: strata {`ce`, `masked` — CE tylko po klasach obecnych
+w batchu, odpowiednik „bez osłabiania”} × D {1, 2, 3} × H {500, 2000, 5000} = 18 komórek. f jak w E3.12
+(10% / 2.5%, f_c = 5%). lr, a, b, λ strojone na sieci 99. Warunki: A2 mod/inv z kontrolami, A3 rec z trzema
+kontrolami, odniesienia: bez k-WTA (`relu`), EWC.
+
+**Przewidywanie (z E3.5):** przy `masked` kierunek „nowość → rzadziej” zmniejsza zapominanie, przy `ce` —
+„nowość → gęściej”. Wynik raportujemy jako mapę 18 komórek.
+
+**Reguła wyboru kandydatów i potwierdzenie:** jak w sek. 6n (efekt ≥ 0.02, p < 0.01, ≥ 9/10, ACC nie spada
+o więcej niż 0.01; dla A3 względem wszystkich trzech kontroli). Odniesienia EWC i `relu` — opisowo.
+
+### 6p. Dopisek do sek. 6n: bliskie trafienie `rgate` (zapisane 2026-11-03, po obejrzeniu mapy N = 1000–5000, PRZED potwierdzeniem)
+
+Regułę kandydatów stosujemy bez zmian. E3.12 × rgate × „nowość → rzadziej” ma +0.016…+0.019 (10/10), czyli poniżej
+progu 0.02, ale to czytnik o wysokiej ACC, a kierunek zgadza się z E3.5. Włączamy go do E3.15 jako **test dodatkowy,
+oznaczony jako spoza reguły** (efekt zauważony po obejrzeniu danych), z tym samym kryterium potwierdzenia.
+
+### 6q. Poprawka do E3.15 i potwierdzenie kandydatów z E3.14 (zapisane 2026-11-04, po obejrzeniu pierwszych wyników E3.15, PRZED poniższymi przebiegami)
+
+**Poprawka protokołu — CIFAR-10.** Sek. 6n zakładała te same hiperparametry co na MNIST. Na cechach CIFAR-10 test okazał
+się nieważny: ACC 0.11–0.15 przy kodzie niosącym informację (regresja logistyczna na k-WTA 0.76, na cechach 0.86), bo η
+z MNIST jest za małe (rgate statycznie: 0.10 przy η = 0.01, 0.63 przy η = 0.2). Pierwsze przebiegi raportujemy jako nierozstrzygające.
+Powtórka: η z siatki rozszerzonej (rgate {0.01, 0.05, 0.2, 0.5}, rstdp {0.25, 0.5, 1, 2}) i regulator strojone **na sieci 99,
+na cechach CIFAR-10, statycznie**, bez zaglądania do sieci 5–9; `results/e315_cifar10f_retuned/`. Kryterium bez zmian.
+Warunek ważności: ACC przy stałym f > 0.25 (powyżej „pamięta tylko ostatnie zadanie”).
+
+**Potwierdzenie E3.14 (sieci 5–9 × kolejności 0, 1).** Kandydaci wg reguły: `masked` × D1 × H {2000, 5000} × „nowość → rzadziej”.
+Test dodatkowy, oznaczony jako spoza reguły: `masked` × D2 × H2000 × „rzadziej” (+0.134, 9/10, ale ΔACC −0.013, czyli tuż poza progiem).
+Zadania: MNIST i Fashion-MNIST z hiperparametrami z MNIST bez zmian; CIFAR-10 z lr, a, b, λ strojonymi na sieci 99 na cechach CIFAR-10.
+Potwierdzony: efekt > 0, p < 0.05, ≥ 8/10 na każdym ważnym zadaniu. `results/e315d_{zadanie}/`.
+
+### 6r. E3.16 — czy korekta wyjść zastępuje sterowanie rzadkością przy CE maskowanej? (zapisane 2026-11-05, PRZED uruchomieniem)
+
+**Nowa miara główna.** Rozbicie macierzy dokładności (2026-11-05, post hoc, wyniki_szczegolowe.md sek. 12q) pokazało, że BWT nagradza też słabsze
+uczenie. Od tej pory miary główne to **`old_final`** (dokładność na zadaniach 1–4 po nauce wszystkich) i **ACC**; BWT — pomocniczo.
+
+**Układ.** `run_deep.py --phase wa`: `masked` × D1 × H {2000, 5000}; warunki `mod`, `matched_mod`, `fixed`, `relu`, każdy bez WA i z WA (po każdym zadaniu wagi
+wyjść jego klas skalowane do średniej normy wyjść klas starszych, Zhao i in. 2020); MNIST, Fashion-MNIST, cechy CIFAR-10 (hiperparametry jak w sek. 6q);
+**nowe sieci 10–14** × kolejności 0, 1. `results/e316_{zadanie}/`.
+
+**Kryteria** (osobno zadanie × H, Wilcoxon parowany, 10 przebiegów):
+- **H-S1 (test poprawności):** WA podnosi `old_final` przy stałym f (`matched_mod`), p < 0.05, ≥ 8/10.
+- **H-S2 (główne):** przy WA sterowanie nadal pomaga: `old_final` i ACC warunku `mod` wyższe niż `matched_mod`, oba p < 0.05, ≥ 8/10.
+- **H-S3:** ACC(`mod` bez WA) > ACC(`matched_mod` z WA), p < 0.05, ≥ 8/10 — sterowanie lepsze od samej korekty.
+
+**Werdykt na zadanie:** „sterowanie wnosi coś ponad korektę”, jeśli H-S1 i (H-S2 lub H-S3) przechodzą przy obu H; „korekta wystarcza”, jeśli H-S1 przechodzi,
+a H-S2 i H-S3 nie, przy obu H; inaczej mieszane. Bez H-S1 zadanie nie rozstrzyga.
+
+### 6s. E3.17 — inne scenariusze, przełączanie podsieci, kontrola poziomu oceny (zapisane 2026-11-05, PRZED uruchomieniem)
+
+**Powód.** Po E3.16: w class-incremental zapominanie to głównie przechylenie wyjść, które załatwia prosta korekta. Hipoteza o DG dotyczy jednak interferencji w reprezentacji. Dwa
+sygnały post hoc (obejrzane przed zapisem tego protokołu, więc **nie liczą się jako dowód**): w E3.14 przy pełnej CE i D = 3 „gęściej” podnosi dokładność w obrębie zadania (+0.09…+0.12, także z kontrolą oceny); E3.6x, R_in 0.5,
+rgate: ACC +0.34 (podejrzenie: efekt poziomu oceny; mod oceniany gęsto, kontrola rzadziej).
+
+**Układ (`run_scenarios.py`; eksploracja: MNIST, sieci 0–4 × kolejności 0, 1):**
+- Scenariusze: `split_ce` (Split-MNIST, pełna CE; miara task-IL: wybór w obrębie pary), `split_masked` (CE maskowana; miara class-IL), `parity` (domain-IL: te same zadania, etykieta parzysta/nieparzysta, 2 wyjścia),
+  `permuted` (domain-IL: 5 permutacji pikseli, 10 wyjść, 20 000 obrazów na zadanie).
+- Sieć: D ∈ {1, 2, 3}, H = 2000, k-WTA, SGD; lr ∈ {0.03, 0.1, 0.3, 1.0}, a, b, λ strojone na sieci 99 dla każdej komórki.
+- Warunki: `fixed`, `relu`, `ewc`; `mod`, `inv` z kontrolami `matched_*` **i** `matched_*_evalrest` (ta sama średnia f, ocena na poziomie spoczynkowym modulacji); `rec` z trzema kontrolami;
+  **nowe:** `ctx_n` — przełączanie podsieci nowością: każdy kontekst to losowe 25% jednostek każdej warstwy ukrytej (k-WTA w ich obrębie), nowy kontekst, gdy nowość n przekracza 0.5 od dołu (co najmniej 2000 obrazów odstępu, maks. 10 kontekstów); test: kontekst o największej pewności dla każdego obrazu.
+  Kontrole: `ctx_o` (przełączenia na znanych granicach zadań, test jak wyżej), `xdg` (górna granica: granice i numer zadania przy teście znane), `ctx_rand` (tyle samo przełączeń co `ctx_n`, w losowych chwilach).
+
+**Miary główne:** `old_final` i ACC (w `split_ce` liczone w obrębie pary).
+
+**Reguła kandydatów (komórka = scenariusz × D):** efekt `old_final` ≥ 0.02, p < 0.01, ≥ 9/10, ACC nie spada o więcej niż 0.01:
+- `mod`, `inv`: względem **obu** kontroli (`matched_*`, `matched_*_evalrest`);
+- `rec`: względem `fixed`, `rec_always`, `rec_rand`;
+- `ctx_n`: względem `fixed` i `ctx_rand`.
+Raportujemy całą mapę (12 komórek × 4 mechanizmy = 48 testów kandydatów). Oczekujemy ok. 0–1 fałszywych trafień przy tej regule; potwierdzenie obowiązkowe.
+
+**Potwierdzenie:** nowe sieci 5–9, MNIST i Fashion-MNIST, oraz cechy CIFAR-10 po strojeniu na sieci 99; efekt > 0, p < 0.05, ≥ 8/10 w `old_final`, ACC nie spada o więcej niż 0.01, na każdym ważnym zadaniu.
+
+**Kontrole poziomu oceny dla wcześniejszych wyników:** (a) `split_masked` D1 H {2000, 5000}, MNIST, Fashion-MNIST, CIFAR-10, sieci 10–14: `mod` względem `matched_mod_evalrest`. Jeśli przewaga znika, wynik z sek. 12q jest artefaktem poziomu oceny.
+(b) E3.6x: `run_dgtask.py --eval-ctl`, g = ±1, kontrola stałego f oceniana na poziomie spoczynkowym modulacji, `results/e36x/ctl/`.
+
+### 6t. E3.18 — potwierdzenie kandydatów E3.17 i kontrola poziomu oceny dla E3.5 (zapisane 2026-11-05, PRZED uruchomieniem)
+
+**(a) Potwierdzenie (`run_scenarios.py`, nowe sieci 5–9 × kolejności 0, 1; MNIST i Fashion-MNIST z hiperparametrami z MNIST, cechy CIFAR-10 po strojeniu na sieci 99, `results/e318_{zadanie}/`):**
+- `parity` × D1 × `ctx_n` (kandydat) oraz `parity` × D2 × `ctx_n` (test spoza reguły: względem `ctx_rand` p = 0.010, 8/10, tuż poza progiem): względem `fixed` i `ctx_rand`.
+- `split_ce` × D2 × `inv` (kandydat): względem `matched_inv` i `matched_inv_evalrest`.
+Potwierdzony: `old_final` efekt > 0, p < 0.05, ≥ 8/10 i ACC nie spada o więcej niż 0.01, względem każdej kontroli, na każdym zadaniu. Opisowo: `ewc`, `relu`, `ctx_o`, `xdg`.
+Zastrzeżenie znane przed uruchomieniem: w E3.17 `ctx_n` wyczerpuje limit 10 kontekstów ok. 38 000 obrazów, a tylko 24% przełączeń przypada przy granicach zadań.
+
+**(b) E3.5 × kontrola oceny (`run_dose.py --eval-ctl`, architektura domyślna, sieci 0–9 × kolejności 0, 1, `results/e35_ctl/`).** Po E3.6x (efekt zniknął po kontroli) sprawdzamy główny wynik.
+Warunek `matched_evalrest`: stałe f o tej samej średniej, ocena na poziomie spoczynkowym modulacji. Miary `old_final`, ACC i BWT. Kryterium (20 przebiegów, Wilcoxon, p < 0.05, właściwy znak w ≥ 16/20):
+rgate × g = +1: `mod` lepsze; R-STDP i delta × g = +1: `mod` gorsze; R-STDP i delta × g = −1: `mod` lepsze — **względem `matched_evalrest`**, w `old_final`. Zasada kierunku stoi, jeśli rgate × g = +1 i co najmniej jedna z reguł z osłabianiem przechodzą dla obu neuronów.
+
+### 6u. E3.19 — mapa wariantów przełączania podsieci (zapisane 2026-11-05, PRZED uruchomieniem; przed wynikami potwierdzenia z sek. 6t)
+
+**Eksploracja** (`run_ctx.py`; `parity` i `split_masked` × D {1, 2} × H2000, MNIST, sieci 0–4 × kolejności 0, 1; lr, a, b z E3.17). Warianty `ctx_n`, zmieniane po jednym względem `base` (25% jednostek, maks. 10 podsieci, odstęp 2000 obrazów, test: największa pewność, detektor: nowość n):
+`frac10`, `frac50` (udział jednostek), `max5`, `max20` (limit), `gap6000` (odstęp), `ens` (test: średnia softmax po podsieciach), `loss` (detektor: skok straty, z > 3 względem średniej kroczącej), `inf` i `inf_max20`
+(**detektor przez dopasowanie**: każdy batch trafia do podsieci o największej średniej pewności; nowa podsieć, gdy ta pewność < θ; θ = 10. percentyl pewności na batchach po pierwszych 1000 obrazach, sieć 99, stały kod). Odniesienia: `fixed`, `ctx_o`, `base_rand`.
+
+**Wybór do potwierdzenia:** w każdej komórce wariant o najwyższej ACC, jeśli ACC ≥ ACC(`base`) + 0.02 i Wilcoxon p < 0.01, ≥ 9/10; raportujemy wszystkie warianty (10 wariantów × 4 komórki = 40 porównań). Wybór na maksimum jest optymistyczny, dlatego potwierdzenie
+wyłącznie na **nowych sieciach 15–19**, na MNIST, Fashion-MNIST i CIFAR-10, względem `fixed`, `ctx_rand` (te same parametry) i EWC: ACC i `old_final` efekt > 0, p < 0.05, ≥ 8/10.
+
+### 6v. E3.19c i E3.20 (zapisane 2026-11-06, PRZED uruchomieniem, po obejrzeniu E3.18 i E3.19)
+
+**E3.19c — potwierdzenie wyboru z sek. 6u.** Reguła wskazała jeden wariant: `frac10` × `parity` × D1. Nowe sieci 15–19 × kolejności 0, 1; MNIST, Fashion-MNIST, cechy CIFAR-10. Warunki: `fixed`, `ewc`, `ctx_n`, `ctx_rand`, `ctx_o`, `xdg`, przy 10% jednostek; dla porównania `ctx_n` przy 25% (`base`) na tych samych sieciach.
+Potwierdzony na zadaniu: `ctx_n` lepsze w ACC **i** `old_final` od `fixed`, `ctx_rand` i `ewc`, każde p < 0.05, ≥ 8/10. Wynik raportujemy osobno dla każdego zadania.
+
+**E3.20 — poprawiony detektor przez dopasowanie (eksploracja).** W E3.19 `inf` miało błąd projektu: nowa podsieć jest nieuczona, więc nigdy nie wygrywa wyboru przez pewność. Wynik `inf` nie jest dowodem przeciw idei.
+`inf_hold`: po otwarciu nowej podsieci batche trafiają do niej przez `min_gap` obrazów, potem wybór przez pewność. Warianty: min_gap {2000, 6000}, limit {10, 20}; komórki i sieci jak w E3.19. Wybór do potwierdzenia: ACC ≥ `base` + 0.02, p < 0.01, ≥ 9/10.
+Jeśli żaden wariant nie przejdzie, porzucamy ten detektor.
+
+### 6w. E3.21 — porównanie z replay (zapisane 2026-11-06, PRZED uruchomieniem)
+
+**Powód.** Przegląd literatury: van de Ven i in. 2022 podają dla Split-MNIST domain-IL ER 93.75% (100 przykładów na klasę), przy „None” 60% i EWC 63%. Warunki inne niż nasze, więc potrzebne porównanie w tym samym układzie.
+**Układ** (`run_scenarios.py`, `parity` × D1 × H2000, sieci 15–19 × kolejności 0, 1, pary z `results/e319c_*` po tych samych ziarnach; MNIST, Fashion-MNIST, cechy CIFAR-10; lr z E3.17, bez ponownego strojenia pod ER):
+`er200`, `er1000` — ER ze zbiornikiem (reservoir, bez granic zadań) na 200 lub 1000 przykładów, sieć bez k-WTA, batch replay 32; `er1000_kwta` — to samo przy k-WTA 5%; `ctx_er` — `ctx_n` + ER 1000 (przykład wraca przez podsieć, w której był zapisany), przy 10% i 25% jednostek.
+**Kryteria** (ACC i `old_final`; Wilcoxon, p < 0.05, ≥ 8/10):
+- **H-R1:** `ctx_n` lepsze od `er200` i od `er1000`, osobno na każdym zadaniu. Jeśli nie: bez bufora `ctx_n` jest tańsze, ale nie konkurencyjne (raportujemy koszt pamięci obok ACC).
+- **H-R2:** `ctx_er` lepsze od `er1000` (najlepszy z wariantów udziału wybierany **nie** jest: oba raportowane osobno).
+Wynik H-R1 i H-R2 decyduje, czy mechanizm wnosi coś obok replay.
+
+### 6x. E3.22 — potwierdzenie `inf_hold` w class-IL (zapisane 2026-11-06, PRZED uruchomieniem)
+
+Reguła z sek. 6v wskazała `hold_gap6000` przy `split_masked` × D {1, 2} (ACC +0.05 i +0.12 względem `base`; `base` był tam słaby, poniżej przełączeń losowych). Potwierdzenie: nowe sieci 15–19 × kolejności 0, 1; MNIST i Fashion-MNIST z hiperparametrami z MNIST, cechy CIFAR-10 po strojeniu lr, a, b, θ na sieci 99.
+Warunki: `fixed`, `ewc`, `hold_gap6000`, `hold_rand` (tyle samo przełączeń w losowych chwilach), `ctx_o`, `er1000` (bez k-WTA; bieżący batch CE maskowana, replay pełna CE). Potwierdzony na zadaniu: ACC i `old_final` wyższe od `fixed`, `hold_rand` i `ewc`, każde p < 0.05, ≥ 8/10. Względem `er1000` raportujemy osobno: czy `hold_gap6000` jest lepsze, p < 0.05, ≥ 8/10.

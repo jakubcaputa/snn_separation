@@ -1,9 +1,11 @@
 % =============================================================================
 % article_draft.tex — DRAFT, snn_separation
 %
-% Zakres: artykuł o NARZĘDZIU i MECHANIZMIE. Nie przesądza tezy pracy — ta decyzja
-% jest otwarta (STATUS.md sek. 4.1); wyniki są raportowane jako demonstracje tego,
-% co warsztat rozstrzyga. Wersja zwięzła z 2026-10-07.
+% Zakres: artykuł BIOLOGICZNY o narzędziu i modelu (decyzja 2026-11-01, STATUS.md
+% sek. 4.1): model DG związany danymi skrawka, wyniki metodologiczne E1–E2,
+% kalibracja ex vivo i przewidywanie dla gabazyny. Wyniki E3 (uczenie) idą do
+% osobnego artykułu ML i tu ich nie ma. Wersja z 2026-10-07, uzupełniona
+% 2026-11-01 o sekcję „Calibration to slice recordings”.
 %
 % Kompilacja: pdflatex article_draft.tex (dwa przebiegi; bibliografia inline).
 % Figury: article/figures/*.png — generuje make_article_figures.py.
@@ -51,7 +53,12 @@ open spiking model of the DG microcircuit (granule cells, fast-spiking
 interneurons, mossy cells) whose operating point is consistent with patch-clamp data,
 together with two interfaces: a browser application in which an experimentalist
 can change any biophysical parameter and see the effect immediately, and a
-command-line layer that runs the same model on large parameter grids. Using it, we
+command-line layer that runs the same model on large parameter grids. We calibrate
+the model to slice recordings using the original stimulation protocols and the
+spike-train similarity and reliability measures of the experimental study. The
+control condition is matched in all measures, but the effect of gabazine is matched
+only if the drug reduces tonic as well as phasic inhibition; we record a prediction
+for new gabazine experiments before their analysis. Using the model, we
 show that apparent optima of separation move with the analysis threshold, that
 phasic inhibition has no effect on separation once activity is held fixed, and that
 the two most natural control codes bracket the circuit instead of providing a chance
@@ -60,6 +67,41 @@ mossy cells active the network can ignite, and phasic inhibition prevents it ---
 but a confirmatory test on new seeds found ignition too rare at our current
 weights to pass its pre-specified criterion.
 \end{abstract}
+
+% =============================================================================
+% ŻYWA LISTA — aktualizować przy każdej zmianie stanu; usunąć przed wysłaniem.
+% Status: OTWARTE / W TOKU / ZAMKNIĘTE (+ data i gdzie jest odpowiedź).
+% =============================================================================
+\section*{Open questions (living list --- remove before submission)}
+\label{sec:openq}
+{\small
+\noindent\textit{Last updated: 2026-11-03.}
+\begin{enumerate}
+  \item \textbf{Does the null result for phasic inhibition hold in the slice regime?}
+        E1$'$ (Section~\ref{sec:matched}) was run with background-driven input,
+        before the slice calibration (Section~\ref{sec:slice}). Repeated with volley
+        input and reliability $R_w$ (E1x, 2026-11-03): \textbf{it does not hold.} At
+        matched granule cell rate, replacing tonic by phasic inhibition changes
+        response reliability; at low rates $R_{in}-R_b$ rises while $R_w-R_b$ falls
+        (``separation by noise''), at 6\,Hz the reverse. Spatial (E1$'$) and temporal
+        (E1x) separation are different measures --- the text of
+        Sections~\ref{sec:matched} and~\ref{sec:outlook} must be revised.
+        \emph{Status: ANSWERED 2026-11-03 --- revise the paper.}
+  \item \textbf{Does \SI{100}{\nano\molar} gabazine reduce tonic current in these
+        slices?} The model matches the gabazine effect only if it does
+        (Section~\ref{sec:slice}). Asked the experimenters.
+        \emph{Status: OPEN, question being sent (2026-11-01).}
+  \item \textbf{Does the recorded prediction hold?} Rates, $R_w$, $R_b$ after
+        gabazine in the new recordings, compared with the prediction of 2026-10-27.
+        \emph{Status: OPEN, waiting for data.}
+  \item \textbf{How strong is the mossy cell to granule cell pathway?} Decides
+        whether network ignition (Section~\ref{sec:wide}) is a realistic regime.
+        \emph{Status: OPEN, asked the experimenters.}
+  \item \textbf{Do granule cell bursts matter?} The model does not burst; the data
+        show more bursting after gabazine. \emph{Status: OPEN --- decide after
+        the new recordings whether to change the neuron model.}
+\end{enumerate}
+}
 
 % =============================================================================
 \section{Introduction}
@@ -91,8 +133,10 @@ Which of these carries the effect, and how much of each is needed, are
 quantitative questions. Answering them needs a model that is constrained by data,
 cheap enough to sweep, and transparent enough for experimentalists to question
 directly. This paper describes such a model and the tools built around it
-(Sections~\ref{sec:mechanism}--\ref{sec:app}), and the first experiments run with
-it (Section~\ref{sec:experiments}). Its main methodological choice is to treat
+(Sections~\ref{sec:mechanism}--\ref{sec:app}), its calibration to slice recordings
+together with a prediction made before new data were analysed
+(Section~\ref{sec:slice}), and the first experiments run with it
+(Section~\ref{sec:experiments}). Its main methodological choice is to treat
 activity as a controlled variable rather than an outcome: the fraction of active
 granule cells is set by calibration, and only then is a motif varied. With
 activity held fixed, phasic inhibition has no effect on separation, in line with
@@ -261,8 +305,8 @@ inhibition instead, which is what allows us to separate the two kinds of
 inhibition. Our cell ratios are similar (5 mossy cells per 100 granule cells,
 against 4), and so is the strength of the mossy cell input relative to the
 perforant path: $0.5/4.0=0.125$ here, against an AMPA conductance ratio of
-$0.107/0.807\approx0.13$ in their Table~3 \todo{check the table layout in the
-original}. The models differ in what mossy cells do. There, mossy cells contact
+$0.1066/0.8066\approx0.13$ (AMPA $g_{max}$ of the mossy cell and perforant path
+inputs to granule cells, their Table~3). The models differ in what mossy cells do. There, mossy cells contact
 every basket cell, their net effect on granule cells is inhibitory, and removing
 them raises activity (from 5 to 9\% active granule cells) and lowers separation;
 removing only the direct mossy cell to granule cell synapse has little effect
@@ -276,6 +320,109 @@ although in behaving mice they are more active than granule cells
 $\approx\SI{3}{\milli\second}$ for granule cells, not 10--50\,ms. Irrelevant for
 the Izhikevich model, but the definition (input vs membrane resistance) needs
 checking.}
+
+% =============================================================================
+\section{Calibration to slice recordings}
+\label{sec:slice}
+% =============================================================================
+
+The default parameters (Table~\ref{tab:params}) describe a network driven by
+continuous background input. The recordings of Madar et al.\ were made in slices,
+where the input is a train of electrical stimulation volleys, each recruiting many
+perforant path fibres at once \cite{madar2019}. At the experimenters' suggestion we
+recalibrated the model to this regime, and to the measures used in that study.
+
+\paragraph{Input and measures.} The stimulation protocols and recordings are read
+directly from the original AxoGraph files (\texttt{dg\_core/io\_madar.py}). A
+protocol is a set of five Poisson spike trains (\SI{10}{\hertz}, \SI{2}{\second})
+with a prescribed mean pairwise correlation $R_{in}$; each train is delivered ten
+times. In the model, every granule cell receives a volley at each stimulus time
+through 40 fibres, each released with probability $p_{rel}$, so the summed EPSP has
+a fixed mean and binomial variability. Responses are binned (\SI{10}{\milli\second})
+and compared as in the original analysis code: $R_w$ is the mean correlation between
+responses to repeats of the same input train --- the reliability of the response ---
+and $R_b$ the mean correlation between responses to different trains. Separation is
+$R_{in}-R_b$; $R_w$ bounds how similar two responses can be at all, so it guards
+against reading noise as separation. One function computes the measures for both the
+recordings and the model.
+
+\paragraph{What the calibration showed.} We fitted the volley amplitude, release
+probability, the four synaptic weights around the interneurons and, finally, three
+candidate explanations of the gabazine effect, in four successive grids (36--192
+points each; Figure~\ref{fig:slice}). Four findings:
+\begin{enumerate}
+  \item In the first grid, reducing FS$\to$GC inhibition by 30\% did not change
+        granule cell rates ($\times1.01$--$1.05$), because interneurons fired
+        \emph{after} granule cells (\SI{10.4}{\milli\second} against
+        8--\SI{9}{\milli\second} after the volley): phasic inhibition arrived too
+        late to act. Stronger PP$\to$FS drive made interneurons fire first, as
+        feedforward inhibition does in slices.
+  \item With weak GC$\to$FS and FS$\to$FS coupling, the control condition matched
+        the data in every measure (Table~\ref{tab:slice}).
+  \item The effect of gabazine was matched only if the drug also reduced tonic
+        inhibition by 30\%. With phasic inhibition blocked alone, the largest effect
+        anywhere in the final grid was $\times1.41$, and the best-fitting point gave
+        $\times1.12$. Either \SI{100}{\nano\molar} gabazine also reduces tonic
+        current in these slices, or --- since a low concentration (\SI{200}{\nano\molar})
+        reduced phasic inhibition of dentate granule cells by 71\% without affecting
+        tonic inhibition \cite{stell2002} --- phasic inhibition in the model is too weak
+        relative to tonic inhibition. Heterogeneous excitability across granule
+        cells (SD of $\Kgc$ 2.5, matching the spread of resting potentials)
+        reproduced the cell-to-cell spread of the effect; longer IPSCs did not help.
+  \item Model granule cells do not fire bursts, so the increase in bursting after
+        gabazine \cite{madar2019} is not reproduced.
+\end{enumerate}
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Slice regime: data and model. Data: granule cells recorded before and
+  after \SI{100}{\nano\molar} gabazine ($n=7$, $R_{in}=0.76$) and fast-spiking
+  cells ($n=20$) from \cite{madar2019}; medians, \SI{10}{\milli\second} bins, ten
+  repeats; rate change is the paired median ratio. Model: best calibrated point,
+  with gabazine reducing phasic and tonic inhibition by 30\%.}
+  \label{tab:slice}
+  \begin{tabular}{lcc}
+    \toprule
+    & \textbf{data} & \textbf{model} \\
+    \midrule
+    GC rate, control [Hz]          & 3.0 & 3.0 \\
+    GC $R_w$ / $R_b$, control      & 0.49 / 0.29 & 0.41 / 0.30 \\
+    FS rate [Hz]                   & 8.4 & 9.6 \\
+    GC rate change, gabazine       & $\times1.6$ (1.3--11) & $\times1.77$ (1.36--2.76) \\
+    GC $R_w$ / $R_b$, gabazine     & 0.80 / 0.55 & 0.71 / 0.54 \\
+    bursting after gabazine        & increases & no bursts \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig7-slice.png}
+  \caption{\textbf{Calibration to slice recordings.} (a) Granule cell rates before
+  and after gabazine: recorded cells (thin lines; thick line, median, $n=7$) and the
+  calibrated model. (b) Reliability $R_w$ and between-train similarity $R_b$ (data:
+  median and IQR). (c) Rate ratio (gabazine/control, median over cells) at every
+  point of the final grid, grouped by whether gabazine also reduces tonic inhibition;
+  band: interquartile range of the recorded cells. Phasic block alone never reaches
+  the recorded effect.}
+  \label{fig:slice}
+\end{figure}
+
+The calibrated point: volley \SI{20}{\milli\volt} (40 fibres, $p_{rel}=0.6$),
+PP$\to$FS 0.5, FS$\to$GC 2, GC$\to$FS $\approx0$, FS$\to$FS 1, IPSC time constant
+\SI{8}{\milli\second}, and $\Kgc=6.24$ (resting potential $-76$\,mV, the data
+median) with SD 2.5 across cells; no background input.
+
+\paragraph{A prospective prediction.} New gabazine recordings are being made by
+\todo{collaborators}. Before their data were analysed, we recorded the model's
+prediction (2026-10-27, version-controlled, commit \texttt{75ccd60} \todo{Zenodo DOI at submission}) for three input
+similarities ($R_{in}$ = 0.5, 0.75, 0.95) and for 5 and 10 repeats. For
+$R_{in}=0.75$ and five repeats the model predicts that gabazine raises granule cell
+rates $\times1.82$, raises reliability $R_w$ from 0.42 to 0.75 and between-train
+similarity $R_b$ from 0.32 to 0.57, so that separation $R_{in}-R_b$ falls from 0.44
+to 0.19. It makes no prediction for bursting. \todo{comparison with the new
+recordings}
 
 % =============================================================================
 \section{The application}
@@ -298,16 +445,18 @@ without reading code.
 
 \paragraph{Command-line layer.} \texttt{experiments/dg\_core/} holds the same
 circuit together with pattern generators, metrics, calibration routines and
-control codes. Experiment scripts split parameter grids into shards for a SLURM
-cluster; the grids below run in minutes on 16 cores.
+control codes, and readers for the original recordings and stimulation protocols
+(Section~\ref{sec:slice}). Experiment scripts split parameter grids into shards for
+a SLURM cluster; the grids below run in minutes on 16 cores.
 
 \paragraph{Calibration instead of tuning.} Target quantities are hit by bisection
 rather than by hand. In particular, bisection on $\Kgc$ sets the fraction of
 active granule cells to a requested value. This turns activity from an outcome
 into a controlled variable, which Section~\ref{sec:matched} relies on.
 
-\paragraph{Reproducibility.} Regression tests (17) check that default behaviour
-stays bit-for-bit identical as features are added.
+\paragraph{Reproducibility.} Regression tests (20) check that default behaviour
+stays bit-for-bit identical as features are added; parameters added for the slice
+regime are neutral at their default values.
 \todo{container, configuration files, Zenodo deposit}
 
 \paragraph{Related tools.} Several DG network models are openly available, most
@@ -332,7 +481,10 @@ by calibration. \todo{verify with a systematic search before submission}
 \label{sec:experiments}
 % =============================================================================
 
-Figure~\ref{fig:findings} summarises the experiments.
+Figure~\ref{fig:findings} summarises the experiments. They were run with the
+default parameters (Table~\ref{tab:params}), before the slice calibration of
+Section~\ref{sec:slice}; repeating the key activity-matched comparison in the slice
+regime is listed in Section~\ref{sec:outlook}.
 
 \begin{figure}[htbp]
   \centering
@@ -533,9 +685,19 @@ and DG does not help a linear reader. The motif attribution is dominated by
 activity. What the circuit visibly does is regulate activity: with recurrent
 excitation present, the network can ignite and phasic inhibition prevents it, but
 how often this happens depends on a mossy cell weight we have not anchored in data.
+Calibrated to slice recordings, the model matches the control condition but
+reproduces the effect of gabazine only if the drug also lowers tonic inhibition ---
+a statement about the balance of tonic and phasic inhibition that new recordings can
+test.
 
 \paragraph{Next steps.}
 \begin{itemize}
+  \item Testing the recorded gabazine prediction against the new recordings, and
+        establishing whether \SI{100}{\nano\molar} gabazine reduces tonic current
+        in these slices.
+  \item Repeating the activity-matched comparison (E1$'$) in the slice regime, with
+        reliability $R_w$ reported next to separation, so that the null result for
+        phasic inhibition does not rest on the background-driven regime.
   \item Anchoring the mossy cell pathways in data, which decides whether network
         ignition is a realistic regime of the model: the mossy cell to basket
         cell connection that makes the loop net inhibitory in other models
@@ -545,7 +707,7 @@ how often this happens depends on a mossy cell weight we have not anchored in da
   \item Repeating the activity-matched experiments with the information-theoretic
         measures of Bird et al.\ \cite{bird2024}, so that the null result for
         phasic inhibition does not rest on a single measure.
-  \item Using the stimulation protocols of Madar et al.\ as model input.
+  \item Granule cell bursting, which the model does not produce.
   \item Since activity, not separation, is what the circuit visibly controls:
         progressive mossy cell loss as a model of temporal lobe epilepsy, and
         homeostatic regulation of the operating point.
@@ -620,22 +782,28 @@ inhibitory control of dentate gyrus granule cells by $\alpha5$-containing
 GABA$_\mathrm{A}$ receptors reduces memory interference. \emph{J. Neurosci.} 35,
 13698--13712.
 
-\bibitem{bird2024} Bird, A. D. et al.\ (2024). Robust and consistent measures of
-pattern separation based on information theory and demonstrated in the dentate
-gyrus. \emph{PLoS Comput. Biol.} 20, e1010706. \todo{full author list}
+\bibitem{stell2002} Stell, B. M. \& Mody, I. (2002). Receptors with different
+affinities mediate phasic and tonic GABA$_\mathrm{A}$ conductances in hippocampal
+neurons. \emph{J. Neurosci.} 22, RC223.
+
+\bibitem{bird2024} Bird, A. D., Cuntz, H. \& Jedlicka, P. (2024). Robust and consistent
+measures of pattern separation based on information theory and demonstrated in the dentate
+gyrus. \emph{PLoS Comput. Biol.} 20, e1010706. doi:10.1371/journal.pcbi.1010706.
 
 \bibitem{santhakumar2005} Santhakumar, V., Aradi, I. \& Soltesz, I. (2005). Role
 of mossy fiber sprouting and mossy cell loss in hyperexcitability: a network
 model of the dentate gyrus incorporating cell types and axonal topography.
 \emph{J. Neurophysiol.} 93, 437--453. Model: ModelDB 51781.
 
-\bibitem{tejada2014} Tejada, J. et al.\ (2014). Dentate gyrus network model.
-ModelDB 155568. \todo{full reference}
+\bibitem{tejada2014} Tejada, J., Garcia-Cairasco, N. \& Roque, A. C. (2014). Combined role
+of seizure-induced dendritic morphology alterations and spine loss in newborn granule cells
+with mossy fiber sprouting on the hyperexcitability of a computer model of the dentate gyrus.
+\emph{PLoS Comput. Biol.} 10, e1003601. Model: ModelDB 155568.
 
 \bibitem{yim2015} Yim, M. Y., Hanuschkin, A. \& Wolfart, J. (2015). Intrinsic
 rescaling of granule cells restores pattern separation ability of a dentate gyrus
 network model during epileptic hyperexcitability. \emph{Hippocampus} 25, 297--308.
-Model: ModelDB 185355. \todo{check}
+doi:10.1002/hipo.22373. Model: ModelDB 185355.
 
 \bibitem{schneider2012} Schneider, C. J., Bezaire, M. \& Soltesz, I. (2012).
 Toward a full-scale computational model of the rat dentate gyrus. \emph{Front.
@@ -648,23 +816,23 @@ frequency-dependent pattern separation. \emph{eLife} 9, e53148.
 \bibitem{guzman2021} Guzman, S. J., Schl\"ogl, A., Espinoza, C., Zhang, X.,
 Suter, B. A. \& Jonas, P. (2021). How connectivity rules and synaptic properties
 shape the efficacy of pattern separation in the entorhinal cortex--dentate
-gyrus--CA3 network. \emph{Nat. Comput. Sci.} 1. Code: doi:10.15479/AT:ISTA:10110.
-\todo{pages}
+gyrus--CA3 network. \emph{Nat. Comput. Sci.} 1, 830--842. Code: doi:10.15479/AT:ISTA:10110.
 
-\bibitem{saini2025} Saini, S. \& Narayanan, R. (2025). Degeneracy explains
-diversity in interneuronal regulation of pattern separation in heterogeneous
-dentate gyrus networks. bioRxiv 2025.02.14.638282. \todo{journal version}
+\bibitem{saini2025} Saini, S. \& Narayanan, R. (2025). Degeneracy explains diversity in
+interneuronal regulation of pattern separation in heterogeneous dentate gyrus networks.
+\emph{Function} 6, zqaf035. doi:10.1093/function/zqaf035.
 
 \bibitem{mcdougal2017} McDougal, R. A. et al.\ (2017). Twenty years of ModelDB
 and beyond. \emph{J. Comput. Neurosci.} 42, 1--10.
 
 \bibitem{spreizer2021} Spreizer, S., Senk, J., Rotter, S., Diesmann, M. \&
 Weyers, B. (2021). NEST Desktop, an educational application for neuroscience.
-\emph{eNeuro} 8. \todo{issue/article number}
+\emph{eNeuro} 8, ENEURO.0274-21.2021.
 
-\bibitem{wheeler2024} Wheeler, D. W. et al.\ (2024). Hippocampome.org 2.0 is a
+\bibitem{wheeler2024} Wheeler, D. W., Kopsick, J. D., Sutton, N., Tecuatl, C.,
+Komendantov, A. O., Nadella, K. \& Ascoli, G. A. (2024). Hippocampome.org 2.0 is a
 knowledge base enabling data-driven spiking neural network simulations of rodent
-hippocampal circuits. \emph{eLife} 12, RP90597. \todo{check}
+hippocampal circuits. \emph{eLife} 12, RP90597. doi:10.7554/eLife.90597.
 
 \todo{add: sparse coding in DG; Shapley attribution in neuroscience}
 \end{thebibliography}

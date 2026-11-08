@@ -85,6 +85,8 @@ nowością, w SNN z lokalną regułą trójczynnikową czytnika i z kontrolą
 | **Pérez-Montoyo i in. 2026** | słabsze hamowanie w DG przy kodowaniu podobnych doświadczeń poprawia ich późniejsze rozróżnianie; silniejsze stabilizuje kosztem czułości | **kierunek zgodny z naszym wynikiem:** nowość → słabsze hamowanie (gęstszy kod) zapomina mniej niż nowość → silniejsze, we wszystkich 8 porównaniach; ale test potwierdzający względem stałego f o tej samej średniej przeszedł tylko w części konfiguracji (sek. 12a). **Uzupełnienie (E3.6x):** na zadaniu separacji w modelu skrawka „nowość → gęściej” pomaga właśnie przy podobnych wzorcach (R_in 0.9), a przy mało podobnych (0.5) pomaga kierunek odwrotny — zgodnie z ich tezą, że słabsze hamowanie służy rozróżnianiu podobnych doświadczeń |
 | Noradrenalina / nowe GC rzadkują kod przy nowości (2022, 2026) | biologiczne „nowość → rzadziej” | przy czytnikach z osłabianiem taki kierunek **szkodzi**; przy czytniku bez osłabiania (rgate, E3.5) i przy mało podobnych wzorcach (E3.6x) **pomaga** — czyli „rzadziej przy nowości” jest korzystne, gdy plastyczność jest tylko wzmacniająca |
 
+> ⚠️ **2026-11-05:** zgodność z Pérez-Montoyo i in. oparta na E3.6x jest wycofana: wzór był efektem poziomu oceny (wyniki_szczegolowe.md sek. 12s). Nie cytować jej jako potwierdzenia.
+
 **Co z tego wynika dla pozycjonowania (zaktualizowane 2026-10-31, po E3.5–E3.9h):**
 wcześniejszy wniosek „pomysł nowość → rzadszy kod nie działa” (2026-10-13) jest nieaktualny.
 Teza w wersji warunkowej jest poparta: kierunek korzystnej modulacji wyznacza reguła uczenia
@@ -95,3 +97,20 @@ przechylenia w class-incremental (BiC — Wu i in. 2019; LUCIR — Hou i in. 201
 rzadkości dla uczenia istnieje, a dekorelacja go nie widzi (H-E3a, do f = 90%); (2) kontrola
 o dopasowanej średniej rzadkości zmienia wniosek o modulacji, czego brakuje w opublikowanych
 pracach (Nm-SNN); (3) reguła czytnika waży więcej niż rzadkość (E3.4).
+
+---
+
+## 14. Przegląd pod ścieżkę „nowość przydziela podsieci” (2026-11-06; szybki, nie systematyczny)
+
+| praca | co robi | wobec `ctx_n` | czytane |
+|---|---|---|---|
+| **SupSup** — Wortsman i in., NeurIPS 2020 ([arXiv 2006.14769](https://arxiv.org/abs/2006.14769)) | stała losowa sieć, osobna maska na zadanie, wspólne wyjście; wariant NNs bez etykiet: gdy wybór maski jest niepewny, **przydziela nową maskę**; zadanie przy teście: minimalna entropia wyjścia | **bardzo blisko: ta sama idea.** Różnice: tam wagi są stałe, a uczone maski; u nas wagi uczone, maski losowe | pełny tekst |
+| XdG — Masse i in., PNAS 2018 ([link](https://www.pnas.org/doi/10.1073/pnas.1803839115)) | losowe bramkowanie jednostek na zadanie, numer zadania znany | to nasza górna granica `xdg` | streszczenie |
+| Three types — van de Ven i in., Nat. Mach. Intell. 2022 ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9771807)) | Split-MNIST domain-IL: None 60.1, EWC 63.0, SI 66.9, LwF 71.2, A-GEM 87.7, **ER 93.8**, DGR 95.6, BI-R 97.3; XdG nie dotyczy, bo wymaga numeru zadania | nasze „stały kod” 0.62 i EWC 0.64 zgadzają się; ER dużo wyżej niż `ctx_n` 0.75–0.79 (inny układ: Adam, 2000 iteracji, batch 128) | pełny tekst, tabela 2 |
+| Active Dendrites — Iyer i in., Front. Neurorobot. 2022 ([PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC9100780)) | dendryty + k-WTA tworzą podsieci zadaniowe | ten sam motyw (podsieci, rzadkość), Permuted-MNIST | tylko streszczenie |
+| Task-Free CL — Aljundi i in., CVPR 2019 ([RG](https://www.researchgate.net/publication/338506673_Task-Free_Continual_Learning)); MIR — NeurIPS 2019 ([arXiv](https://arxiv.org/abs/1908.04742)); CN-DPM ([arXiv](https://arxiv.org/abs/2001.00689)) | uczenie bez granic zadań; replay, rozbudowa modelu | CN-DPM i SEDEM rozbudowują model bez granic zadań | streszczenia |
+| SEDEM — ICCV 2023 ([PDF](https://openaccess.thecvf.com/content/ICCV2023/papers/Ye_Self-Evolved_Dynamic_Expansion_Model_for_Task-Free_Continual_Learning_ICCV_2023_paper.pdf)); FiUni — arXiv 2026 ([2608.27070](https://arxiv.org/abs/2608.27070)) | rozbudowa modelu / podprzestrzenie przydzielane bez etykiet, także ponowne użycie | blisko detektora przez dopasowanie | streszczenia |
+| PS-SNN — Sci. Rep. 2026 ([link](https://www.nature.com/articles/s41598-026-42970-6)) | SNN class-IL: rozbudowa inspirowana neurogenezą, separacja wzorców DG | **najbliższa narracja biologiczna**; trzeba przeczytać | streszczenie |
+
+**Wnioski.** (1) Sama idea „niepewność → nowa podsieć” **nie jest nowa** (SupSup). Artykuł nie może stać na niej jako nowości; ewentualny wkład: wagi uczone z losowymi bramkami, porównanie z kontrolą losowych przełączeń, reguła uczenia jako warunek, kontrole pomiaru.
+(2) Replay jest poprzeczką do pokonania w domain-IL; test w tym samym układzie: E3.21. (3) Kontrola „przełączenia losowe” nie pojawiła się w tym, co widzieliśmy, ale to przegląd szybki — do sprawdzenia przed wysłaniem.

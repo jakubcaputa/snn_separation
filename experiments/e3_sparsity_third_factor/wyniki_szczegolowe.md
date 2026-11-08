@@ -383,3 +383,227 @@ Po maksimum dokładność dalej spada; dla R-STDP gwałtownie i z dużym rozrzut
 (przy 90%: 0.38–0.68), przy czym losowa projekcja spada tak samo — to własność czytnika przy gęstym
 kodzie. Dekorelacja maleje monotonicznie do końca. Przy LIF i f = 90% próg G_crit = 4 + K ≈ 0
 (neurony na granicy strzelania bez wejścia).
+
+### 12l. E3.10 — sterowanie rzadkością a korekta przechylenia WA (2026-11-02)
+
+**Werdykt wg sek. 6l: „sterowanie dodaje coś ponad WA” (H-W2 w 4/4 komórkach) — ale z dwoma
+zastrzeżeniami, które zmieniają interpretację.** 10 przebiegów na komórkę, BWT (ACC w nawiasie):
+
+| komórka | stałe f | gęściej | stałe f + WA | gęściej + WA | H-W1: WA pomaga | H-W2: gęściej ponad WA | ponad WA, kontrola oceny |
+|---|---|---|---|---|---|---|---|
+| izh × R-STDP | −0.42 (0.36) | −0.34 (0.36) | **−0.84** (0.26) | −0.36 (0.34) | ❌ −0.41 (0/10) | +0.47 (10/10) | +0.42 (10/10) |
+| lif × R-STDP | −0.56 (0.36) | −0.39 (0.41) | **−0.80** (0.31) | −0.67 (0.32) | ❌ −0.24 (0/10) | +0.13 (10/10) | +0.08 (7/10, n.i.) |
+| izh × delta | −0.95 (0.22) | −0.87 (0.28) | −0.87 (0.29) | −0.82 (0.32) | ✅ +0.09 (10/10) | +0.05 (10/10) | **−0.01 (0/10)** |
+| lif × delta | −0.93 (0.24) | −0.77 (0.34) | −0.86 (0.30) | −0.76 (0.37) | ✅ +0.08 (10/10) | +0.10 (10/10) | **−0.01 (0/10)** |
+
+- **Przy R-STDP WA szkodzi** (zapominanie rośnie o 0.24–0.41) — test poprawności H-W1 nie przeszedł,
+  więc dla R-STDP porównanie „ponad WA” odbywa się względem zepsutej korekty i nie rozstrzyga.
+  Prawdopodobna przyczyna (niesprawdzona): wagi R-STDP mają oba znaki, więc norma kolumny nie mierzy
+  przewagi wyjścia i wyrównanie norm wzmacnia nowe klasy zamiast je osłabiać.
+- **Przy delcie WA działa** (+0.08…+0.09), a „nowość → gęściej” dodaje jeszcze +0.05…+0.10 — ale
+  **względem stałego f ocenianego na tym samym poziomie przewaga znika** (−0.01, 0/10). Bez WA ta
+  kontrola przewagi nie usuwała (E3.8: +0.05, +0.09). Po korekcie przechylenia z dynamicznego
+  sterowania zostaje więc tylko efekt poziomu, na którym ocenia się sieć (rzadki kod przy teście).
+- Wniosek dla Q-ML1: przy delcie standardowa korekta przechylenia + wybór poziomu oceny zastępują
+  „nowość → gęściej”; przy R-STDP potrzebna inna korekta (np. przesunięcie wyjść jak w BiC) —
+  dopiero wtedy pytanie będzie rozstrzygnięte.
+
+### 12m. E3.11 — potwierdzenie na sieciach 5–9 (2026-11-02)
+
+**E3.5 (architektura domyślna): 5/6 — według kryterium NIE potwierdzone** (wymagano 6/6):
+
+| neuron × czytnik | Δ(+1) sieci 5–9 | wynik | Δ(−1) sieci 5–9 |
+|---|---|---|---|
+| izh × R-STDP | −0.164 (0/10, p = 0.002) | ✅ | +0.123 (8/10) |
+| izh × delta | −0.021 (0/10, p = 0.002) | ✅ | +0.086 (10/10) |
+| izh × rgate | **+0.046 (10/10, p = 0.002)** | ✅ | +0.007 |
+| lif × R-STDP | −0.124 (3/10, p = 0.064) | ❌ kierunek zgodny, za słabo | +0.102 (8/10) |
+| lif × delta | −0.050 (0/10, p = 0.002) | ✅ | +0.163 (10/10) |
+| lif × rgate | **+0.022 (10/10, p = 0.002)** | ✅ | −0.005 |
+
+Kluczowe odwrócenie kierunku przy rgate powtarza się 20/20 na nowych sieciach (z prawie identycznymi
+wartościami jak na sieciach 0–4: +0.047 / +0.023).
+
+**E3.9: potwierdzone** — ten sam wzór co na sieciach 0–4: H-R1 i H-R2 przechodzą dla R-STDP i delty
+u obu neuronów (w obrębie zadania 0.82–0.92, 98–100% błędów → nowsze klasy), H-R3 przechodzi dla
+delty (10/10), dla R-STDP znowu nie (7/10, p = 0.055 i 0.19; kierunek zgodny).
+
+### 12n. E3.12/E3.13 — mapa warunków, wyniki częściowe N = 1000–5000 (2026-11-03; N = 10 000 i 20 000 w toku)
+
+24 komórki, 10 przebiegów na komórkę, Split-MNIST, sieci 0–4 (eksploracja, prereg.md sek. 6n).
+**Kandydaci wg reguły:** tylko E3.12 × R-STDP × „nowość → gęściej” przy N = 2000 i 5000.
+
+| E3.12: nowość steruje k w k-WTA | stałe f: ACC / BWT | Δ(+1) rzadziej | Δ(−1) gęściej | ΔACC gęściej | Δ(−1) kontrola oceny |
+|---|---|---|---|---|---|
+| R-STDP, N = 1000 | 0.25 / −0.58 | −0.25 (0/10) | +0.20 (8/10) | +0.08 | +0.13 |
+| **R-STDP, N = 2000** | 0.27 / −0.48 | −0.41 (0/10) | **+0.26 (10/10)** | +0.08 | +0.18 |
+| **R-STDP, N = 5000** | 0.21 / −0.49 | −0.31 (1/10) | **+0.30 (9/10)** | +0.10 | +0.24 |
+| rgate, N = 1000–5000 | 0.75–0.78 / −0.07 | **+0.016…+0.019 (10/10)**, ΔACC −0.004…−0.006 — poniżej progu 0.02 | −0.001…−0.007 | | |
+| fly, N = 1000–5000 | 0.70–0.72 / −0.07 | +0.06…+0.07, ale ΔACC **−0.40** | −0.31 | −0.09 | |
+| delta, N = 1000–5000 | 0.20 / −0.99 | ≈ 0 | +0.003…+0.016 | | |
+
+**E3.13 (rekrutacja rzadko używanych neuronów): 0 kandydatów.** rgate: rec względem fixed −0.005…−0.006 (0/10),
+ACC −0.01; R-STDP: −0.04…−0.19, niespójnie; fly: +0.01…+0.02 przy ΔACC −0.06; delta ≈ 0.
+
+Uwagi: (1) R-STDP z „gęściej” ma duży efekt, ale końcowa ACC ≈ 0.35 wobec 0.77 dla rgate. (2) Spadek ACC przy fly to
+najpewniej cecha reguły: sumuje surowe kody bez normalizacji, więc klasy uczone przy innym k mają inną skalę — do sprawdzenia.
+(3) Rozmiar warstwy N w tym zakresie nie zmienia kierunku żadnego efektu.
+
+**Uzupełnienie 2026-11-04 (N = 10 000 i 20 000; N = 20 000 × kwta niekompletne dla rgate i fly):** nowy kandydat
+k-WTA × R-STDP × „gęściej” przy N = 10 000 (+0.31, 9/10, ACC +0.14); przy N = 20 000 efekt słabszy i poniżej reguły
+(+0.13, 8/10, p = 0.11). rgate × „rzadziej” bez zmian: +0.016 (10/10), ΔACC −0.009. Rekrutacja: nadal 0 kandydatów.
+Razem 3 kandydatów na 40 komórek.
+
+### 12o. E3.14 — sieci głębokie (2026-11-04; sieci 0–4, eksploracja, prereg.md sek. 6o)
+
+**Przewidywanie z E3.5 zgodne przy CE maskowanej; przy pełnej CE nierozstrzygalne.** Kandydaci: `masked` × D1 × H {2000, 5000} × „rzadziej”.
+
+| komórka | stałe f: ACC / BWT | w obrębie zadania | Δ(+1) rzadziej (ΔACC) | Δ(−1) gęściej |
+|---|---|---|---|---|
+| ce, wszystkie 9 | 0.20 / −0.99 | 0.59–0.95 | ≈ 0 (podłoga) | ≈ 0 |
+| masked D1 H500 | 0.48 / −0.46 | 0.98 | +0.07 (8/10), +0.03 | −0.17 (0/10) |
+| **masked D1 H2000** | 0.50 / −0.49 | 0.98 | **+0.10 (10/10), +0.03** | −0.12 (0/10) |
+| **masked D1 H5000** | 0.54 / −0.45 | 0.98 | **+0.09 (10/10), +0.01** | −0.11 (0/10) |
+| masked D2 H500 / H2000 / H5000 | 0.28 / 0.36 / 0.42 | 0.79–0.92 | +0.09 (8/10) / +0.13 (9/10, ΔACC −0.013) / +0.02 (6/10) | ≈ 0 |
+| masked D3 | 0.15–0.16 | 0.65–0.71 | +0.02…+0.07, niespójnie | ≈ 0…+0.09 |
+
+- Głębsze sieci z k-WTA 5% uczą się **gorzej** (ACC 0.50 → 0.36 → 0.16 przy H2000; bez k-WTA 0.49 → 0.42 → 0.22).
+- Rekrutacja: 0 kandydatów (+0.03…+0.04 względem `fixed` przy D1, ale nie względem `rec_always`). EWC praktycznie nie pomaga.
+- Zastrzeżenia: lr = 0.3 we wszystkich komórkach, czyli brzeg siatki; λ w większości na dolnym brzegu (10); ACC nadal niższa niż rgate na k-WTA (0.77–0.79).
+
+### 12p. E3.15 — potwierdzenie k-WTA na sieciach 5–9 (2026-11-04)
+
+**R-STDP × „gęściej” (kandydaci z mapy): NIE potwierdzone** (wymagane oba zadania). MNIST: N = 5000 +0.28 (9/10) ✅; N = 2000 +0.23 (7/10) ❌;
+N = 10 000 +0.17 (8/10, p = 0.064) ❌. Fashion-MNIST: wszystkie ❌ (+0.08, −0.05, +0.05; p ≥ 0.16).
+**rgate × „rzadziej” (test spoza reguły): potwierdzone na MNIST 3/3** (+0.014…+0.018, 9–10/10, ΔACC −0.007…−0.009) **i Fashion-MNIST 3/3**
+(+0.009…+0.013, ΔACC −0.009…−0.020; ACC 0.61–0.62). Efekt mały, odtwarzalny, z małym kosztem ACC.
+**CIFAR-10: nieważne** (ACC 0.11–0.15, η z MNIST za małe) — powtórka wg sek. 6q w toku.
+
+### 12q. Potwierdzenie CE maskowanej, powtórka CIFAR-10 i rozbicie BWT (2026-11-05; prereg.md sek. 6q; rozbicie post hoc)
+
+**Rozbicie BWT.** BWT zależy też od tego, ile sieć nauczyła się na początku. Dlatego liczymy osobno: `nauka` (dokładność tuż po zadaniu), `stare na końcu` (zadania 1–4 po nauce wszystkich),
+`ostatnie` (zadanie 5). Różnice względem stałego f o tej samej średniej, 10 przebiegów, sieci 5–9:
+
+| warunek | BWT | nauka | stare na końcu | ostatnie | ACC |
+|---|---|---|---|---|---|
+| masked D1 H2000, MNIST, rzadziej | +0.108 | −0.065 | **+0.062 (9/10)** | −0.141 | +0.021 |
+| masked D1 H5000, MNIST | +0.103 | −0.071 | **+0.049 (10/10)** | −0.140 | +0.011 |
+| masked D1 H2000, Fashion | +0.129 | −0.053 | **+0.115 (10/10)** | −0.210 | +0.050 |
+| masked D1 H5000, Fashion | +0.093 | −0.057 | **+0.074 (10/10)** | −0.209 | +0.017 |
+| masked D1 H2000, CIFAR-10 | +0.035 | −0.056 | −0.008 (6/10) | −0.111 | −0.029 |
+| masked D1 H5000, CIFAR-10 | +0.042 | −0.107 | −0.040 (1/10) | −0.208 | −0.074 |
+
+- **Wg kryterium BWT (sek. 6q) CE maskowana × D1 × „rzadziej” przechodzi na wszystkich 3 zadaniach, ale na CIFAR-10 to tylko słabsze uczenie**: stare zadania nie są lepsze, a ACC spada.
+  D2 H2000 (test spoza reguły) nie przeszło na żadnym zadaniu.
+- Na MNIST i Fashion-MNIST zysk jest prawdziwy, ale opłacony ostatnim zadaniem: sterowanie przesuwa równowagę między starymi a nowymi klasami; netto ACC +0.01…+0.05.
+- Przy `masked` „gęściej” stale ma BWT gorsze (0/10); na CIFAR-10 daje za to ACC +0.04…+0.05 (nauka +0.15…+0.24).
+- Odniesienia: bez k-WTA (`relu`) ACC 0.48–0.51 / 0.31–0.34 / 0.65–0.66 (MNIST / Fashion / CIFAR-10) — na CIFAR-10 k-WTA sam kosztuje. EWC prawie bez zysku.
+
+**k-WTA × rgate, ponownie na nowej mierze:** MNIST N = 2000: stare na końcu +0.008; Fashion N = 2000: **−0.023**; zysk w BWT to tam głównie słabsza nauka.
+**CIFAR-10 z nowym η (rgate ACC 0.62–0.69):** formalnie „potwierdzone” obydwa kierunki (+0.09…+0.11), ale nauka −0.26…−0.33, ACC −0.17…−0.25 — artefakt, nie efekt.
+**R-STDP na CIFAR-10:** ACC 0.12–0.13 < 0.25 → nieważne wg warunku z sek. 6q.
+
+**E3.5 na nowej mierze (spiking DG, N = 2000, sieci 0–4 i 5–9):** zasada kierunku **zostaje**:
+rgate × „rzadziej” stare na końcu +0.014…+0.024 (10/10 w obu zestawach; ACC −0.035 Izh., ≈ 0 LIF); delta × „gęściej” **+0.076…+0.135 (10/10; ACC +0.06…+0.10)**; delta × „rzadziej” −0.02…−0.05 (0/10);
+R-STDP × „rzadziej” −0.03…−0.15, R-STDP × „gęściej” +0.05…+0.10 (niespójnie). Wnioski z BWT w sek. 12c trzeba czytać razem z tą tabelą: wielkości efektów były zawyżone, kierunek nie.
+
+### 12r. E3.16 — korekta wyjść WA a sterowanie rzadkością przy CE maskowanej (2026-11-05; sieci 10–14, prereg.md sek. 6r)
+
+**Werdykt: MNIST i CIFAR-10 — korekta wystarcza; Fashion-MNIST — nie rozstrzyga** (H-S1 nie przeszło przy H2000). H-S2 i H-S3 nie przeszły w żadnej komórce.
+Średnie: stare zadania na końcu / ACC (H2000; H5000):
+
+| warunek | MNIST | Fashion-MNIST | CIFAR-10 |
+|---|---|---|---|
+| stałe f | 0.41 / 0.49; 0.44 / 0.52 | 0.24 / 0.29; 0.24 / 0.30 | 0.57 / 0.53; 0.61 / 0.59 |
+| „rzadziej” | 0.48 / 0.52; 0.49 / 0.53 | 0.31 / 0.30; 0.32 / 0.32 | 0.54 / 0.49; 0.57 / 0.51 |
+| stałe f + WA | **0.49 / 0.56; 0.55 / 0.60** | 0.25 / 0.29; 0.28 / 0.32 | 0.60 / 0.57; 0.63 / 0.63 |
+| „rzadziej” + WA | 0.54 / 0.57; 0.57 / 0.58 | 0.28 / 0.26; 0.30 / 0.26 | 0.58 / 0.55; 0.59 / 0.55 |
+| bez k-WTA + WA | 0.52 / 0.57; 0.54 / 0.59 | **0.34 / 0.38; 0.37 / 0.42** | **0.66 / 0.68; 0.67 / 0.69** |
+
+- Efekt „rzadziej” na starych zadaniach na MNIST powtarza się na nowych sieciach (0.41 → 0.48), także z WA (+0.02…+0.05), ale ACC tego nie niesie: ostatnie zadanie traci więcej.
+- Sama korekta daje wyższą ACC niż sterowanie na MNIST (H-S3: −0.03…−0.07) i CIFAR-10 (−0.08…−0.11), a na Fashion-MNIST nie ma różnicy. Opisowo najlepsza na Fashion-MNIST i CIFAR-10 jest sieć bez k-WTA z WA.
+- Wniosek: przy CE maskowanej sterowanie rzadkością nie wnosi korzyści w ACC ponad standardową korektę wyjść.
+
+### 12s. E3.17 — scenariusze, przełączanie podsieci, kontrole poziomu oceny (2026-11-05; prereg.md sek. 6s; eksploracja, sieci 0–4)
+
+**Kontrola oceny, CE maskowana (sieci 10–14): „rzadziej” trzyma się na MNIST i Fashion-MNIST** — stare na końcu +0.05…+0.07 (9–10/10), ACC +0.03 względem `matched_mod_evalrest`; na CIFAR-10 bez efektu (+0.01…+0.02, n.i.).
+
+**Kontrola oceny, E3.6x: WYCOFANIE.** Po ocenie kontroli na tym samym poziomie znikają efekty w BWT, w starych zadaniach i w ACC (6 przebiegów; np. R_in 0.5 × rgate: stare +0.40 → +0.01, ACC +0.34 → −0.01;
+R_in 0.5 × delta: BWT −0.33 → +0.05). **Nie ma dowodu na to, że kierunek zależy od podobieństwa wzorców (sek. 12e), ani na zgodność z Pérez-Montoyo i in. 2026.** Wcześniejszy wzór był w dużej mierze efektem poziomu oceny.
+
+**Mapa E3.17** (stare na końcu / ACC; H2000; kandydaci wg reguły: `parity` × D1 × `ctx_n` i `split_ce` × D2 × `inv`):
+
+| komórka | stałe f | bez k-WTA | EWC | `ctx_n` | `ctx_rand` | `ctx_o` | `xdg` |
+|---|---|---|---|---|---|---|---|
+| **parity D1** | 0.52 / 0.61 | 0.53 / 0.62 | 0.56 / 0.64 | **0.74 / 0.75** | 0.64 / 0.69 | 0.73 / 0.75 | 0.93 / 0.94 |
+| parity D2 | 0.52 / 0.61 | 0.53 / 0.62 | 0.53 / 0.62 | **0.81 / 0.77** | 0.73 / 0.74 | 0.81 / 0.80 | 0.97 / 0.97 |
+| parity D3 | 0.52 / 0.61 | 0.53 / 0.62 | 0.53 / 0.62 | 0.70 / 0.69 | 0.67 / 0.69 | 0.75 / 0.71 | 0.93 / 0.94 |
+| split_masked D2 | 0.27 / 0.36 | 0.33 / 0.42 | 0.29 / 0.35 | 0.31 / 0.35 | 0.44 / 0.41 | 0.61 / 0.55 | 0.97 / 0.97 |
+| permuted D1–D3 | 0.88–0.91 | 0.77–0.91 | 0.90–0.92 | 0.59–0.87, gorzej | 0.78–0.88 | 0.80–0.89 | 0.92–0.93 |
+| split_ce D2 | 0.85 / 0.87 | 0.95 / 0.96 | 0.85 / 0.87 | 0.80 / 0.84 | 0.82 / 0.85 | 0.87 / 0.88 | 0.98 / 0.98 |
+
+- **Parzystość:** przełączanie podsieci nowością, bez etykiet zadań: ACC +0.14 względem stałego kodu, +0.06 względem przełączeń losowych, tyle co przełączenia na znanych granicach. EWC +0.03.
+- Wykrywanie granic nieprecyzyjne: 24% przełączeń przy granicach, limit 10 kontekstów wyczerpany ok. 38 000 obrazów. Luka do `xdg` (0.75 → 0.94) to głównie brak numeru zadania przy teście.
+- `split_ce` D2 × `inv`: +0.09…+0.10 (9/10) względem obu kontroli, ale `relu` 0.95 > `inv` 0.88. Trop post hoc z D3 się nie powtórzył (+0.02…+0.04, n.i.).
+- `permuted`: zapominania prawie nie ma przy tej skali (0.90), więc sterowanie nie ma czego ratować. Rekrutacja: 0 kandydatów.
+
+### 12t. E3.18 — kontrola oceny E3.5 i potwierdzenie kandydatów (2026-11-06; prereg.md sek. 6t)
+
+**Kontrola oceny E3.5 (sieci 0–9, 20 przebiegów): zasada kierunku STOI wg kryterium**, ale jako kompromis. Stare zadania na końcu względem `matched_evalrest`:
+
+| reguła × kierunek | Izhikevich | LIF | ACC (Izh. / LIF) | wynik |
+|---|---|---|---|---|
+| rgate × rzadziej | +0.014 (20/20) | +0.014 (20/20) | −0.033 / −0.005 | ✅, ale ACC spada: ostatnie zadanie −0.22 / −0.08 |
+| delta × gęściej | +0.051 (20/20) | +0.063 (20/20) | +0.040 / +0.048 | ✅ |
+| delta × rzadziej | −0.006 (0/20) | −0.009 (1/20) | −0.005 / −0.007 | ✅ |
+| R-STDP × rzadziej | −0.083 (5/20) | −0.036 (8/20, n.i.) | −0.037 / −0.006 | ❌ za niespójnie (wymagane 16/20) |
+| R-STDP × gęściej | +0.042 (10/20, n.i.) | +0.058 (15/20) | +0.003 / +0.033 | ❌ |
+
+**Potwierdzenie (sieci 5–9):**
+
+| ACC | stały kod | EWC | losowe | **`ctx_n`** | znane granice | `xdg` | wynik |
+|---|---|---|---|---|---|---|---|
+| parity D1, MNIST | 0.62 | 0.64 | 0.68 | **0.75** | 0.74 | 0.93 | ✅ |
+| parity D2, MNIST | 0.62 | 0.62 | 0.73 | **0.77** | 0.79 | 0.96 | ✅ (spoza reguły) |
+| parity D1, Fashion | 0.77 | 0.84 | 0.80 | **0.86** | 0.79 | 0.89 | ✅ |
+| parity D2, Fashion | 0.76 | 0.84 | 0.82 | **0.87** | 0.82 | 0.94 | ✅ (spoza reguły) |
+| parity D1, CIFAR-10 | 0.84 | 0.86 | 0.87 | **0.88** | 0.89 | 0.94 | ❌ nie bije losowych (+0.012, n.i.) |
+| parity D2, CIFAR-10 | 0.83 | 0.85 | 0.88 | 0.87 | 0.88 | 0.94 | ❌ (−0.007) |
+
+Wymóg „na każdym zadaniu” (sek. 6t) nie jest więc spełniony: 2 z 3 zadań. Na CIFAR-10 zysk daje samo użycie podsieci, a moment przełączenia nie ma znaczenia. Względem EWC to obserwacja opisowa. `split_ce` D2 × `inv`: ❌ obalone (MNIST +0.07, Fashion −0.10, CIFAR-10 +0.01).
+
+### 12u. E3.19 — mapa wariantów podsieci (2026-11-06; prereg.md sek. 6u; sieci 0–4)
+
+Wybór wg reguły: tylko `frac10` × `parity` × D1 (ACC 0.784 wobec 0.753; +0.031, 9/10). ACC wg komórek (`base` / losowe / znane granice): parity D1 0.75 / 0.69 / 0.75; parity D2 0.77 / 0.74 / 0.80; split_masked D1 0.49 / 0.51 / 0.55; split_masked D2 0.35 / 0.41 / 0.55.
+- **W class-IL (split_masked) nowość nie bije przełączeń losowych, a znane granice dają dużo więcej:** detektor jest tu słabym ogniwem.
+- `max20`, `ens`, `frac50` gorsze od `base` przy parzystości; `loss` nie lepszy. Limit 20 szkodzi, czyli więcej podsieci nie znaczy lepiej.
+- `inf`: ACC na poziomie stałego kodu, ale z **błędu projektu** (nowa podsieć nigdy nie wygrywa wyboru). Poprawka: E3.20.
+
+### 12v. E3.19c — potwierdzenie `frac10` na nowych sieciach 15–19 (2026-11-06; prereg.md sek. 6v), parzystość D1
+
+| ACC / stare na końcu | stały kod | EWC | losowe (10%) | `ctx_n` 10% | `ctx_n` 25% | wynik 10% | wynik 25% |
+|---|---|---|---|---|---|---|---|
+| MNIST | 0.62 / 0.53 | 0.64 / 0.56 | 0.74 / 0.72 | **0.79 / 0.82** | 0.75 / 0.73 | ✅ | ✅ |
+| Fashion-MNIST | 0.77 / 0.71 | 0.84 / 0.80 | 0.83 / 0.80 | **0.89 / 0.87** | 0.87 / 0.84 | ✅ | ❌ (EWC 7/10) |
+| CIFAR-10 | 0.84 / 0.80 | 0.85 / 0.82 | 0.85 / 0.83 | 0.86 / 0.85 | **0.87 / 0.86** | ❌ | ✅ |
+
+Na trzech zestawach nowych sieci (5–9, 15–19) `ctx_n` powtarza przewagę na MNIST i Fashion-MNIST. Najlepszy udział jednostek zależy od zbioru; dobór 10% lub 25% pod zbiór byłby wyborem po fakcie. **E3.20 (`inf_hold`, parzystość): wszystkie warianty gorsze od `base` (−0.06…−0.10): detektor odrzucony**, reszta `split_masked` w toku.
+
+### 12w. E3.21 — porównanie z replay (2026-11-06; prereg.md sek. 6w), parzystość D1, sieci 15–19
+
+**H-R1 i H-R2 nie przeszły w żadnej komórce (0/10 przebiegów na korzyść `ctx_n` względem ER w ACC).** ACC:
+
+| | stały kod | EWC | `ctx_n` 10% / 25% | ER 200 | ER 1000 | ER 1000 + k-WTA | `ctx_n` + ER 10% / 25% |
+|---|---|---|---|---|---|---|---|
+| MNIST | 0.62 | 0.64 | 0.79 / 0.75 | 0.88 | **0.93** | 0.94 | 0.84 / 0.86 |
+| Fashion-MNIST | 0.77 | 0.84 | 0.89 / 0.87 | 0.95 | **0.96** | 0.96 | 0.93 / 0.92 |
+| CIFAR-10 | 0.84 | 0.85 | 0.86 / 0.87 | 0.90 | **0.91** | 0.91 | 0.87 / 0.88 |
+
+Już 200 przykładów (20 na klasę) bije `ctx_n`, a dodanie podsieci do replay **szkodzi** (−0.03…−0.09). `ctx_n` ma tylko jedną przewagę: nie przechowuje żadnych przykładów. Układ zgadza się z literaturą (ER 93.8% u van de Vena).
+
+**Sprostowanie do sek. 12v:** `inf_hold` jest gorszy od `base` tylko w parzystości. W `split_masked` przechodzi regułę wyboru (`hold_gap6000`: D1 0.54 wobec 0.49, D2 0.47 wobec 0.35; `hold` także). Potwierdzenie: E3.22 (prereg.md sek. 6x).
+
+### 12x. E3.22 — `inf_hold` w class-IL, sieci 15–19 (2026-11-07; prereg.md sek. 6x)
+
+**Potwierdzone tylko MNIST × D2** (ACC 0.47 wobec stałego 0.34, losowych 0.32, EWC 0.33). Pozostałe 5 komórek nie. ER 1000 bije `inf_hold` wszędzie o 0.26–0.49 ACC
+(MNIST 0.91–0.92, Fashion-MNIST 0.76–0.78, CIFAR-10 0.76–0.81). Wątek podsieci w class-IL zamknięty.

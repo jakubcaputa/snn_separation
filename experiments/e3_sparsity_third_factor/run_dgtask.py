@@ -208,7 +208,7 @@ def phase_learn(a):
     res = train(codes, n_tr, ytr, yte, stream, a.rule, ETA[a.rule], seed, lambda: l_c, None, f_mean, l_c)
     res.update(g=0.0, kind='fixed')
     results.append(res)
-    for g in (-1.0, -0.5, 0.5, 1.0):
+    for g in ((-1.0, 1.0) if a.eval_ctl else (-1.0, -0.5, 0.5, 1.0)):
         f_rest, f_novel = F_C * R_SPAN ** (g / 2), F_C * R_SPAN ** (-g / 2)
         ctrl = Controller(f_mean, f_rest, f_novel, signal='unc', tau=TAU, a=pil['a'], b=pil['b'])
         mod = train(codes, n_tr, ytr, yte, stream, a.rule, ETA[a.rule], seed, ctrl.level, ctrl, f_mean,
@@ -218,8 +218,14 @@ def phase_learn(a):
         fix = train(codes, n_tr, ytr, yte, stream, a.rule, ETA[a.rule], seed, lambda: lm, None, f_mean, lm)
         fix.update(g=g, kind='matched')
         results += [mod, fix]
+        if a.eval_ctl:                  # prereg.md sek. 6s: ta sama średnia f, ocena na poziomie spoczynkowym modulacji
+            fr = train(codes, n_tr, ytr, yte, stream, a.rule, ETA[a.rule], seed, lambda: lm, None, f_mean, _nearest(f_mean, f_rest))
+            fr.update(g=g, kind='matched_evalrest')
+            results.append(fr)
         print(f'  g={g:+.1f} Δ={mod["BWT"] - fix["BWT"]:+.3f}  (mod ACC {mod["ACC"]:.3f}, matched ACC {fix["ACC"]:.3f})', flush=True)
-    fn = os.path.join(OUT, f'learn_{_tag(a.r_in, a.seed)}_o{a.order_seed}_{a.rule}.json')
+    out_dir = os.path.join(OUT, 'ctl') if a.eval_ctl else OUT
+    os.makedirs(out_dir, exist_ok=True)
+    fn = os.path.join(out_dir, f'learn_{_tag(a.r_in, a.seed)}_o{a.order_seed}_{a.rule}.json')
     json.dump({'r_in': a.r_in, 'seed': a.seed, 'order_seed': a.order_seed, 'rule': a.rule,
                'pilot': pil, 'results': results, 'elapsed_s': time.time() - t0}, open(fn, 'w'))
     print('saved', fn, f'{time.time() - t0:.0f}s')
@@ -235,6 +241,7 @@ def main():
     ap.add_argument('--jobs', type=int, default=16)
     ap.add_argument('--regime', choices=['invivo', 'exvivo'], default='invivo',
                     help='exvivo: model skalibrowany do skrawka (salwy, wagi z siatki v3) → results/e36x/')
+    ap.add_argument('--eval-ctl', action='store_true', help='prereg.md sek. 6s: g = ±1 + kontrola poziomu oceny → ctl/')
     a = ap.parse_args()
     global REGIME, OUT
     REGIME = a.regime

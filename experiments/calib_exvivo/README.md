@@ -81,6 +81,58 @@ Dane (`dataset/`, poza gitem): zip z BioStudies S-BSST219 i repo analiz Madara
 (`PatSepSpikeTrains`, listy nagrań `NameFiles/*.m`); odczyt AxoGraph przez `neo`.
 Jeden sweep `exvivo` ≈ 5.6 s (Brian2), punkt siatki ≈ 100 sweepów.
 
+## E1x — E1′ w reżimie skrawka (kryterium zapisane 2026-11-01, PRZED uruchomieniem)
+
+Pytanie: czy wynik E1′ („przy wyrównanej aktywności hamowanie fazowe nie zmienia separacji”,
+STATUS sek. 3.4, reżim z ciągłym tłem) utrzymuje się w modelu skalibrowanym do skrawka?
+Otwarte pytanie nr 1 artykułu biologicznego. Skrypt `e1_regime_map/run_matched_slice.py`.
+
+- Model: najlepszy punkt v4 (τ IPSC 8 ms, zróżnicowanie K SD 2.5), bez gabazyny.
+- Osie: protokół Madara R_in ∈ {0.5, 0.75, 0.95} × docelowa średnia częstotliwość GC
+  ∈ {1.5, 3, 6} Hz × W_FS_GC ∈ {0, 1, 2, 4, 8} × sieci 0–4 = 225 punktów.
+- Wyrównanie: bisekcja po K_GC (hamowanie toniczne), aż średnia częstotliwość GC (1 powtórzenie
+  każdego pociągu) trafi w cel ±15%; punkty nietrafione wypadają z testu (raportujemy ich liczbę).
+- Pomiar: 5 powtórzeń, inny szum; per GC z częstotliwością > 0.2 Hz: R_w, R_b; mediany po GC
+  **separacji** `sep` = R_in − R_b i **dyskryminowalności** `disc` = R_w − R_b (separacja względem
+  powtórzenia — odporna na szum, jak `sep_t` w E1″).
+
+**Kryterium** (`prereg_test`): w każdej komórce (metryka × częstotliwość × R_in, 18 testów)
+regresja liniowa metryki względem W_FS_GC po trafionych punktach.
+- **Zależność** od hamowania fazowego, jeśli nachylenie istotne po Bonferronim (p < 0.05/18)
+  **i** potwierdzone z tym samym znakiem w sąsiednim R_in (ta sama metryka i częstotliwość) —
+  wtedy wynik E1′ się nie przenosi.
+- **Brak efektu potwierdzony**, jeśli zależności nie ma, a w każdej komórce 95% CI zmiany
+  metryki na pełnym zakresie W (0 → 8) mieści się w ±0.10.
+- W pozostałych przypadkach: brak zależności, ale **nierozstrzygające**.
+
+### Wynik E1x (2026-11-03)
+
+**Werdykt wg kryterium: ZALEŻNOŚĆ — wynik E1′ nie przenosi się do reżimu skrawka.** 225/225 punktów
+trafiło w zadaną częstotliwość; 10 z 18 komórek ma zależność potwierdzoną w sąsiednim R_in.
+Zmiana na pełnym zakresie W_FS_GC 0 → 8 przy stałej częstotliwości GC (średnie po 5 sieciach):
+
+| częstotliwość GC | separacja R_in − R_b | dyskryminowalność R_w − R_b | rzetelność R_w (W 0 → 8) |
+|---|---|---|---|
+| 1.5 Hz | **rośnie** +0.11 … +0.35 | **maleje** −0.03 … −0.28 | 0.71–0.79 → 0.23–0.24 |
+| 3 Hz | rośnie +0.03 … +0.11 (R_in 0.95 n.i.) | bez zmian / maleje do −0.12 | 0.55–0.60 → 0.37–0.47 |
+| 6 Hz | **maleje** −0.05 … −0.14 | **rośnie** +0.02 … +0.10 | 0.63–0.69 → 0.85–0.88 |
+
+Co z tego wynika:
+- **W skrawku hamowanie fazowe zmienia odpowiedź przy tej samej częstotliwości** — ale przede
+  wszystkim jej **rzetelność** (R_w), a dopiero przez nią „separację”. Przy niskiej aktywności
+  zastąpienie tonicznego fazowym robi odpowiedzi mniej powtarzalnymi: R_b spada (separacja R_in − R_b
+  rośnie), ale R_w spada jeszcze bardziej, więc odpowiedzi trudniej rozróżnić (R_w − R_b maleje).
+  To jest pułapka pomiarowa tego samego typu co „separacja przez ciszę” w E1 — tu **„separacja przez
+  szum”**; dokładnie przed tym ostrzegała prof. Błasiak, prosząc o R_w.
+- Przy 6 Hz kierunek się odwraca: fazowe hamowanie podnosi rzetelność i dyskryminowalność.
+- Zastrzeżenie: E1′ mierzyło separację **przestrzenną** (wektory częstotliwości populacji dla
+  różnych wzorców wejścia), E1x — **czasową** (odpowiedź pojedynczej GC na różne pociągi, jak
+  u Madara). To nie jest to samo pytanie, więc „nie przenosi się” znaczy: w reżimie skrawka, przy
+  mierze Madara, hamowanie fazowe nie jest obojętne.
+- Punkt kalibracyjny (3 Hz, W_FS_GC 2): R_w 0.39–0.41, zgodnie z danymi (0.49) i z kalibracją v4.
+
+Wyniki: `e1_regime_map/results/matched_slice/`, `matched_slice_summary.json`.
+
 ## Dalej
 
 1. **Wysłać przewidywanie i pytania** (100 nM a prąd toniczny; protokół Oli i Kingi; B4 — siła
@@ -90,3 +142,26 @@ Jeden sweep `exvivo` ≈ 5.6 s (Brian2), punkt siatki ≈ 100 sweepów.
    bardzo niskiej aktywności R_w spada, więc miara z R_w może mieć optimum).
 4. Bursty GC — wymagają zmiany neuronu (np. parametry Izhikevicha z burstami); tylko jeśli dane
    Oli i Kingi pokażą, że to istotne.
+
+## E1xs — E1′ w reżimie skrawka, separacja PRZESTRZENNA (kryterium zapisane 2026-11-07, PRZED uruchomieniem)
+
+Pytanie: E1x (separacja czasowa, miara Madara) i E1′ (separacja przestrzenna wzorców populacji) mierzą co innego. Czy w modelu skalibrowanym do skrawka
+**przestrzenna** separacja przy wyrównanej aktywności zależy od hamowania fazowego? Skrypt `e1_regime_map/run_matched_slice_spatial.py`.
+
+- Model jak w E1x (v4, bez gabazyny). Wejście: wzorzec wskazuje, które GC dostają salwy (p_active 0.25, schemat jak w E1′, `make_patterns`); salwy w pociągu Poissona
+  10 Hz, 2 s, ten sam dla wszystkich wzorców w punkcie.
+- Osie: R_in ∈ {0.5, 0.75, 0.9} × średnia częstotliwość GC ∈ {1.5, 3, 6} Hz × W_FS_GC ∈ {0, 1, 2, 4, 8} × sieci 0–4 = 225 punktów; bisekcja po K_GC jak w E1x
+  (średnia po wzorcach 0 i 1), ±15%.
+- Pomiar: 4 wzorce × 2 powtórzenia (inny szum zawodności synaps). `dec` = r_in − średnia korelacja wektorów częstotliwości między wzorcami; `disc` =
+  korelacja z własnym powtórzeniem − korelacja między wzorcami.
+- **Kryterium identyczne jak w E1x** (`prereg_test`, 18 testów, Bonferroni, potwierdzenie w sąsiednim R_in; równoważność ±0.10).
+
+### E1xs — wynik nieważny (2026-11-08) i poprawka E1xs2 (zapisane PRZED uruchomieniem)
+
+**E1xs jest nieważne, nie zerowe.** Wzorzec przestrzenny pobudza 25% włókien, więc napęd PP→FS (skalibrowany pod salwę do wszystkich włókien) spada czterokrotnie
+i FS milkną (0 Hz wobec 11 Hz przy pełnej salwie). Hamowanie fazowe w ogóle nie działa, dlatego W_FS_GC nic nie zmienia (wszystkie 18 komórek: zmiana ≈ 0).
+Do tego powtarzalność r_rep ≈ 0.99–1.00, więc `disc` niewiele różni się od `dec`. Formalny werdykt („brak zależności, nierozstrzygające”) nie jest wynikiem.
+
+**E1xs2:** to samo, ale W_PP_FS × 1/p_active (= 2.0), żeby średni napęd FS był taki jak przy pełnej salwie; FS 10.7 Hz w punkcie testowym (kalibracja: 9.6–11 Hz).
+Reguła skalowania ustalona z zasady (stały napęd FS), sprawdzona tylko na częstotliwości FS. Osie, pomiar i kryterium bez zmian; `results/matched_slice_spatial_fs/`.
+Warunek ważności: średnia częstotliwość FS ≥ 5 Hz w punktach W_FS_GC > 0.

@@ -1,6 +1,6 @@
 # E3 — wyniki z wyjaśnieniem wykresów
 
-*Stan na 2026-10-31. Objaśnienia wykresów — dla czytelnika, który nie zna szczegółów. Odpowiedź w skrócie, werdykty i dalsze kroki: [README.md](README.md); wszystkie liczby: [wyniki_szczegolowe.md](wyniki_szczegolowe.md); metody: README sek. 6.*
+*Stan na 2026-11-08. Objaśnienia wykresów — dla czytelnika, który nie zna szczegółów. Odpowiedź w skrócie, werdykty i dalsze kroki: [README.md](README.md); wszystkie liczby: [wyniki_szczegolowe.md](wyniki_szczegolowe.md); metody: README sek. 6.*
 
 ## O co pytamy
 
@@ -12,6 +12,20 @@ się uczą. Warstwa DG się nie uczy.
 
 Pytanie E3: **czy sterowanie rzadkością sygnałem nowości („gdy coś jest nowe, koduj
 rzadziej”) chroni przed zapominaniem**, gdy sieć uczy się kolejnych zadań jedno po drugim?
+
+![Schemat sieci E3](figures/fig0_e3_schema.png)
+
+**Jak czytać schemat.** Obraz (1) zamieniany jest na impulsy i podawany do warstwy DG (2); każdy
+z 2000 neuronów widzi 30 losowych pikseli, a połączenia się nie zmieniają. Ile neuronów odpali
+(niebieskie kropki, odsetek **f**), ustawia jeden parametr — hamowanie toniczne **K**. Czytnik (3)
+ma 10 wyjść, po jednym na cyfrę; uczą się tylko wagi DG → wyjście. Sieć ma dwa „trzecie czynniki”:
+- **czynnik B — nagroda** (zielony): po odpowiedzi sieć dostaje R = +1 albo −1 i od tego zależy,
+  czy i jak zmienić wagi czytnika (reguły R-STDP, delta, rgate — słowniczek niżej);
+- **czynnik A — nowość** (różowy): regulator mierzy, jak bardzo czytnik jest niepewny, i na tej
+  podstawie przestawia K, czyli gęstość kodu. To jest testowana przez nas pętla.
+
+Zadania przychodzą po kolei (dolny pasek): najpierw tylko cyfry 0 i 1, potem 2 i 3 itd.
+Zapominanie mierzymy tym, ile sieć traci na starych zadaniach, ucząc się nowych.
 
 ---
 
@@ -146,8 +160,21 @@ Wszystkie romby na lewo od zera, w obu zestawach sieci: rzadszy kod przy nowośc
 zapominanie (R-STDP: −0.27 / −0.18 dla Izhikevicha, −0.20 / −0.13 dla LIF; delta: −0.02 … −0.05;
 0–2 z 10 przebiegów na plus). Hipoteza obalona — **dla tych dwóch czytników**.
 
-**Panel środkowy — H-E3d: nowość → rzadkość vs nowość → tempo uczenia.**
-Romby przy zerze: oba sposoby wykorzystania sygnału nowości wypadają podobnie (p = 0.1–0.9).
+**Panel środkowy — H-E3d: na co lepiej przeznaczyć sygnał nowości?**
+Oba porównywane warunki dostają **ten sam** sygnał nowości (niepewność czytnika), ale używają go
+inaczej:
+
+| warunek | co robi sygnał nowości | gęstość kodu f | tempo uczenia η |
+|---|---|---|---|
+| „nowość → rzadkość” (`mod_novelty`) | przy nowym zadaniu przerzedza kod (czynnik A na schemacie) | zmienia się | stałe |
+| „nowość → tempo uczenia” (`3f_lr`) | przy nowym zadaniu przyspiesza uczenie: η × (1 + 3·nowość) — klasyczny „trzeci czynnik” z literatury (Allred & Roy 2020) | stała, ta sama średnia co w kontroli | zmienia się |
+
+Każdy punkt to różnica zapominania między tymi dwoma warunkami w tym samym przebiegu.
+**Romby przy zerze znaczą: oba sposoby dają tyle samo zapominania** (p = 0.1–0.9). To **nie** znaczy,
+że oba pomagają — oba są gorsze od stałego kodu bez żadnej modulacji (Izhikevich × R-STDP, BWT:
+„nowość → rzadkość” −0.69, „nowość → tempo uczenia” −0.64, stały kod −0.42; przy delcie wszystkie
+trzy między −0.92 a −0.98). Wniosek: przy tych czytnikach ani przerzedzanie kodu, ani przyspieszanie uczenia
+przy nowości nie chroni pamięci — oba wzmacniają uczenie nowego zadania kosztem starych.
 
 **Panel prawy — H-E3e: „nowość → gęściej” vs stały kod o tej samej średniej.**
 Romby na prawo: kierunek odwrotny **zmniejsza** zapominanie (+0.07 … +0.17). Przy regule delta
@@ -216,9 +243,16 @@ i ma koszt: dla Izhikevicha końcowa ACC spada (0.73 vs 0.77 przy stałym kodzie
 nie zmienia (0.75 vs 0.75). To kompromis stabilność–plastyczność: rzadszy kod przy nowości
 chroni stare wagi, ale nowe zadanie uczy się na mniejszej liczbie neuronów.
 
+**Potwierdzenie na nowych sieciach (E3.11, sieci 5–9, architektura domyślna):** kierunek przy rgate
+powtarza się 20/20 z prawie tymi samymi wartościami (+0.046 / +0.022); przy R-STDP i delcie „rzadziej”
+znowu szkodzi, ale dla LIF × R-STDP efekt jest za słaby, by przejść kryterium (3/10, p = 0.064) — stąd
+formalnie 5/6 komórek.
+
 ---
 
 ## 5. Zadanie separacji wzorców na modelu skalibrowanym do skrawka (E3.6x)
+
+> ⚠️ **Wycofane 2026-11-05.** Opisany niżej wzór zależny od podobieństwa wzorców znika, gdy kontrolę oceniamy na tym samym poziomie co modulację (wyniki_szczegolowe.md sek. 12s). Wykres zostaje jako zapis i przykład pułapki poziomu oceny.
 
 ![E3.6x](figures/fig9_e36x_dgcore_exvivo.png)
 
@@ -303,7 +337,9 @@ są wysokie i prawie równe — ta reguła prawie nie zapomina i nie ma przechyl
 
 **Wniosek:** przy regułach z osłabianiem kierunek modulacji rzadkości steruje głównie przechyleniem
 wyjść w stronę nowych klas. Kryterium zapisane przed uruchomieniem spełnione dla delty; dla R-STDP
-kierunek zgodny, ale niespójny między przebiegami.
+kierunek zgodny, ale niespójny między przebiegami. **Na nowych sieciach (E3.11, sieci 5–9) wzór
+powtarza się dokładnie**: w obrębie zadania 0.82–0.92, 98–100% błędów → nowsze klasy; delta znowu
+spełnia kryterium, R-STDP znowu tylko kierunkiem.
 
 ## 8. Sieć z warstwą ukrytą (E3.7, E3.7b, E3.9h)
 
@@ -338,23 +374,103 @@ wiedza o starych klasach jest naprawdę niszczona, inaczej niż w czytniku linio
 w `pos_bound` pomaga głównie zmniejszając przejmowanie (błędy → ostatnie zadanie 0.59 → 0.20), a wiedzę
 chroni tylko trochę (+0.03). Zasada z punktu 4 obowiązuje tam, gdzie sieć się uczy (pule na klasę).
 
+## 9. Czy sterowanie daje coś ponad standardową korektę wyjść? (E3.10)
+
+![E3.10](figures/fig14_e310_wa.png)
+
+**Po co.** Sekcja 7 pokazała, że przy R-STDP i delcie „nowość → gęściej” pomaga przez to, że nowe
+klasy rzadziej przejmują stare obrazy. W uczeniu ciągłym są na to gotowe, proste poprawki. Jeśli
+taka poprawka robi to samo, sterowanie rzadkością nie wnosi nic nowego — i to jest pytanie, od
+którego zależy teza artykułu ML.
+
+**Korekta WA** (weight aligning, Zhao i in. 2020): po każdym zadaniu wagi wyjść nowych klas
+skalujemy tak, żeby ich średnia „siła” (norma) była taka sama jak wyjść starych klas. Nie wymaga
+żadnych starych danych.
+
+**Co jest na wykresie.** Zapominanie BWT (bliżej 0 = lepiej) w pięciu warunkach: stały kod
+i „nowość → gęściej” bez korekty (pełne słupki), to samo z WA (kreskowane), oraz stały kod z WA
+oceniany na tym samym rzadkim poziomie co „gęściej” (zielony — kontrola poziomu oceny, jak w E3.8).
+
+**Jak czytać.**
+- **Górny wiersz (R-STDP):** szare kreskowane słupki są dużo niżej niż pełne — **WA pogarsza**
+  R-STDP (zapominanie rośnie o 0.24–0.41). Ta korekta nie pasuje do tej reguły (prawdopodobnie
+  dlatego, że jej wagi mają oba znaki, więc norma nie mierzy przewagi wyjścia). Porównanie „ponad
+  WA” jest tu więc porównaniem z zepsutą poprawką i nic nie rozstrzyga.
+- **Dolny wiersz (delta):** WA pomaga trochę (−0.95 → −0.87). „Gęściej” z WA jest jeszcze lepsze
+  (−0.82 / −0.76) — ale **zielony słupek jest równie dobry**: stały kod z WA, oceniany na tym samym
+  poziomie, zapomina tyle samo. Po korekcie wyjść z dynamicznego sterowania nie zostaje nic ponad
+  wybór poziomu, na którym sieć się testuje.
+
+**Wniosek.** Formalnie kryterium mówi „sterowanie dodaje coś ponad WA” (4/4), ale przy delcie tę
+przewagę tłumaczy poziom oceny, a przy R-STDP sama WA nie działa. Na dziś: **przy delcie
+„nowość → gęściej” da się zastąpić prostą korektą wyjść**; dla R-STDP trzeba sprawdzić korektę,
+która do tej reguły pasuje (np. przesunięcie wyników wyjść jak w BiC).
+
+
+## 10. Mapa warunków: inne sposoby sterowania, reguły, rozmiary, sieci głębokie (E3.12–E3.14)
+
+![Mapa warunków](figures/fig16_conditions_map.png)
+
+**Co jest na wykresie.** Każda kratka to jedna kombinacja warunków (10 przebiegów, sieci 0–4, Split-MNIST). Kolor i liczba: o ile
+sterowanie zmienia dokładność na **starych zadaniach na końcu** względem stałego kodu o tej samej średniej (> 0, niebieskie = pomaga).
+- Trzy pierwsze panele: kod k-WTA (dokładnie tyle samo aktywnych neuronów w każdym obrazie — hamowanie zależne od aktywności) przy
+  czterech czytnikach i pięciu rozmiarach warstwy; nowość steruje liczbą aktywnych w obie strony albo podnosi pobudliwość rzadko
+  używanych neuronów („rekrutacja”, analog młodych GC).
+- Czwarty panel: sieć głęboka uczona backpropem (k-WTA w warstwach ukrytych), pełna albo maskowana entropia krzyżowa, 1–3 warstwy.
+
+**Jak czytać.**
+- **Kolory układają się w wiersze, nie w kolumny**: o efekcie decyduje reguła uczenia, a nie rozmiar warstwy (1k–20k).
+- R-STDP: „gęściej” pomaga (+0.09…+0.22), „rzadziej” szkodzi — jak w E3.5. rgate: „rzadziej” pomaga, ale o ok. +0.01.
+- FlyModel (czerwony wiersz): w BWT „rzadziej” wyglądało na pomoc (+0.06), a na starych zadaniach to −0.4 — przykład pułapki z sekcji 11.
+- Rekrutacja nigdzie nie pomaga. Pełna CE w sieci głębokiej zapomina wszystko, więc sterowanie nie ma czego ratować (zera).
+- CE maskowana × 1 warstwa: „rzadziej” pomaga (+0.04…+0.07) — potwierdzone na nowych sieciach na MNIST i Fashion-MNIST, nie na CIFAR-10
+  (sekcja 11), a prosta korekta wyjść daje tyle samo (E3.16).
+
+**Potwierdzenie na nowych sieciach** (5–9, MNIST, Fashion-MNIST, CIFAR-10): R-STDP × „gęściej” nie przeszło na drugim zadaniu; rgate ×
+„rzadziej” przeszło na MNIST i Fashion-MNIST, ale z małym kosztem ACC.
+
+## 11. Pułapki pomiaru — każda zmieniła u nas wniosek
+
+![Pułapki pomiaru](figures/fig15_pitfalls.png)
+
+**(a) BWT nagradza słabsze uczenie.** BWT mierzy spadek od chwili nauki zadania. Sieć, która na początku nauczyła się mniej, ma mniej do
+stracenia. Szare słupki (BWT) pokazują zysk na wszystkich trzech zbiorach; niebieskie (dokładność starych zadań na końcu) — zysk tylko na
+MNIST i Fashion-MNIST, a na CIFAR-10 stratę. Od E3.16 miarą główną są stare zadania na końcu i ACC.
+
+**(b) Poziom oceny tworzy efekt.** Modulację oceniamy na jej poziomie spoczynkowym, a kontrolę na jej własnym, innym poziomie rzadkości. Gdy
+kontrolę ocenić na tym samym poziomie (niebieskie), efekt z E3.6x — „kierunek zależy od podobieństwa wzorców” — znika. **Ten wynik
+wycofaliśmy** (sekcja 5).
+
+**(c) Zasada kierunku po wszystkich kontrolach.** Kontrola na tym samym poziomie, 20 przebiegów na komórkę (sieci 0–9): rgate × „rzadziej”
++0.014 (20/20, oba neurony), delta × „gęściej” +0.05…+0.06 (20/20), delta × „rzadziej” lekko szkodzi. R-STDP (blade) — kierunek zgodny, ale
+za niespójnie. **Zasada „kierunek zależy od reguły uczenia” stoi**, ale dotyczy starych zadań: rgate × „rzadziej” kosztuje ACC.
+
+Trzecia pułapka jest starsza: bez kontroli „ta sama średnia rzadkość” część pozornego zysku z modulacji to po prostu niższa aktywność (sekcja 2).
+
+## 12. Podsieci przydzielane nowością a replay (E3.17–E3.22)
+
+![Podsieci a replay](figures/fig17_subnetworks_vs_replay.png)
+
+**Pomysł.** Gdy nowość skacze, sieć otwiera nowy losowy podzbiór jednostek ukrytych (podsieć) i uczy się dalej w nim; przy teście wybiera
+podsieć najpewniej odpowiadającą. Bez informacji o zadaniach — analog przydziału młodych GC do nowych doświadczeń.
+
+**Jak czytać.** Lewy panel — domain-IL (wszystkie zadania: „parzysta czy nieparzysta?”), prawy — class-IL. Słupki: ACC po nauce wszystkich zadań.
+- Podsieci (niebieskie) biją stały kod i EWC — na MNIST i Fashion-MNIST także przełączenia w losowych chwilach (potwierdzone na dwóch zestawach
+  nowych sieci). Na CIFAR-10 moment przełączenia nie ma znaczenia.
+- **Replay (pomarańczowe, żółte) wygrywa wszędzie**, już z 200 zapamiętanymi przykładami; podsieci dodane do replay pogarszają wynik (zielone).
+- W class-IL podsieci są daleko za replay (0.29–0.47 wobec 0.76–0.92).
+- Sama idea „niepewność → nowa podsieć” jest już opisana (SupSup, NeurIPS 2020; literatura.md sek. 14). Zostaje jedna przewaga: brak bufora przykładów.
+
 ---
 
-## Podsumowanie
+## Podsumowanie (2026-11-08)
 
-1. **Kierunek efektu „nowość → rzadszy kod” wyznaczają reguła uczenia sieci i podobieństwo
-   wzorców.** Przy regułach osłabiających wagi innych klas szkodzi; przy regule, w której
-   nagroda bramkuje tylko wzmacnianie, pomaga — w każdej architekturze. Na zadaniu separacji
-   pomaga dla mało podobnych wzorców, a dla bardzo podobnych lepszy jest kierunek odwrotny.
-2. **Bez kontroli o tej samej średniej rzadkości wnioski o modulacji są niewiarygodne** —
-   część pozornego zysku to po prostu niższa aktywność.
-3. **Miara dekorelacji nie wskazuje rzadkości użytecznej dla uczenia** — nagradza ciszę.
-4. **O zapominaniu bardziej niż rzadkość decyduje reguła czytnika**, a do dobrego kodu potrzebne
-   jest wyrównanie aktywności między wzorcami, którego samo hamowanie toniczne nie zapewnia.
-5. **Wystarczy niewielkie osłabianie wag, by odwrócić kierunek efektu** (E3.8). Dlaczego przy
-   osłabianiu pomaga kierunek „nowość → gęściej”, wyjaśnia E3.9 (sekcja 7): zapominanie przy takich regułach
-   to głównie przewaga nowych klas (wiedza zostaje, przegrywa), a gęstszy kod przy nowości
-   ogranicza przejmowanie starych obrazów przez nowe klasy.
-6. **Zasada przenosi się na sieć z warstwą ukrytą, jeśli jednostki ukryte nie są wspólne dla klas**
-   (E3.7b, sekcja 8); wspólna warstwa ukryta zapomina prawie wszystko niezależnie od reguły — i tam, inaczej
-   niż w czytniku liniowym, wiedza jest naprawdę niszczona, nie tylko przegrywa (E3.9h).
+1. **Kierunek korzystnego sterowania rzadkością zależy od reguły uczenia** (E3.5, potwierdzone po kontroli poziomu oceny na 20 sieciach):
+   przy regule tylko wzmacniającej pomaga „rzadziej przy nowości”, przy regułach z osłabianiem — „gęściej”. Rozmiar sieci tego nie zmienia (sekcja 10).
+2. **Sterowanie działa przez równowagę między starymi a nowymi klasami, nie przez ochronę wiedzy** (sekcje 7, 9): stare klasy zyskują, ostatnie
+   zadanie traci, a prosta korekta wyjść (WA) daje to samo lub więcej.
+3. **Bez trzech kontroli łatwo o fałszywy wniosek** (sekcja 11): ta sama średnia rzadkość, ten sam poziom oceny, rozbicie BWT. Każda z nich
+   zmieniła u nas wniosek; jeden wynik (zależność od podobieństwa wzorców, E3.6x) wycofaliśmy.
+4. **Nie znaleźliśmy warunków, w których sterowanie rzadkością daje lepszą sieć niż proste metody**: korekta wyjść w class-IL, replay w
+   domain-IL. Podsieci przydzielane nowością biją EWC bez bufora, ale idea nie jest nowa (SupSup).
+5. **Miara dekorelacji nie wskazuje rzadkości użytecznej dla uczenia** (sekcja 1), a o zapominaniu bardziej niż rzadkość decyduje reguła czytnika (sekcja 3).

@@ -1,6 +1,6 @@
 # Status — gdzie jesteśmy, co dalej
 
-*Aktualizacja: 2026-10-31 (porządki w notatkach po E3.9h).*
+*Aktualizacja: 2026-11-08 (po E3.22 i E1xs2; eksperymenty ML zamknięte).*
 
 Ten plik odpowiada na trzy pytania: **gdzie jesteśmy** (sek. 0–1), **co robimy dalej i w jakiej
 kolejności** (sek. 4), **co zmierzyliśmy w E1–E2** (sek. 3 — numeracja 3.x jest stała, odwołuje
@@ -22,14 +22,13 @@ się do niej kod). Wyniki E3 i kalibracji mają własne foldery; tu są tylko we
 
 | wątek | stan | wynik w jednym zdaniu |
 |---|---|---|
-| **A. Separacja w DG** (E1, E1′, E1″, E1‴, E2, 1A) | **zamknięty** | Teza „separacja ma optimum, a hamowanie nią steruje” obalona: dekorelacja rośnie sama, gdy sieć cichnie, a przy wyrównanej aktywności hamowanie fazowe jej nie zmienia. Wynik nośny jest metodologiczny: oba naturalne null-e zawodzą w przeciwne strony (sek. 3.5). Jedyny efekt obwodu — zapłon sieci przy aktywnych mossy cells — jest rzadki i nie przeszedł testu potwierdzającego (sek. 3.4). |
-| **B. Kalibracja ex vivo** (dane Madara, gabazyna) | **policzone; czeka na wysłanie i na dane Oli i Kingi** | Model skrawka odtwarza kontrolę (GC 3 Hz, R_w, R_b, FS) i efekt gabazyny (×1.77 vs ×1.6), ale tylko gdy gabazyna obniża też hamowanie toniczne — co popiera uwagę B1. Przewidywanie zapisane 2026-10-27 (commit `75ccd60`). |
-| **C. E3 — rzadkość jako trzeci czynnik** (Split-MNIST, zadanie separacji) | **wszystkie zaplanowane policzone (E3.0–E3.9h)** | „Nowość → rzadszy kod” pomaga przy regule tylko wzmacniającej i szkodzi przy regułach z osłabianiem (odporne na 6 architektur); przy osłabianiu działa przez przechylenie wyjść w stronę nowych klas, a na zadaniu separacji kierunek zależy też od podobieństwa wzorców. |
-| **D. Artykuły** | **żaden nie jest w pisaniu** | Draft o narzędziu istnieje (nieskompilowany); wariant metodologiczny (a) ma komplet dowodów; artykuł ML (M1) ma wyniki E3, brakuje porównania ze standardową korektą przechylenia; wariant „padaczka” (d) czeka na siłę MC→GC (B4). |
+| **A. Separacja w DG** (E1, E1′, E1″, E1‴, E2, 1A) | **zamknięty; E1′ do zawężenia** | Teza „separacja ma optimum, a hamowanie nią steruje” obalona: dekorelacja rośnie sama, gdy sieć cichnie; null-e zawodzą w przeciwne strony (sek. 3.5). Wynik E1′ (hamowanie fazowe bez wpływu przy wyrównanej aktywności) dotyczy reżimu z ciągłym tłem; w modelu skrawka nie przenosi się na separację czasową (E1x), a przestrzenną: @@E1XS2@@ |
+| **B. Kalibracja ex vivo** (dane Madara, gabazyna) | **policzone; czeka na wysłanie i na dane Oli i Kingi** | Model skrawka odtwarza kontrolę i efekt gabazyny (×1.77 vs ×1.6), ale tylko gdy gabazyna obniża też hamowanie toniczne — co popiera uwagę B1. Przewidywanie zapisane 2026-10-27 (commit `75ccd60`). |
+| **C. E3 — rzadkość jako trzeci czynnik** | **zamknięty (E3.0–E3.22); czeka na decyzję o tezie** | Kierunek korzystnego sterowania zależy od reguły uczenia (stoi po wszystkich kontrolach); działa przez równowagę stare/nowe klasy, a prosta korekta wyjść lub replay daje tyle samo lub więcej. Trzy pułapki pomiaru zmieniały nasze wnioski; jeden wynik wycofany (E3.6x). Podsieci przydzielane nowością biją EWC bez bufora, ale replay wygrywa, a idea jest znana (SupSup). |
+| **D. Artykuły** | **biologiczny: draft; ML: teza do wyboru** | (1) Biologiczny: draft z sekcją o kalibracji, nieskompilowany; do przepisania sekcja E1′. (2) ML: rekomendacja — „warunki i pułapki pomiaru”; ECAI 2027-01-20, szanse niskie bez większego zbioru; alternatywy TMLR / warsztat (README E3 sek. 7). |
 
-**Infrastruktura:** nic się nie liczy. SLURM: konto `plgdyplomanci8-gpu-a100` (grant 7 wygasł
-2026-10-27). Git: ostatni commit `75ccd60` (2026-10-27) — wszystko od E3.8 do porządków z
-2026-10-31 jest niezacommitowane.
+**Infrastruktura:** łańcuch `plgrid-now` (`hpc/e3_driver.sh`, `hpc/e3_queue.txt`) — sterownik ginie przy restarcie sesji, sprawdzać `pgrep`;
+`plgrid-gpu-a100` w praktyce niedostępna. Konto `plgdyplomanci8-gpu-a100`. Commity robi użytkownik — dużo zmian od `8644d6a` (2026-10-31) czeka na commit.
 
 ---
 
@@ -41,8 +40,8 @@ się do niej kod). Wyniki E3 i kalibracji mają własne foldery; tu są tylko we
 | Narzędzie `interactive_dg.py` | działa; bilans hamowania, panel P(AP) |
 | E1–E2, 1A | zamknięte (sek. 3) |
 | Kalibracja ex vivo | v1–v4 zrobione, przewidywanie zapisane; wysłanie przewidywania i pytań — **do zrobienia** (sek. 2) |
-| E3 | E3.0–E3.9h, E3.6x, fig. 1 do f = 90% — policzone i opisane; dalsze kroki w README E3 sek. 7 |
-| Draft o narzędziu | `article/article_draft.tex` (2026-10-12: literatura, „Related tools”, MC vs Chavlis) — **nigdy nie skompilowany** (sek. 6) |
+| E3 | E3.0–E3.22 policzone i opisane: README E3 (sek. 2 odpowiedź, sek. 7 decyzja), results.md (wykresy 0–17), wyniki_szczegolowe.md (sek. 12–12x) |
+| Draft artykułu biologicznego | `article/article_draft.tex` (2026-10-12: literatura, „Related tools”; 2026-11-01: sekcja o kalibracji do skrawka i przewidywaniu gabazyny, uwaga, że E1–E2 liczono przed kalibracją) — **nigdy nie skompilowany**, 21 `\todo` (sek. 6) |
 | Prezentacja | `article/prezentacja_stan_prac.pptx` — stan z 2026-10-07 (bez kalibracji ex vivo i E3) |
 | Kontroler adaptacyjny E4/E5 (PLAN) | niezbudowany; zastąpiony w praktyce przez E3 (regulator nowość → `K`) |
 
@@ -451,63 +450,47 @@ Wzajemne hamowanie interneuronów (`W_FS_FS`, domyślnie 0.0 — obwód bez zmia
 
 ---
 
-## 4. Co dalej — proponowana kolejność
+## 4. Co dalej — decyzje i kolejność (2026-11-08)
 
-### 4.0 Krok 1 — pilne, bez decyzji (1 dzień)
+### 4.0 Decyzje do podjęcia
 
-1. **Commit i push** obecnego stanu (E3.8–E3.9h, porządki w notatkach, zmiana konta SLURM).
-2. **Mail do prof. Błasiak:** przewidywanie [PREDICTION_gabazine.md](experiments/calib_exvivo/PREDICTION_gabazine.md)
-   z linkiem do commita `75ccd60` na GitHubie (dowód, że zapisane przed analizą) + pytania
-   C1, C2, B4, τ_m z sek. 2. **Pilne, bo przewidywanie ma wartość tylko przed analizą ich danych.**
-
-### 4.1 Krok 2 — decyzja o artykułach (blokuje pisanie)
-
-Kandydaci i to, co ich podpiera:
-
-| | artykuł | dowody | czego brakuje |
+| # | decyzja | kto | gdzie szczegóły |
 |---|---|---|---|
-| **(a)** | metodologiczny: dekorelacja bez kontroli aktywności zwodzi, a oczywiste kontrole (null-e) same są pułapkami | **komplet**: E1, E1′, null-e, E2 (sek. 3.3–3.6) + funkcjonalne odpowiedniki z E3 (E3.1: optimum dla uczenia, którego dekorelacja nie widzi; E3.3: kontrola o tej samej średniej odwraca wniosek) | tylko pisanie |
-| **(T)** | narzędzie + model skalibrowany do skrawka | draft, kalibracja v4, przewidywanie gabazyny | kompilacja draftu; dane Oli i Kingi — **potwierdzone przewidywanie byłoby najmocniejszym wynikiem tej części** |
-| **(M1)** | ML: rzadkość sterowana nowością jako trzeci czynnik | E3.1–E3.9h | porównanie z korektą przechylenia (WA/BiC), potwierdzenia na nowych sieciach (README E3 sek. 7, kroki 1–2) |
-| **(d)** | padaczka: utrata mossy cells / hamowania | maszyneria MC, zapłon w E1‴ (rzadki, eksploracyjny) | siła MC→GC z danych (B4) |
-| (b) | mossy cells jako motyw warunkowy separacji | — | odpada: to regulacja aktywności (sek. 3.6) |
+| 1 | **Teza i miejsce artykułu ML** (A: warunki i pułapki — rekomendacja; A + Split-CIFAR-100 dla ECAI; B: podsieci bez bufora) | Ty z promotorem | README E3 sek. 7 |
+| 2 | Czy eksperymentujemy dalej (tylko Split-CIFAR-100 dla opcji A), czy piszemy | Ty z promotorem | — |
+| 3 | **Mail do prof. Błasiak** — przewidywanie gabazyny + pytania; ma wartość tylko przed analizą danych Oli i Kingi | Ty | [szkic](korespondencja/2026-11-01_mail_blasiak_draft.md), sek. 2 |
+| 4 | Commit obecnego stanu | Ty | — |
 
-**Propozycja:** dwa artykuły zamiast czterech.
-1. **Neuro: (a) + (T) razem** — model DG związany danymi skrawka i narzędzie, z wynikiem
-   metodologicznym jako głównym przesłaniem i przewidywaniem gabazyny jako walidacją
-   prospektywną. Pisanie można zacząć od razu od części (a); sekcja walidacji czeka na dane.
-2. **ML: (M1)** — po krokach 1–2 z README E3 sek. 7; od wyniku porównania z korektą przechylenia
-   zależy, czy teza brzmi „sterowanie rzadkością jako biologiczna korekta przechylenia”, czy
-   jest wynikiem metodologicznym o kontroli dopasowanej rzadkości.
-3. **(d)** tylko jeśli B4 wskaże silną pętlę MC (λ ≥ 1.5 w E1‴).
+### 4.1 Decyzja o artykułach — **PODJĘTA 2026-11-01: dwa artykuły**
 
-Do decyzji z promotorem: czy (a) i (T) w jednym artykule, czy osobno (draft (T) pozwala na obie drogi).
+> (1) **Biologiczny** — narzędzie i model DG związany danymi skrawka: wyniki metodologiczne E1–E2 + kalibracja ex vivo + przewidywanie gabazyny;
+> `article/article_draft.tex`. (2) **ML** — E3; teza do wyboru (4.0, pkt 1). Wariant „padaczka” odłożony do B4.
 
-### 4.2 Krok 3 — obliczenia dla M1 (1–2 tygodnie, równolegle z pisaniem)
+### 4.2 Plan wstecz od 20 stycznia (ECAI)
 
-Szczegóły i uzasadnienie: README E3 sek. 7. W kolejności:
-1. porównanie z korektą przechylenia wyjść (na gotowych kodach, tanie);
-2. potwierdzenie E3.9 i E3.5 (architektura domyślna) na sieciach 5–9, z kryteriami zapisanymi z góry;
-3. hamowanie zależne od aktywności zamiast globalnego `K`;
-4. warstwa ukryta, która uczy się bez katastrofy (bramkowanie odgórne) — krok w stronę celu
-   docelowego (DG jako mechanizm trójczynnikowy / odgórny w SNN).
+| do kiedy | co |
+|---|---|
+| ~15.11 | decyzja o tezie (4.0) |
+| do końca listopada | jeśli A + Split-CIFAR-100: obliczenia; równolegle szkielet artykułu i figury |
+| grudzień | pisanie |
+| 5.01 | pełny tekst |
+| 13.01 | uwagi promotora |
+| 20.01 | wysłanie (albo TMLR / warsztat, bez sztywnego terminu) |
 
-### 4.3 Krok 4 — pisanie
+### 4.3 Artykuł biologiczny
 
-1. Skompilować draft na Overleafie (nigdy nie kompilowany; na Athenie nie ma LaTeX-a).
-2. Artykuł neuro wg decyzji z 4.1; zaktualizować prezentację o kalibrację i E3.
+1. Przepisać sekcję E1′ i podsumowanie pod E1x i E1xs2 (calib_exvivo/README.md) — zrobię po decyzji, zgodnie z żywą listą w drafcie.
+2. Skompilować draft na Overleafie (nigdy nie kompilowany). Zostały `\todo` o osobach, depozycie kodu i wynikach po danych Oli i Kingi.
 
 ### 4.4 Czeka na innych
 
-- Dane Oli i Kingi → porównanie z przewidywaniem (calib_exvivo README, „Dalej”).
-- B4 → decyzja o (d).
+- Dane Oli i Kingi → porównanie z przewidywaniem gabazyny.
+- B4 (siła MC → GC) → decyzja o wariancie „padaczka”.
 
 ### 4.5 Zaległe, niski priorytet
 
-- R_w w porównaniach modelu (E1/E1′ w reżimie ex vivo) — może dać miarę separacji z optimum.
-- Krzywe f–I z CCIV (HMC: 26 plików, GC+CA3: 66; FS brak) — protokół odzyskiwalny z adnotacji.
-- Suwak `W_FS_HMC` w `interactive_dg.py` — przydatny tylko przy wariancie (d).
-- Hipotezy w PLAN_BADAWCZY — przepisać dopiero po decyzji z 4.1 (świadomie nieruszane).
+- Krzywe f–I z CCIV; suwak `W_FS_HMC` w `interactive_dg.py`; przepisanie hipotez w PLAN_BADAWCZY.
+- Prezentacja stanu prac (stan z 2026-10-07) — aktualizacja o kalibrację i E3.
 
 ---
 

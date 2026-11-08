@@ -107,6 +107,95 @@ def fig1():
     save(fig, 'fig1_e31_accuracy_vs_f.png')
 
 
+# ── Fig. 0 — schemat symulowanej sieci E3 (2026-11-01) ──────────────────────
+def fig0():
+    from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
+    from tasks import load_mnist
+    Xtr, ytr, _, _ = load_mnist(normalize=False)
+    img = Xtr[np.where(ytr == 3)[0][0]].reshape(28, 28)
+    rng = np.random.default_rng(3)
+
+    fig = plt.figure(figsize=(12.5, 6.4))
+    ax = fig.add_axes([0, 0, 1, 1])
+    ax.set_xlim(0, 25)
+    ax.set_ylim(0, 13)
+    ax.axis('off')
+
+    def box(x, y, w, h, col, text=None, fs=9, alpha=0.10):
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.15', fc=col, ec=col, alpha=alpha, lw=0))
+        ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle='round,pad=0.15', fc='none', ec=col, lw=1.4))
+        if text:
+            ax.text(x + w / 2, y + h + 0.35, text, ha='center', va='bottom', fontsize=fs, fontweight='bold', color=INK)
+
+    def arrow(p, q, col=INK2, ls='-', lw=1.6, rad=0.0, text=None, tx=0, ty=0, fs=8.2):
+        ax.add_patch(FancyArrowPatch(p, q, arrowstyle='-|>', mutation_scale=14, color=col, lw=lw, ls=ls,
+                                     connectionstyle=f'arc3,rad={rad}'))
+        if text:
+            ax.text((p[0] + q[0]) / 2 + tx, (p[1] + q[1]) / 2 + ty, text, ha='center', va='center', fontsize=fs, color=col)
+
+    # 1) obraz
+    box(0.6, 5.0, 3.6, 3.6, GREY, '1. Obraz (MNIST)')
+    ax.imshow(img, cmap='Greys', extent=(0.75, 4.05, 5.15, 8.45), zorder=3)
+    ax.text(2.4, 4.45, '784 piksele → impulsy Poissona\n(jasność znormalizowana,\n100 ms)', ha='center', va='top', fontsize=8, color=INK2)
+
+    # 2) warstwa DG
+    box(6.2, 4.2, 6.0, 5.2, BLUE, '2. Warstwa „DG” — stała, nie uczy się')
+    gx, gy = np.meshgrid(np.linspace(6.55, 11.85, 16), np.linspace(4.5, 9.1, 12))
+    on = rng.random(gx.size) < 0.10
+    ax.scatter(gx.ravel()[~on], gy.ravel()[~on], s=16, color='#c9c8c3', zorder=3)
+    ax.scatter(gx.ravel()[on], gy.ravel()[on], s=22, color=BLUE, zorder=4)
+    ax.text(9.2, 3.75, '2000 neuronów impulsowych (Izhikevich albo LIF)\nkażdy widzi 30 losowych pikseli (połączenia stałe)\n'
+            'niebieskie = odpaliły na ten obraz → odsetek f', ha='center', va='top', fontsize=8, color=INK2)
+    for _ in range(6):
+        arrow((4.3, rng.uniform(5.6, 8.0)), (6.4, rng.uniform(4.8, 8.8)), col='#b5b4af', lw=0.8)
+
+    # hamowanie toniczne K
+    box(7.4, 10.6, 3.6, 1.2, MAGENTA, None, alpha=0.12)
+    ax.text(9.2, 11.2, 'hamowanie toniczne K\n(jeden prąd dla wszystkich neuronów)', ha='center', va='center', fontsize=8.2, color=INK)
+    arrow((9.2, 10.55), (9.2, 9.75), col=MAGENTA, lw=2.2, text='większe K → rzadszy kod (mniejsze f)', tx=2.9, ty=0.0, fs=7.8)
+
+    # 3) czytnik
+    box(14.4, 4.2, 3.0, 5.2, ORANGE, '3. Czytnik — uczony')
+    ys = np.linspace(4.55, 9.05, 10)
+    for k, y in enumerate(ys):
+        hit = k == 3
+        ax.scatter([15.2], [y], s=110 if hit else 70, color=ORANGE if hit else '#f3c2ad', zorder=4, ec=INK if hit else 'none', lw=0.8)
+        ax.text(15.65, y, str(k), va='center', fontsize=8.5, color=INK)
+    for _ in range(9):
+        arrow((12.3, rng.uniform(4.6, 9.0)), (14.9, ys[rng.integers(10)]), col='#e9b49d', lw=0.7)
+    ax.text(15.9, 3.75, '10 wyjść (cyfry 0–9);\nwagi DG → wyjście uczone\nregułą trójczynnikową', ha='center', va='top', fontsize=8, color=INK2)
+
+    # nagroda (czynnik B)
+    box(19.0, 6.5, 4.6, 1.6, AQUA, None, alpha=0.12)
+    ax.text(21.3, 7.3, 'nagroda R = +1 / −1\n(odpowiedź zgodna z etykietą?)', ha='center', va='center', fontsize=8.2, color=INK)
+    arrow((17.55, 6.9), (18.95, 7.1), col=AQUA, lw=1.8)
+    ax.text(18.25, 7.55, 'odpowiedź „3”', ha='center', va='bottom', fontsize=7.8, color=INK)
+    arrow((21.3, 6.45), (16.3, 4.0), col=AQUA, lw=1.8, rad=-0.25)
+    ax.text(22.2, 4.7, 'czynnik B: nagroda decyduje,\nCZY zmienić wagi\n(R-STDP, delta, rgate)', ha='center', va='center',
+            fontsize=7.8, color=AQUA)
+
+    # regulator nowości (czynnik A)
+    box(15.6, 10.4, 7.6, 1.6, MAGENTA, None, alpha=0.12)
+    ax.text(19.4, 11.2, 'regulator: nowość N = niepewność czytnika\n(dwa najsilniejsze wyjścia prawie równe)', ha='center', va='center',
+            fontsize=8.2, color=INK)
+    arrow((17.55, 8.8), (19.0, 10.35), col=MAGENTA, lw=1.8)
+    arrow((15.55, 11.2), (11.1, 11.2), col=MAGENTA, lw=2.2,
+          text='czynnik A:\nN → docelowe f → K\n(„nowość → rzadziej”\nalbo „→ gęściej”)', tx=0, ty=0.85, fs=7.6)
+
+    # oś zadań
+    ax.text(0.6, 1.75, 'Zadanie Split-MNIST (class-incremental):', fontsize=8.6, fontweight='bold', color=INK)
+    for i, t in enumerate(('0/1', '2/3', '4/5', '6/7', '8/9')):
+        x = 7.6 + i * 2.6
+        ax.add_patch(FancyBboxPatch((x, 1.35), 1.6, 0.8, boxstyle='round,pad=0.08', fc=SURF, ec=INK2, lw=1))
+        ax.text(x + 0.8, 1.75, f'zadanie {i + 1}\ncyfry {t}', ha='center', va='center', fontsize=7.6)
+        if i < 4:
+            arrow((x + 1.7, 1.75), (x + 2.5, 1.75), col=INK2, lw=1.2)
+    ax.text(0.6, 0.75, 'jeden czytnik 10-klasowy, zadania po kolei, bez informacji o granicach; po każdym zadaniu test na wszystkich '
+            'dotychczasowych → ACC, BWT (zapominanie). Wariant E3.7: między DG a czytnikiem warstwa ukryta (500 jednostek).',
+            fontsize=7.8, color=INK2)
+    save(fig, 'fig0_e3_schema.png')
+
+
 # ── Fig. 2 — E3.2 ────────────────────────────────────────────────────────────
 def fig2():
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8), sharey=True)
@@ -146,7 +235,7 @@ def _e33_runs():
 def fig3():
     runs = _e33_runs()
     contrasts = [('mod_novelty', 'fixed_matched', 'H-E3c: nowość → RZADZIEJ\nvs stałe f o tej samej średniej'),
-                 ('mod_novelty', '3f_lr', 'H-E3d: nowość → rzadkość\nvs nowość → tempo uczenia'),
+                 ('mod_novelty', '3f_lr', 'H-E3d: ten sam sygnał nowości użyty do zmiany\nRZADKOŚCI (f) vs do zmiany TEMPA UCZENIA (η)'),
                  ('mod_novelty_inv', 'fixed_matched_inv', 'H-E3e: nowość → GĘŚCIEJ\nvs stałe f o tej samej średniej')]
     combos = [('izh', 'rstdp'), ('lif', 'rstdp'), ('izh', 'delta'), ('lif', 'delta')]
     phases = ['główny (sieci 0–4)', 'potwierdzający (sieci 5–9)']
@@ -526,6 +615,201 @@ def fig13():
     save(fig, 'fig13_e37b_hidden_no_hetero.png')
 
 
+def fig14():
+    R = load('e310/*.json')
+    if not R:
+        return
+    conds = [('plain', 'matched_inv', 'stałe f', GREY, None), ('plain', 'inv', 'nowość →\ngęściej', BLUE, None),
+             ('wa', 'matched_inv', 'stałe f\n+ WA', GREY, '//'), ('wa', 'inv', 'gęściej\n+ WA', BLUE, '//'),
+             ('wa', 'matched_inv_evalrest', 'stałe f + WA\n(ocena jak\n„gęściej”)', AQUA, '//')]
+    fig, axes = plt.subplots(2, 2, figsize=(11, 6.6), sharey='row')
+    for i, rule in enumerate(('rstdp', 'delta')):
+        for j, n in enumerate(('izh', 'lif')):
+            ax = axes[i, j]
+            rs = [r['rules'][rule] for r in R if r['neuron'] == n]
+            for k, (w, c, lab, col, hatch) in enumerate(conds):
+                v = np.array([x[w][c]['BWT'] for x in rs])
+                ax.bar(k, v.mean(), 0.7, color=col, alpha=0.85 if hatch is None else 0.45, hatch=hatch, edgecolor=col)
+                ax.errorbar(k, v.mean(), v.std(), color=INK2, capsize=3, lw=1)
+            ax.axhline(0, color=INK2, lw=0.8)
+            ax.set_xticks(range(len(conds)))
+            ax.set_xticklabels([c[2] for c in conds], fontsize=7.6)
+            ax.set_title(f'{"R-STDP" if rule == "rstdp" else "delta"} · {NEUR[n]}', fontsize=10)
+            ax.grid(axis='x', visible=False)
+            if j == 0:
+                ax.set_ylabel('zapominanie BWT\n(bliżej 0 = lepiej)')
+    fig.suptitle('E3.10 · Czy „nowość → gęściej” daje coś ponad standardową korektę przechylenia wyjść (WA)?',
+                 x=0.01, ha='left', fontsize=12, fontweight='bold')
+    fig.text(0.01, 0.915, 'Słupki: średnia ± SD z 10 przebiegów. Kreskowane = z korektą WA. Górny wiersz: przy R-STDP WA '
+             'zwiększa zapominanie. Dolny: przy delcie po WA „gęściej” nie bije stałego kodu ocenianego tak samo.',
+             fontsize=8.6, color=INK2)
+    fig.tight_layout(rect=(0, 0, 1, 0.9))
+    save(fig, 'fig14_e310_wa.png')
+
+
+# ── Fig. 15–17 — podsumowanie programu E3.12–E3.22 (2026-11-08) ─────────────
+def _sa(A):
+    A = np.array(A, float)
+    return A[4, :4].mean(), A[4].mean(), np.mean([A[j, j] for j in range(5)])
+
+
+def fig15():
+    """Trzy pułapki pomiaru, każda z naszym przykładem zmiany wniosku."""
+    import analyze as A
+    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.4))
+    # (a) BWT a stare zadania na końcu
+    ax = axes[0]
+    rows = []
+    for ds, lab in (('mnist', 'MNIST'), ('fashion', 'Fashion'), ('cifar10f', 'CIFAR-10')):
+        R = load(f'e315d_{ds}/masked_D1_H2000_*.json')
+        if not R:
+            continue
+        d = np.array([[a - b for a, b in zip((x['results']['mod']['BWT'],) + _sa(x['results']['mod']['acc'])[:2],
+                                             (x['results']['matched_mod']['BWT'],) + _sa(x['results']['matched_mod']['acc'])[:2])] for x in R])
+        rows.append((lab, d.mean(0)))
+    xs = np.arange(len(rows))
+    for k, (name, col) in enumerate((('BWT', GREY), ('stare zadania na końcu', BLUE), ('ACC', ORANGE))):
+        ax.bar(xs + (k - 1) * 0.26, [r[1][k] for r in rows], 0.24, color=col, label=name)
+    ax.axhline(0, color=INK2, lw=0.8)
+    ax.set_xticks(xs, [r[0] for r in rows])
+    ax.set_ylabel('różnica: „rzadziej” − stały kod')
+    ax.set_title('(a) BWT nagradza słabsze uczenie\n(CE maskowana, 1 warstwa)', fontsize=10)
+    ax.legend(fontsize=7.5)
+    ax.grid(axis='x', visible=False)
+    # (b) poziom oceny: E3.6x
+    ax = axes[1]
+    c = A.analyze_eval_ctl()['e36x']
+    labs, v1, v2 = [], [], []
+    for key in ('Rin0.5|rgate', 'Rin0.5|rstdp', 'Rin0.5|delta', 'Rin0.75|rgate'):
+        if key not in c:
+            continue
+        g = 'g+1'
+        labs.append(key.replace('Rin', 'R_in ').replace('|', '\n'))
+        v1.append(c[key][f'{g}_vs_matched']['ACC']['mean'])
+        v2.append(c[key][f'{g}_vs_matched_evalrest']['ACC']['mean'])
+    xs = np.arange(len(labs))
+    ax.bar(xs - 0.18, v1, 0.34, color=GREY, label='kontrola oceniana na swoim poziomie')
+    ax.bar(xs + 0.18, v2, 0.34, color=BLUE, label='kontrola na tym samym poziomie')
+    ax.axhline(0, color=INK2, lw=0.8)
+    ax.set_xticks(xs, labs, fontsize=8)
+    ax.set_ylabel('Δ ACC „rzadziej” − stały kod')
+    ax.set_title('(b) Poziom oceny tworzy efekt\n(E3.6x — wynik wycofany)', fontsize=10)
+    ax.legend(fontsize=7.5)
+    ax.grid(axis='x', visible=False)
+    # (c) zasada kierunku po kontroli (E3.5, sieci 0–9)
+    ax = axes[2]
+    e = A.analyze_e318()['e35_ctl']
+    items = [('izh|rgate|g+1', 'rgate\nrzadziej'), ('lif|rgate|g+1', None), ('izh|delta|g-1', 'delta\ngęściej'), ('lif|delta|g-1', None),
+             ('izh|delta|g+1', 'delta\nrzadziej'), ('lif|delta|g+1', None), ('izh|rstdp|g+1', 'R-STDP\nrzadziej'), ('lif|rstdp|g+1', None)]
+    for i, (k, lab) in enumerate(items):
+        if k not in e:
+            continue
+        w = e[k]['matched_evalrest']['old_final']
+        col = BLUE if k.startswith('izh') else ORANGE
+        ax.bar(i, w['mean'], 0.8, color=col, alpha=1.0 if e[k]['pass'] else 0.4, label=('Izhikevich' if i == 0 else 'LIF' if i == 1 else None))
+    ax.axhline(0, color=INK2, lw=0.8)
+    ax.set_xticks([0.5, 2.5, 4.5, 6.5], ['rgate\nrzadziej', 'delta\ngęściej', 'delta\nrzadziej', 'R-STDP\nrzadziej'], fontsize=8)
+    ax.set_ylabel('Δ stare zadania na końcu')
+    ax.set_title('(c) Zasada kierunku po kontroli\n(E3.5, sieci 0–9; blade = kryterium nie przeszło)', fontsize=10)
+    ax.legend(fontsize=7.5)
+    ax.grid(axis='x', visible=False)
+    fig.suptitle('Pułapki pomiaru: każda z nich zmieniła u nas wniosek', x=0.01, ha='left', fontsize=12, fontweight='bold')
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    save(fig, 'fig15_pitfalls.png')
+
+
+def fig16():
+    """Mapa warunków: E3.12/E3.13 (czytniki × N) i E3.14 (sieci głębokie), Δ stare zadania na końcu."""
+    from matplotlib.colors import TwoSlopeNorm
+    R = load('e312/*_s?_o?.json')
+    Q = load('e314/*_s?_o?.json')
+    if not R:
+        return
+    rules, Ns = ['rgate', 'fly', 'rstdp', 'delta'], [1000, 2000, 5000, 10000, 20000]
+    panels = [('kwta', 'mod', 'matched_mod', 'k-WTA: nowość → rzadziej'), ('kwta', 'inv', 'matched_inv', 'k-WTA: nowość → gęściej'),
+              ('recruit', 'rec', 'fixed', 'rekrutacja rzadko używanych')]
+    fig, axes = plt.subplots(1, 4, figsize=(18, 4.2), gridspec_kw={'width_ratios': [1, 1, 1, 0.8], 'wspace': 0.45})
+    norm = TwoSlopeNorm(vcenter=0, vmin=-0.15, vmax=0.15)
+    for ai, (knob, a_, b_, title) in enumerate(panels):
+        M = np.full((len(rules), len(Ns)), np.nan)
+        for i, ru in enumerate(rules):
+            for j, n in enumerate(Ns):
+                rs = [r['results'] for r in R if r['knob'] == knob and r['rule'] == ru and r['N'] == n]
+                if rs:
+                    M[i, j] = np.mean([_sa(x[a_]['acc'])[0] - _sa(x[b_]['acc'])[0] for x in rs])
+        ax = axes[ai]
+        im = ax.imshow(M, cmap='RdBu', norm=norm, aspect='auto')
+        for i in range(len(rules)):
+            for j in range(len(Ns)):
+                if np.isfinite(M[i, j]):
+                    ax.text(j, i, f'{M[i, j]:+.2f}', ha='center', va='center', fontsize=7.5)
+        ax.set_xticks(range(len(Ns)), [f'{n // 1000}k' for n in Ns])
+        ax.set_yticks(range(len(rules)), rules if ai == 0 else [''] * len(rules))
+        ax.set_title(title, fontsize=10)
+        ax.set_xlabel('N (rozmiar warstwy)')
+        ax.grid(False)
+    ax = axes[3]
+    labs, M = [], []
+    for loss in ('ce', 'masked'):
+        for d in (1, 2, 3):
+            row = []
+            for h in (500, 2000, 5000):
+                rs = [r['results'] for r in Q if r['loss'] == loss and r['D'] == d and r['H'] == h]
+                row.append(np.mean([_sa(x['mod']['acc'])[0] - _sa(x['matched_mod']['acc'])[0] for x in rs]) if rs else np.nan)
+            M.append(row)
+            labs.append(f'{"CE" if loss == "ce" else "CE mask."} · D{d}')
+    M = np.array(M)
+    ax.imshow(M, cmap='RdBu', norm=norm, aspect='auto')
+    for i in range(M.shape[0]):
+        for j in range(M.shape[1]):
+            if np.isfinite(M[i, j]):
+                ax.text(j, i, f'{M[i, j]:+.2f}', ha='center', va='center', fontsize=7.5)
+    ax.set_xticks(range(3), ['500', '2000', '5000'])
+    ax.set_yticks(range(len(labs)), labs, fontsize=8)
+    ax.set_xlabel('jednostek w warstwie')
+    ax.set_title('backprop: nowość → rzadziej', fontsize=10)
+    ax.grid(False)
+    fig.colorbar(im, ax=axes, shrink=0.8, label='Δ stare zadania na końcu\n(> 0 = sterowanie pomaga)')
+    fig.suptitle('Mapa warunków (sieci 0–4, MNIST): efekt zależy od reguły uczenia, nie od rozmiaru',
+                 x=0.01, ha='left', fontsize=12, fontweight='bold')
+    save(fig, 'fig16_conditions_map.png')
+
+
+def fig17():
+    """Podsieci przełączane nowością a replay (sieci 15–19)."""
+    import analyze as A
+    e = A.analyze_e321()
+    e22 = A.analyze_e322()
+    if not e:
+        return
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.2), gridspec_kw={'width_ratios': [1.6, 1]})
+    ax = axes[0]
+    conds = [('fixed', 'stały kod', GREY), ('ewc', 'EWC', MAGENTA), ('ctx_n', 'nowość → podsieć (10%)', BLUE),
+             ('ctx_er', 'podsieć + ER 1000', AQUA), ('er200', 'ER 200', YELLOW), ('er1000', 'ER 1000', ORANGE)]
+    dss = [('mnist', 'MNIST'), ('fashion', 'Fashion-MNIST'), ('cifar10f', 'CIFAR-10 (cechy)')]
+    for k, (c, lab, col) in enumerate(conds):
+        ax.bar(np.arange(3) + (k - 2.5) * 0.13, [e[f'{d}|f10']['means'][c]['ACC'] for d, _ in dss], 0.12, color=col, label=lab)
+    ax.set_xticks(range(3), [l for _, l in dss])
+    ax.set_ylim(0.5, 1.0)
+    ax.set_ylabel('ACC')
+    ax.set_title('Domain-IL (parzystość cyfr), 1 warstwa', fontsize=10)
+    ax.legend(fontsize=7.5, ncol=3, loc='upper center', bbox_to_anchor=(0.5, -0.1))
+    ax.grid(axis='x', visible=False)
+    ax = axes[1]
+    conds = [('fixed', 'stały kod', GREY), ('ewc', 'EWC', MAGENTA), ('hold_gap6000', 'podsieci (dopasowanie)', BLUE), ('er1000', 'ER 1000', ORANGE)]
+    for k, (c, lab, col) in enumerate(conds):
+        ax.bar(np.arange(3) + (k - 1.5) * 0.2, [e22.get(f'{d}|D2', {}).get('means', {}).get(c, {}).get('ACC', np.nan) for d, _ in dss], 0.18, color=col, label=lab)
+    ax.set_xticks(range(3), ['MNIST', 'Fashion', 'CIFAR-10'])
+    ax.set_ylim(0, 1.0)
+    ax.set_title('Class-IL (CE maskowana), 2 warstwy', fontsize=10)
+    ax.legend(fontsize=7.5, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.1))
+    ax.grid(axis='x', visible=False)
+    fig.suptitle('Podsieci przydzielane nowością: lepsze od EWC bez bufora, ale replay wygrywa wszędzie (sieci 15–19)',
+                 x=0.01, ha='left', fontsize=12, fontweight='bold')
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    save(fig, 'fig17_subnetworks_vs_replay.png')
+
+
 if __name__ == '__main__':
-    for fn in (fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, fig9, fig10, fig11, fig12, fig13):
+    for fn in (fig0, fig1, fig2, fig3, fig4, fig5, fig6, fig7, fig8, fig9, fig10, fig11, fig12, fig13, fig14, fig15, fig16, fig17):
         fn()

@@ -68,10 +68,10 @@ def live_pixels(X_train: np.ndarray, min_mean: float = 0.05) -> np.ndarray:
     return np.where(X_train.mean(0) > min_mean)[0].astype(np.int64)
 
 
-def make_connectivity(cfg: LayerCfg, pool: np.ndarray, seed: int) -> dict:
+def make_connectivity(cfg: LayerCfg, pool: np.ndarray, seed: int, n_in: int = 784) -> dict:
     rng = np.random.default_rng(10_000 + seed)
     fan = rng.choice(pool, size=(cfg.n_dg, cfg.fan_in), replace=True)
-    M = np.zeros((784, cfg.n_dg), np.float32)        # krotność połączenia piksel→neuron
+    M = np.zeros((n_in, cfg.n_dg), np.float32)        # krotność połączenia piksel→neuron
     np.add.at(M, (fan, np.repeat(np.arange(cfg.n_dg)[:, None], cfg.fan_in, 1)), 1.0)
     C_gc_fs = (rng.random((cfg.n_dg, cfg.n_fs)) < cfg.p_gc_fs).astype(np.float32)
     C_fs_gc = (rng.random((cfg.n_fs, cfg.n_dg)) < cfg.p_fs_gc).astype(np.float32)

@@ -1,0 +1,2 @@
+cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --seeds 4 --jobs 16
+cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --jobs 16;python run_matched_slice_spatial.py --fs-scale --analyze

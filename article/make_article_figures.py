@@ -16,6 +16,10 @@ Proweniencja liczb — ważne, bo nie wszystko da się przeliczyć w tym skrypci
               (siatka `full`, 2026-09-14); nie przeliczamy ich tutaj, żeby nie
               mieć drugiej implementacji Shapleya.
   • Fig. 4d  — kierunek 1A, STATUS.md sek. 3.7 (eksperyment zamknięty, bez .npz).
+  • Fig. 7  — kalibracja do skrawka (2026-11-01): dane z
+              `experiments/calib_exvivo/results/madar_targets.json` (per komórka, bin 10 ms,
+              10 powtórzeń), model z `results/grid_v4_all.json` (siatka v4); oba pliki poza
+              gitem — odtworzenie: `python -m calib_exvivo.madar_targets`, `grid_v4.py --collect`.
 
 Uruchomienie:
     python article/make_article_figures.py
@@ -626,6 +630,75 @@ def slide_1a():
     print("  slide-1a zapisany")
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# Fig. 7 — kalibracja do skrawka: dane vs model, kontrola i gabazyna (2026-11-01)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def fig7_slice():
+    import json
+    res = REPO / "experiments" / "calib_exvivo" / "results"
+    t = json.load(open(res / "madar_targets.json"))
+    pre, post = t['gc_before_gzn']['bin10ms_rep10'], t['gc_after_gzn']['bin10ms_rep10']
+    grid = json.load(open(res / "grid_v4_all.json"))
+    best = grid[0]                                   # posortowane po stracie
+    d = {k: (np.array([c[k] for c in pre]), np.array([c[k] for c in post])) for k in ('fr_hz', 'R_w', 'R_b')}
+
+    fig, axes = plt.subplots(1, 3, figsize=_fs(11.0, 3.4, 0.84), gridspec_kw={'wspace': 0.38})
+    x = np.array([0, 1])
+
+    ax = axes[0]
+    for a, b in zip(*d['fr_hz']):
+        ax.plot(x, [a, b], color=GREEN, alpha=0.35, lw=1)
+    ax.plot(x, [np.median(d['fr_hz'][0]), np.median(d['fr_hz'][1])], color=GREEN, lw=2.4, marker='o',
+            label=f'data, median (n={len(pre)})')
+    ax.plot(x + 0.06, [best['control']['gc_fr'], best['gabazine']['gc_fr']], color=BLUE, lw=2.4, marker='D',
+            label='model')
+    ax.set_xticks(x, ['control', 'gabazine'])
+    ax.set_xlim(-0.3, 1.3)
+    ax.set_ylabel('granule cell rate [Hz]')
+    ax.set_title('(a) Rate')
+    ax.legend(fontsize=7.4, loc='upper left')
+
+    ax = axes[1]
+    for key, ls, lab in (('R_w', '-', '$R_w$ (repeats)'), ('R_b', '--', '$R_b$ (different trains)')):
+        med = [np.median(d[key][0]), np.median(d[key][1])]
+        lo = [np.percentile(d[key][i], 25) for i in (0, 1)]
+        hi = [np.percentile(d[key][i], 75) for i in (0, 1)]
+        ax.errorbar(x - 0.04, med, yerr=[np.subtract(med, lo), np.subtract(hi, med)], color=GREEN, ls=ls,
+                    marker='o', capsize=3, lw=1.8, label=f'data {lab}')
+        mk = 'gc_rw' if key == 'R_w' else 'gc_rb'
+        ax.plot(x + 0.04, [best['control'][mk], best['gabazine'][mk]], color=BLUE, ls=ls, marker='D', lw=1.8,
+                label=f'model {lab}')
+    ax.set_xticks(x, ['control', 'gabazine'])
+    ax.set_xlim(-0.3, 1.3)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel('correlation (10 ms bins)')
+    ax.set_title('(b) Reliability and similarity')
+    ax.legend(fontsize=6.6, loc='upper left')
+
+    ax = axes[2]
+    ratio = d['fr_hz'][1] / d['fr_hz'][0]
+    ax.axhspan(np.percentile(ratio, 25), np.percentile(ratio, 75), color=GREEN, alpha=0.15, lw=0)
+    ax.axhline(np.median(ratio), color=GREEN, lw=1.8, label=f'data median ×{np.median(ratio):.1f} (IQR band)')
+    rng = np.random.default_rng(0)
+    for i, (tb, lab) in enumerate(((0.0, 'phasic only'), (0.3, 'phasic + tonic\n(−30%)'))):
+        v = np.array([g['ratio_median'] for g in grid if g['gabazine_tonic'] == tb])
+        ax.scatter(np.full(len(v), i) + rng.uniform(-0.12, 0.12, len(v)), v, s=14, color=BLUE, alpha=0.6, lw=0)
+    ax.plot([1], [best['ratio_median']], marker='D', ms=8, color=BLUE, mec='k', label='best-fitting point')
+    ax.set_xticks([0, 1], ['phasic only', 'phasic + tonic\n(−30%)'])
+    ax.set_xlim(-0.5, 1.5)
+    ax.set_ylabel('rate ratio, gabazine / control')
+    ax.set_title('(c) What gabazine must block')
+    ax.legend(fontsize=7.0, loc='upper left')
+
+    if not SLIDE: fig.suptitle('Figure 7. Calibration to slice recordings: control and gabazine',
+                               fontsize=10, y=1.04)
+    fig.savefig(_out("fig7-slice.png"))
+    plt.close(fig)
+    print(f"  fig7: data ×{np.median(ratio):.2f}, model ×{best['ratio_median']:.2f}, "
+          f"phasic-only max ×{max(g['ratio_median'] for g in grid if g['gabazine_tonic'] == 0):.2f}")
+
+
 if __name__ == '__main__':
     FIGS.mkdir(parents=True, exist_ok=True)
     print("Generuję figury do artykułu:")
@@ -635,6 +708,7 @@ if __name__ == '__main__':
     fig4_findings()
     fig5_nulls()
     fig6_runaway()
+    fig7_slice()
 
     # te same figury pod slajdy (bez nagłówków „Figure N.") + figury jednopanelowe
     print("Figury pod slajdy:")

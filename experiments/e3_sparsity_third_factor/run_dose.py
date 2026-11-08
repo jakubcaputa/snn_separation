@@ -63,6 +63,8 @@ def main():
     ap.add_argument('--fan-in', type=int, default=30)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--order-seed', type=int, default=0)
+    ap.add_argument('--eval-ctl', action='store_true', help='prereg.md sek. 6t: g = ±1 + stałe f oceniane na poziomie spoczynkowym modulacji')
+    ap.add_argument('--out-sub', default='e35', help='2026-11-01: podkatalog wyników (potwierdzenie E3.11 → e35_confirm)')
     a = ap.parse_args()
     t0 = time.time()
 
@@ -89,7 +91,7 @@ def main():
     res = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, lambda: l_c, None, f_mean, l_c)
     res.update(g=0.0, kind='fixed')
     results.append(res)
-    for g in GAINS:
+    for g in ((-1.0, 1.0) if a.eval_ctl else GAINS):
         f_rest, f_novel = f_c * r ** (g / 2), f_c * r ** (-g / 2)
         ctrl = Controller(f_mean, f_rest, f_novel, **ch)
         mod = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, ctrl.level, ctrl, f_mean,
@@ -99,11 +101,15 @@ def main():
         fix = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, lambda: lm, None, f_mean, lm)
         fix.update(g=g, kind='matched')
         results += [mod, fix]
+        if a.eval_ctl:
+            fr = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, lambda: lm, None, f_mean, nearest_by_f(f_mean, f_rest))
+            fr.update(g=g, kind='matched_evalrest')
+            results.append(fr)
         print(f'  g={g:+.1f}  mod BWT={mod["BWT"]:+.3f} (f {mod["mean_level_f"]:.3f})  '
               f'matched BWT={fix["BWT"]:+.3f} (f {fix["mean_level_f"]:.3f})  Δ={mod["BWT"] - fix["BWT"]:+.3f}', flush=True)
 
-    os.makedirs(os.path.join(RES, 'e35'), exist_ok=True)
-    fn = os.path.join(RES, 'e35', f'{a.neuron}{arch}_{a.rule}_s{a.seed}_o{a.order_seed}.json')
+    os.makedirs(os.path.join(RES, a.out_sub), exist_ok=True)
+    fn = os.path.join(RES, a.out_sub, f'{a.neuron}{arch}_{a.rule}_s{a.seed}_o{a.order_seed}.json')
     with open(fn, 'w') as f:
         json.dump({'neuron': a.neuron, 'rule': a.rule, 'n_dg': a.n_dg, 'fan_in': a.fan_in,
                    'seed': a.seed, 'order_seed': a.order_seed, 'f_c': f_c, 'r': r,

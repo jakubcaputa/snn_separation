@@ -1,16 +1,15 @@
 # E3 — rzadkość kodu DG jako trzeci czynnik uczenia
 
-*Stan: 2026-10-31. Wszystkie zaplanowane eksperymenty (E3.0–E3.9h) są policzone
-i przeanalizowane; w tle nic się nie liczy. Kolejność prac w całym projekcie:
-[STATUS.md](../../STATUS.md) sek. 4.*
+*Stan: 2026-11-08. Wszystkie eksperymenty E3.0–E3.22 są policzone i opisane; w tle nic się nie liczy.
+**Kolejny krok to decyzja o tezie i miejscu publikacji (sek. 7).** Kolejność prac w projekcie: [STATUS.md](../../STATUS.md) sek. 4.*
 
 | plik | co zawiera | kiedy czytać |
 |---|---|---|
 | **README.md** (ten) | pytanie, odpowiedź, werdykty, mechanizm, dalsze kroki, model w skrócie | najpierw |
 | [results.md](results.md) | każdy wykres z objaśnieniem, słowniczek (czytniki, ACC, BWT) | przed spotkaniem, przy pisaniu |
-| [wyniki_szczegolowe.md](wyniki_szczegolowe.md) | wszystkie tabele liczb (sek. 12–12k) | gdy potrzebna konkretna liczba |
-| [prereg.md](prereg.md) | hipotezy i kryteria zapisane przed uruchomieniem (sek. 2, 6–6k) | przy ocenie werdyktu |
-| [literatura.md](literatura.md) | przegląd literatury i zderzenie z wynikami | przy pisaniu |
+| [wyniki_szczegolowe.md](wyniki_szczegolowe.md) | wszystkie tabele liczb (sek. 12–12x) | gdy potrzebna konkretna liczba |
+| [prereg.md](prereg.md) | hipotezy i kryteria zapisane przed uruchomieniem (sek. 2, 6–6x) | przy ocenie werdyktu |
+| [literatura.md](literatura.md) | przegląd literatury, zderzenie z wynikami, sek. 14: podsieci, SupSup, replay | przy pisaniu |
 | [archiwum_plan.md](archiwum_plan.md) | plan z 2026-10-12, decyzje Q1–Q9, implementacja E3.0 | rzadko |
 
 Kod powstaje tylko w `snn_separation`; repo `snn_stdp_vs_surrogate_gradient` jest co
@@ -32,35 +31,25 @@ Nowość to drugi trzeci czynnik obok nagrody: nagroda decyduje, *czy* zmienić 
 Split-MNIST class-incremental (5 zadań po 2 cyfry, jeden czytnik 10-klasowy, bez
 informacji o granicach zadań); drugie: separacja wzorców w modelu `dg_core`.
 
-## 2. Odpowiedź
+## 2. Odpowiedź (2026-11-08)
 
-1. **Kierunek zależy od reguły uczenia.** Przy regułach osłabiających wagi (R-STDP z R − R̄,
-   delta) „nowość → rzadziej” zwiększa zapominanie, a „nowość → gęściej” je zmniejsza.
-   Przy regule tylko wzmacniającej (`rgate`) jest odwrotnie. Wynik jest odporny na
-   6 architektur × 2 neurony (E3.5), a znak odwraca już niewielkie osłabianie (λ = 0.25, E3.8).
-2. **Przy osłabianiu zapominanie to głównie przewaga nowych klas.** Wiedza o starych klasach
-   zostaje w czytniku (wybór „0 czy 1?” trafny w 83–92%), ale na starych obrazach wygrywają
-   wyjścia nowszych klas (96–100% błędów). „Nowość → gęściej” ogranicza to przejmowanie
-   (E3.9). Hipoteza „gęsty kod rozcieńcza szkodę” jest sprzeczna z pomiarem (E3.8).
-3. **Na zadaniu separacji wzorców kierunek zależy też od podobieństwa wzorców.** W modelu
-   skalibrowanym do skrawka: przy R_in = 0.5 pomaga „rzadziej”, przy R_in = 0.9 — „gęściej”,
-   zgodnie z Pérez-Montoyo i in. 2026 (E3.6x).
-4. **Warstwa ukryta:** gdy jednostki ukryte są przypisane klasom, zasada z pkt 1 obowiązuje
-   (20/20); wspólna warstwa ukryta zapomina prawie wszystko przy każdej regule i — inaczej niż
-   czytnik liniowy — naprawdę niszczy wiedzę (E3.7b, E3.9h).
-5. **Metodologia:** optimum rzadkości dla uczenia leży przy f ≈ 10–25%, a dekorelacja go
-   nie widzi (E3.1, sprawdzone do f = 90%); kontrola „stałe f o tej samej średniej” zmienia
-   wnioski o modulacji — opublikowane prace jej nie mają (E3.3, Nm-SNN). O zapominaniu
-   bardziej niż rzadkość decyduje reguła czytnika, a globalny próg (samo hamowanie
-   toniczne) nie wyrównuje aktywności między wzorcami (E3.0, E3.4).
-
-**Wspólny mianownik** (we wszystkich przypadkach, które zmierzyliśmy w E3.9/E3.9h):
-korzystne sterowanie rzadkością zmniejsza to, ile obrazów starych klas „przejmuje” ostatnie
-zadanie, a dokładność w obrębie zadania prawie się nie zmienia (≤ 0.03). Sterowanie
-rzadkością działa więc głównie jako regulacja przechylenia między starymi a nowymi
-wyjściami, nie jako ochrona śladów pamięci.
+1. **Kierunek korzystnego sterowania zależy od reguły uczenia.** Przy regule tylko wzmacniającej (`rgate`) pomaga „nowość → rzadziej”,
+   przy regułach z osłabianiem (delta; R-STDP kierunkowo) — „nowość → gęściej”. Odporne na 6 architektur i rozmiar warstwy 1k–20k
+   (E3.5, E3.12), stoi po kontroli poziomu oceny na 20 sieciach (E3.18). Znak odwraca już niewielkie osłabianie (λ = 0.25, E3.8).
+   **Efekt dotyczy starych zadań** (rgate +0.014, delta +0.05…+0.06); rgate × „rzadziej” kosztuje ACC.
+2. **Mechanizm: równowaga między starymi a nowymi klasami, nie ochrona wiedzy.** Przy osłabianiu wiedza o starych klasach zostaje
+   (wybór z 2 klas 83–92%), ale wygrywają wyjścia nowych (E3.9). Prosta korekta wyjść (WA) zastępuje sterowanie (E3.10, E3.16).
+3. **Nie znaleźliśmy warunków, w których sterowanie daje lepszą sieć niż proste metody** — przy k-WTA, rekrutacji neuronów, sieciach
+   głębokich (backprop), 4 scenariuszach uczenia ciągłego i 3 zbiorach (E3.12–E3.22). Podsieci przydzielane nowością biją EWC bez bufora
+   (domain-IL, MNIST i Fashion-MNIST), ale **replay wygrywa wszędzie**, a idea jest już opisana (SupSup).
+4. **Pułapki pomiaru zmieniały nasze wnioski:** brak kontroli tej samej średniej rzadkości (E3.3), ocena na innym poziomie rzadkości
+   (E3.6x — **wynik wycofany**), BWT nagradzające słabsze uczenie (sek. 12q w wyniki_szczegolowe.md).
+5. **Metodologia (wcześniej):** optimum rzadkości dla uczenia leży przy f ≈ 10–25%, a dekorelacja go nie widzi (E3.1); o zapominaniu
+   bardziej niż rzadkość decyduje reguła czytnika, a globalny próg nie wyrównuje aktywności między wzorcami (E3.0, E3.4).
 
 ## 3. Werdykty
+
+> **Uwaga z 2026-11-05:** BWT nagradza też słabsze uczenie. Rozbicie na „nauka” i „stare na końcu” (wyniki_szczegolowe.md sek. 12q) zostawia kierunki z E3.5, ale wielkości efektów w BWT są zawyżone. Od E3.16 miary główne to stare zadania na końcu i ACC.
 
 Kryteria: [prereg.md](prereg.md); liczby: [wyniki_szczegolowe.md](wyniki_szczegolowe.md);
 wykresy: [results.md](results.md). „Δ” = BWT(modulacja) − BWT(stałe f o tej samej średniej);
@@ -76,37 +65,44 @@ wykresy: [results.md](results.md). „Δ” = BWT(modulacja) − BWT(stałe f o 
 | E3.4 | kod czy reguła decyduje o zapominaniu? | reguła; DG bez wyrównania aktywności przegrywa z k-WTA | 5 |
 | E3.5 | czy obalenie H-E3c jest ogólne? | ❌ nie — przy `rgate` „rzadziej” pomaga w 12/12 komórkach, przy R-STDP/delcie szkodzi w 24/24 | 7 |
 | E3.6 | to samo na zadaniu separacji (`dg_core`, stara kalibracja) | kierunek zależy od reguły i R_in (3/9 zgodnych z obaleniem) | 8 |
-| E3.6x | to samo na modelu skalibrowanym do skrawka | R_in 0.5: „rzadziej” pomaga; R_in 0.9: „gęściej” pomaga | 9 |
+| E3.6x | to samo na modelu skalibrowanym do skrawka | ❌ **wycofane 2026-11-05:** wzór zależny od R_in to efekt poziomu oceny (sek. 12s) | 9 |
 | E3.8 | dlaczego reguła? („rozcieńczanie szkody”) | ❌ rozcieńczania nie ma; λ = 0.25 osłabiania już odwraca znak | 10 |
 | E3.7 | czy zasada przenosi się na warstwę ukrytą (AGREL)? | ⚠️ nierozstrzygające — obie wersje zapominają całkowicie | 11 |
 | E3.9 | przy osłabianiu: zniszczenie wag czy przewaga nowych klas? | ✅ przewaga nowych klas; „gęściej” ogranicza przejmowanie (delta ✅, R-STDP: kierunek zgodny, p = 0.16) | 12 |
 | E3.7b | warstwa ukryta bez osłabiania heterosynaptycznego | ⚠️ formalnie nierozstrzygające (uczą się 2/6 wariantów); w uczącym się (pule na klasę) zasada obowiązuje 20/20 | 13 |
 | E3.9h | wspólna warstwa ukryta: przewaga czy zniszczenie? | zniszczenie (w obrębie zadania 0.61–0.67, losowo 0.50) | — |
+| E3.10 | czy sterowanie daje coś ponad korektę przechylenia WA? | ⚠️ wg kryterium tak (4/4), ale: przy delcie przewaga znika względem kontroli poziomu oceny; przy R-STDP WA szkodzi, więc porównanie nie rozstrzyga | 14 |
+| E3.11 | potwierdzenie na sieciach 5–9 | E3.9 ✅; E3.5 5/6 (rgate ✅ 20/20; LIF × R-STDP za słabo) | — |
+| E3.12 | k-WTA: nowość steruje liczbą aktywnych (4 czytniki × N 1k–20k) | kandydaci tylko R-STDP × „gęściej”; na nowych sieciach (E3.15) nie przechodzi drugiego zadania | 16 |
+| E3.13 | rekrutacja rzadko używanych neuronów | ❌ 0 kandydatów | 16 |
+| E3.14 | sieci głębokie (backprop, 1–3 warstwy) | CE maskowana × 1 warstwa × „rzadziej”: zysk na starych zadaniach na MNIST i Fashion-MNIST, nie na CIFAR-10; pełna CE zapomina wszystko | 16 |
+| E3.16 | czy korekta wyjść (WA) zastępuje sterowanie przy CE maskowanej? | ✅ zastępuje (MNIST, CIFAR-10); Fashion-MNIST nie rozstrzyga | — |
+| E3.17–E3.19 | inne scenariusze; podsieci przydzielane nowością; warianty | podsieci w domain-IL: ACC +0.13…+0.17 względem stałego kodu, bez etykiet zadań; w class-IL i task-IL nie | 17 |
+| E3.18 | kontrola poziomu oceny dla E3.5 | ✅ zasada kierunku stoi (rgate, delta); R-STDP za niespójnie | 15 |
+| E3.19c | podsieci, nowe sieci 15–19 | ✅ MNIST, Fashion-MNIST; CIFAR-10 tylko przy innym udziale jednostek | 17 |
+| E3.21 | podsieci a replay | ❌ ER (200 i 1000 przykładów) wygrywa wszędzie; połączenie szkodzi | 17 |
+| E3.22 | podsieci w class-IL (detektor przez dopasowanie), sieci 15–19 | ❌ 1/6 komórek; ER lepszy o 0.26–0.49 | 17 |
 
 ## 4. Mechanizm — obraz na dziś
 
-| sieć / reguła | jak zapomina | korzystny kierunek przy nowości | przez co działa (E3.9, E3.9h) |
+| sieć / reguła | jak zapomina | korzystny kierunek przy nowości | przez co działa |
 |---|---|---|---|
-| czytnik liniowy z osłabianiem (R-STDP, delta) | przewaga nowych klas; wiedza zostaje | gęściej | mniej obrazów przejmuje ostatnie zadanie (delta: −0.03…−0.07, 10/10) |
-| czytnik liniowy bez osłabiania (`rgate`), pule na klasę | mało (BWT −0.03…−0.08), błędy bez przechylenia | rzadziej | to samo (`rgate` Izh.: przejmowanie 0.34 → 0.11) |
-| wspólna warstwa ukryta | zniszczenie reprezentacji + przejmowanie | rzadziej, ale sieć i tak nie pamięta | mniej przejmowania (−0.39), wiedza +0.03 |
-| zadanie separacji, model skrawka | — | zależy od podobieństwa wzorców | niezbadane |
+| czytnik liniowy z osłabianiem (R-STDP, delta) | przewaga nowych klas; wiedza zostaje | gęściej | mniej obrazów przejmuje ostatnie zadanie |
+| czytnik bez osłabiania (`rgate`), CE maskowana, pule na klasę | mało, błędy bez przechylenia | rzadziej | stare klasy zyskują, ostatnie zadanie traci |
+| wspólna warstwa ukryta, pełna CE | zniszczenie reprezentacji | brak — sieć i tak nie pamięta | — |
 
-Otwarte: **dlaczego** kierunek odwraca się z regułą — wiemy, że oba kierunki działają przez
-przejmowanie, ale nie, czemu przy osłabianiu przejmowanie ogranicza gęsty, a bez osłabiania
-rzadki kod.
+W każdym zmierzonym przypadku sterowanie przesuwa równowagę stabilność–plastyczność; prosta korekta wyjść robi to samo.
+Otwarte: **dlaczego** kierunek odwraca się z regułą.
 
 ## 5. Ograniczenia
 
-- Czytnik nie jest impulsowy (10 integratorów, decyzja = maksimum); impulsowa jest tylko
-  warstwa DG. Jedna zamrożona realizacja szumu na obraz, jedna epoka na zadanie.
-- Normalizacja wejścia per obraz jest założeniem modelu (bez niej globalny próg niszczy kod — E3.0).
-- Część twierdzeń stoi tylko na sieciach 0–4 (E3.5 dla architektury domyślnej, E3.8, E3.9);
-  potwierdzenie na nowych sieciach zrobiono tylko dla E3.3 (sieci 5–9).
+- Mała skala: MNIST, Fashion-MNIST, cechy CIFAR-10 (ResNet18); sieci 1–3 warstwy; jedna epoka na zadanie.
+- Czytnik nie jest impulsowy; impulsowa jest tylko warstwa DG (E3.0–E3.11). E3.12–E3.22 używa k-WTA bez impulsów.
+- Bardzo wiele porównań (kilkaset). Łagodzą to kryteria zapisane z góry i potwierdzenia na nowych sieciach (5–9, 10–14, 15–19), ale
+  każdy pojedynczy wynik eksploracyjny trzeba czytać ostrożnie.
+- Sieci głębokie: lr na brzegu siatki strojenia w części komórek; EWC: λ często na brzegu.
 - `rgate`: η i f_gęsty (Izh. 50%) na brzegu siatki strojenia.
-- E3.6x: przy R_in ≥ 0.75 dokładności niskie (0.15–0.30), więc te komórki rozstrzygają słabo.
-- E3.1: przy LIF i f = 90% hamowanie toniczne K ≈ −4 (próg ≈ 0, strzelanie bez wejścia).
-- Nie porównaliśmy ze standardowymi metodami korekcji przechylenia (BiC, WA) — patrz sek. 7.
+- E3.1: przy LIF i f = 90% hamowanie toniczne K ≈ −4 (strzelanie bez wejścia).
 
 ## 6. Model i metody w skrócie
 
@@ -157,22 +153,31 @@ wybranego wyjścia); warianty `agrel`, `agrel_pos` (E3.7), `pos_bound`, `pos_poo
 o podobieństwie R_in, uczone parami; `--regime exvivo` = model skalibrowany do skrawka
 ([../calib_exvivo/README.md](../calib_exvivo/README.md)).
 
-## 7. Dalsze kroki E3 (propozycja, w kolejności)
+## 6a. Otwarte pytania (żywa lista dla artykułu ML)
 
-1. **Porównanie z korekcją przechylenia wyjść** (tanie, na gotowych kodach, ~1 dzień).
-   Skoro przy osłabianiu sterowanie działa przez przechylenie, trzeba sprawdzić, czy daje coś
-   ponad standardową korektę bez dostępu do starych danych (np. WA — wyrównanie norm wag
-   wyjść, Zhao i in. 2020) i czy oba się sumują. Od tego zależy, czy artykuł ML ma tezę
-   „sterowanie rzadkością jako biologiczna korekta przechylenia”, czy tylko wynik metodologiczny.
-2. **Potwierdzenie na nowych sieciach (5–9)** dla E3.9 (zwłaszcza R-STDP, gdzie H-R3 nie
-   przeszło) i E3.5 w architekturze domyślnej, z kryteriami zapisanymi przed uruchomieniem.
-3. **Hamowanie zależne od aktywności zamiast globalnego `K`** (zwrotne FS albo k-WTA) — E3.4
-   pokazało, że wyrównanie aktywności między wzorcami waży więcej niż poziom rzadkości.
-4. **Warstwa ukryta, która się uczy bez katastrofy** — w stronę celu docelowego (DG jako
-   mechanizm trójczynnikowy / odgórny w SNN): bramkowanie odgórne od wybranego wyjścia, które
-   jednostki ukryte się uczą (pule `pos_pool` to wersja sztywna); tu sterowanie rzadkością
-   staje się kodowaniem odgórnym.
-5. **E3.6x dokładniej:** więcej poziomów R_in, czytnik z wyższą dokładnością przy R_in ≥ 0.75.
+*Ostatnia zmiana: 2026-11-08.*
+
+| # | pytanie | status |
+|---|---|---|
+| Q-ML1 | Czy sterowanie daje coś ponad korektę przechylenia wyjść? | **ZAMKNIĘTE: nie** (E3.10, E3.16) |
+| Q-ML2 | Czy E3.5 i E3.9 powtarzają się na nowych sieciach? | **ZAMKNIĘTE: tak** (E3.11, E3.18) |
+| Q-ML5 | Czy są warunki, w których sterowanie daje lepszą sieć? | **ZAMKNIĘTE: nie znaleźliśmy** (E3.12–E3.22) |
+| Q-ML6 | Czy nowość może przydzielać podsieci bez etykiet zadań? | **ZAMKNIĘTE:** tak w domain-IL, ale replay lepszy, a idea znana (SupSup) |
+| Q-ML7 | Czy wyniki to efekt poziomu oceny? | **ZAMKNIĘTE:** E3.6x tak (wycofane); E3.5 i CE maskowana nie |
+| Q-ML3 | Dlaczego kierunek odwraca się z regułą uczenia? | OTWARTE — kandydat na część „mechanizm” artykułu |
+| Q-ML8 | Czy wyniki 1–4 z sek. 2 powtarzają się na większym zbiorze (Split-CIFAR-100)? | OTWARTE — potrzebne, jeśli celujemy w ECAI |
+
+## 7. Stan i decyzje (2026-11-08)
+
+Eksperymentowanie jest zamknięte; dalsze rundy szukania zwiększałyby tylko liczbę porównań. **Decyzja do podjęcia z promotorem:**
+
+| opcja | teza | ocena |
+|---|---|---|
+| **A (rekomendacja)** | „Kiedy sterowanie rzadkością nowością pomaga w uczeniu ciągłym: warunki i pułapki pomiaru” — wyniki 1–4 z sek. 2 | materiał jest; na ECAI szanse niskie bez większego zbioru; dobrze pasuje do TMLR albo warsztatu o uczeniu ciągłym |
+| A + Split-CIFAR-100 | to samo, z wynikami 1 i 4 powtórzonymi na większym zbiorze | ok. 1–2 tygodnie obliczeń; poprawia szanse na ECAI |
+| B | podsieci bez bufora (gdy nie wolno przechowywać danych) | wąska teza; wymaga porównania z SupSup |
+
+Termin ECAI: 2027-01-20. Plan wstecz od terminu: STATUS sek. 4.
 
 ## 8. Pliki i uruchamianie
 
@@ -188,10 +193,15 @@ o podobieństwie R_in, uczone parami; `--regime exvivo` = model skalibrowany do 
 | `run_mechanism.py` | E3.8 |
 | `run_hidden.py`, `run_hidden_errors.py` | E3.7, E3.7b, E3.9h |
 | `run_errors.py` | E3.9 |
+| `run_wa.py` | E3.10 |
+| `run_knobs.py` | E3.12, E3.13, E3.15 (k-WTA, rekrutacja; `--dataset`) |
+| `run_deep.py` | E3.14, E3.16 (sieci głębokie, WA) |
+| `run_scenarios.py`, `run_ctx.py` | E3.17–E3.22 (scenariusze, podsieci, replay) |
+| `extract_cifar_features.py` | cechy CIFAR-10 (ResNet18) |
 | `make_hparams.py`, `hparams.json` | hiperparametry |
 | `analyze.py` → `results/summary.json` | wszystkie kryteria |
-| `make_summary_figures.py` → `figures/` | fig. 1–13 (śledzone w gicie) |
-| `run_e3*_all.sh`, `run_e37b.sh`, `run_e31_hi.sh` | partie na klaster |
+| `make_summary_figures.py` → `figures/` | fig. 0 (schemat sieci) i fig. 1–17 (śledzone w gicie) |
+| `run_e3*.sh` | partie na klaster |
 
 Klaster: `../hpc/e3_driver.sh` wysyła kolejne linie `../hpc/e3_queue.txt` na `plgrid-now`
 (jedno zadanie naraz, 1 h, 16 CPU + 1 GPU, konto `plgdyplomanci8-gpu-a100`); kroki w linii

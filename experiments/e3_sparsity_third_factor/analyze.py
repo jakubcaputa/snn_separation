@@ -425,9 +425,10 @@ def analyze_e37b():
     return out
 
 
-def analyze_e39():
-    """E3.9 — kryteria H-R1…H-R4 z prereg.md sek. 6h (przewaga nowych klas vs zniszczenie wag)."""
-    runs = _load('e39/*.json')
+def analyze_e39(sub: str = 'e39'):
+    """E3.9 — kryteria H-R1…H-R4 z prereg.md sek. 6h (przewaga nowych klas vs zniszczenie wag);
+    sub='e39_confirm' — potwierdzenie na sieciach 5–9 (E3.11, sek. 6m)."""
+    runs = _load(f'{sub}/*.json')
     out = {}
     for neuron in ('izh', 'lif'):
         rs = [r for r in runs if r['neuron'] == neuron]
@@ -486,6 +487,397 @@ def analyze_e39h():
     return out
 
 
+def analyze_e310():
+    """E3.10 — kryteria H-W1…H-W3 z prereg.md sek. 6l (WA vs sterowanie rzadkością)."""
+    runs = _load('e310/*.json')
+    out = {}
+    for neuron in ('izh', 'lif'):
+        for rule in ('rstdp', 'delta'):
+            R = [r['rules'][rule] for r in runs if r['neuron'] == neuron]
+            if not R:
+                continue
+            g = lambda wa, c, k='BWT': np.array([x[wa][c][k] for x in R])
+            ok = lambda w, expect=1: bool(np.sign(w['mean']) == expect and w['p_wilcoxon'] < 0.05
+                                          and (w['n_positive'] if expect > 0 else w['n'] - w['n_positive']) >= 8)
+            w1 = _wilc(g('wa', 'matched_inv') - g('plain', 'matched_inv'))
+            w2 = _wilc(g('wa', 'inv') - g('wa', 'matched_inv'))
+            out[f'{neuron}_{rule}'] = {
+                'n_runs': len(R),
+                'H_W1_wa_helps': {**w1, 'pass': ok(w1)},
+                'H_W2_inv_beyond_wa': {**w2, 'pass': ok(w2)},
+                'inv_beyond_wa_evalrest': _wilc(g('wa', 'inv') - g('wa', 'matched_inv_evalrest')),
+                'mod_beyond_wa': _wilc(g('wa', 'mod') - g('wa', 'matched_mod')),
+                'inv_plain_delta': _wilc(g('plain', 'inv') - g('plain', 'matched_inv')),
+                'H_W3': {f'{w}_{c}': {'BWT': float(g(w, c).mean()), 'ACC': float(g(w, c, 'ACC').mean())}
+                         for w in ('plain', 'wa') for c in ('matched_inv', 'inv')}}
+    cells = [v for v in out.values() if isinstance(v, dict)]
+    n_pass = sum(v['H_W2_inv_beyond_wa']['pass'] for v in cells)
+    out['verdict'] = ('sterowanie dodaje coś ponad WA' if n_pass >= 3 else
+                      'WA zastępuje sterowanie' if cells and n_pass == 0 and all(v['H_W2_inv_beyond_wa']['mean'] <= 0.02 for v in cells)
+                      else 'częściowo')
+    out['n_cells_pass_H_W2'] = int(n_pass)
+    return out
+
+
+def analyze_e311():
+    """E3.11 — potwierdzenie na sieciach 5–9 (prereg.md sek. 6m)."""
+    runs = _load('e35_confirm/*.json')
+    e35 = {}
+    for neuron in ('izh', 'lif'):
+        for rule, expect in (('rstdp', -1), ('delta', -1), ('rgate', 1)):
+            rs = [r for r in runs if r['neuron'] == neuron and r['rule'] == rule]
+            if not rs:
+                continue
+            get = lambda r, g, k: [x for x in r['results'] if x['g'] == g and x['kind'] == k][0]['BWT']
+            w = _wilc([get(r, 1.0, 'mod') - get(r, 1.0, 'matched') for r in rs])
+            n_ok = w['n_positive'] if expect > 0 else w['n'] - w['n_positive']
+            e35[f'{neuron}_{rule}'] = {**w, 'expected_sign': expect,
+                                        'pass': bool(np.sign(w['mean']) == expect and w['p_wilcoxon'] < 0.05 and n_ok >= 8),
+                                        'delta_minus1': _wilc([get(r, -1.0, 'mod') - get(r, -1.0, 'matched') for r in rs])}
+    e39 = analyze_e39('e39_confirm')
+    return {'e35': e35, 'e35_confirmed': bool(len(e35) == 6 and all(v['pass'] for v in e35.values())), 'e39': e39}
+
+
+def analyze_e312():
+    """E3.12/E3.13 — mapa warunków i reguła wyboru kandydatów z prereg.md sek. 6n."""
+    runs = _load('e312/*_s?_o?.json')
+    cells = defaultdict(list)
+    for r in runs:
+        cells[(r['knob'], r['rule'], r['N'])].append(r['results'])
+    out = {'cells': {}, 'candidates': []}
+    is_cand = lambda w, dacc: bool(w['mean'] >= 0.02 and w['p_wilcoxon'] < 0.01 and w['n_positive'] >= 9 and dacc >= -0.01)
+    for (knob, rule, N), rs in sorted(cells.items()):
+        g = lambda c, k='BWT': np.array([x[c][k] for x in rs])
+        c = {'n_runs': len(rs)}
+        if knob == 'kwta':
+            for name in ('mod', 'inv'):
+                w = _wilc(g(name) - g(f'matched_{name}'))
+                dacc = float((g(name, 'ACC') - g(f'matched_{name}', 'ACC')).mean())
+                c[name] = {**w, 'dACC': dacc, 'ACC_fixed': float(g(f'matched_{name}', 'ACC').mean()),
+                           'BWT_fixed': float(g(f'matched_{name}').mean()), 'candidate': is_cand(w, dacc)}
+            c['inv_evalrest'] = _wilc(g('inv') - g('matched_inv_evalrest'))
+            for name in ('mod', 'inv'):
+                if c[name]['candidate']:
+                    out['candidates'].append(f'{knob}|{rule}|N{N}|{name}')
+        else:
+            ws = {ctl: _wilc(g('rec') - g(ctl)) for ctl in ('fixed', 'rec_always', 'rec_rand')}
+            daccs = {ctl: float((g('rec', 'ACC') - g(ctl, 'ACC')).mean()) for ctl in ws}
+            c.update({f'rec_vs_{ctl}': {**w, 'dACC': daccs[ctl]} for ctl, w in ws.items()})
+            c['ACC_fixed'], c['BWT_fixed'] = float(g('fixed', 'ACC').mean()), float(g('fixed').mean())
+            c['ACC_rec'], c['BWT_rec'] = float(g('rec', 'ACC').mean()), float(g('rec').mean())
+            c['candidate'] = all(is_cand(ws[ctl], daccs[ctl]) for ctl in ws)
+            if c['candidate']:
+                out['candidates'].append(f'{knob}|{rule}|N{N}|rec')
+        out['cells'][f'{knob}|{rule}|N{N}'] = c
+    out['n_cells_tested'] = len(out['cells'])
+    return out
+
+
+def _knob_cell(rs):
+    """Efekty A2/A3 względem kontroli; wspólne dla E3.14 (run_deep) i potwierdzenia E3.15."""
+    g = lambda c, k='BWT': np.array([x[c][k] for x in rs])
+    out = {'n_runs': len(rs)}
+    for name in ('mod', 'inv'):
+        if name in rs[0]:
+            w = _wilc(g(name) - g(f'matched_{name}'))
+            out[name] = {**w, 'dACC': float((g(name, 'ACC') - g(f'matched_{name}', 'ACC')).mean()),
+                         'ACC_fixed': float(g(f'matched_{name}', 'ACC').mean()), 'BWT_fixed': float(g(f'matched_{name}').mean())}
+    if 'matched_inv_evalrest' in rs[0]:
+        out['inv_evalrest'] = _wilc(g('inv') - g('matched_inv_evalrest'))
+    if 'rec' in rs[0]:
+        for ctl in ('fixed', 'rec_always', 'rec_rand'):
+            out[f'rec_vs_{ctl}'] = {**_wilc(g('rec') - g(ctl)), 'dACC': float((g('rec', 'ACC') - g(ctl, 'ACC')).mean())}
+    return out
+
+
+def analyze_e314():
+    """E3.14 — mapa 18 komórek i reguła kandydatów (prereg.md sek. 6n, 6o)."""
+    runs = _load('e314/*_s?_o?.json')
+    cells = defaultdict(list)
+    for r in runs:
+        cells[(r['loss'], r['D'], r['H'])].append(r['results'])
+    out = {'cells': {}, 'candidates': []}
+    cand = lambda w: bool(w['mean'] >= 0.02 and w['p_wilcoxon'] < 0.01 and w['n_positive'] >= 9 and w['dACC'] >= -0.01)
+    for (l, d, h), rs in sorted(cells.items()):
+        c = _knob_cell(rs)
+        for b in ('fixed', 'relu', 'ewc'):
+            c[f'{b}_ACC'] = float(np.mean([x[b]['ACC'] for x in rs]))
+            c[f'{b}_BWT'] = float(np.mean([x[b]['BWT'] for x in rs]))
+            c[f'{b}_within'] = float(np.mean([x[b]['acc_within_old'] for x in rs]))
+        key = f'{l}|D{d}|H{h}'
+        out['cells'][key] = c
+        out['candidates'] += [f'{key}|{n}' for n in ('mod', 'inv') if cand(c[n])]
+        if all(cand(c[f'rec_vs_{t}']) for t in ('fixed', 'rec_always', 'rec_rand')):
+            out['candidates'].append(f'{key}|rec')
+    return out
+
+
+def analyze_e315():
+    """E3.15 — potwierdzenie na sieciach 5–9: efekt > 0, p < 0.05, ≥ 8/10 (prereg.md sek. 6n, 6p)."""
+    out = {}
+    for ds in ('mnist', 'fashion', 'cifar10f', 'cifar10f_retuned'):
+        cells = defaultdict(list)
+        for r in _load(f'e315_{ds}/*_s?_o?.json'):
+            cells[(r['knob'], r['rule'], r['N'])].append(r['results'])
+        res = {}
+        for (knob, rule, N), rs in sorted(cells.items()):
+            c = _knob_cell(rs)
+            for name in ('mod', 'inv'):
+                if name in c:
+                    w = c[name]
+                    w['confirmed'] = bool(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8)
+            res[f'{knob}|{rule}|N{N}'] = c
+        out[ds] = res
+    return out
+
+
+def analyze_e315d():
+    """Potwierdzenie kandydatów E3.14 (prereg.md sek. 6q)."""
+    out = {}
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        cells = defaultdict(list)
+        for r in _load(f'e315d_{ds}/*_s?_o?.json'):
+            cells[(r['loss'], r['D'], r['H'])].append(r['results'])
+        res = {}
+        for (l, d, h), rs in sorted(cells.items()):
+            c = _knob_cell(rs)
+            for name in ('mod', 'inv'):
+                w = c[name]
+                w['confirmed'] = bool(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8)
+            for b in ('fixed', 'relu', 'ewc'):
+                c[f'{b}_ACC'] = float(np.mean([x[b]['ACC'] for x in rs]))
+            res[f'{l}|D{d}|H{h}'] = c
+        out[ds] = res
+    return out
+
+
+def split_acc(A):
+    """Macierz dokładności → (nauka tuż po zadaniu, stare zadania na końcu, ostatnie zadanie, ACC)."""
+    A = np.array(A, float)
+    T = len(A) - 1
+    return {'learn': float(np.mean([A[j, j] for j in range(T + 1)])), 'old_final': float(A[T, :T].mean()),
+            'last': float(A[T, T]), 'ACC': float(A[T].mean())}
+
+
+def analyze_e316():
+    """E3.16 — kryteria H-S1…H-S3 z prereg.md sek. 6r."""
+    ok = lambda w: bool(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8)
+    out = {}
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        cells = defaultdict(list)
+        for r in _load(f'e316_{ds}/*_s*_o?.json'):
+            cells[r['H']].append({c: split_acc(v['acc']) for c, v in r['results'].items()})
+        res = {}
+        for H, rs in sorted(cells.items()):
+            g = lambda c, k: np.array([x[c][k] for x in rs])
+            s1 = _wilc(g('matched_mod_wa', 'old_final') - g('matched_mod', 'old_final'))
+            s2o = _wilc(g('mod_wa', 'old_final') - g('matched_mod_wa', 'old_final'))
+            s2a = _wilc(g('mod_wa', 'ACC') - g('matched_mod_wa', 'ACC'))
+            s3 = _wilc(g('mod', 'ACC') - g('matched_mod_wa', 'ACC'))
+            res[H] = {'n_runs': len(rs), 'H_S1': {**s1, 'pass': ok(s1)}, 'H_S2_old': s2o, 'H_S2_acc': s2a,
+                      'H_S2_pass': ok(s2o) and ok(s2a), 'H_S3': {**s3, 'pass': ok(s3)},
+                      'means': {c: {k: float(g(c, k).mean()) for k in rs[0][c]} for c in rs[0]}}
+        if res:
+            v = list(res.values())
+            verdict = ('nie rozstrzyga' if not all(x['H_S1']['pass'] for x in v) else
+                       'sterowanie wnosi' if all(x['H_S2_pass'] or x['H_S3']['pass'] for x in v) else
+                       'korekta wystarcza' if not any(x['H_S2_pass'] or x['H_S3']['pass'] for x in v) else 'mieszane')
+            res['verdict'] = verdict
+        out[ds] = res
+    return out
+
+
+def analyze_e317():
+    """E3.17 — mapa i kandydaci wg prereg.md sek. 6s; miary old_final i ACC."""
+    runs = _load('e317/*_s?_o?.json')
+    cells = defaultdict(list)
+    for r in runs:
+        cells[(r['scen'], r['D'], r['H'])].append(r['results'])
+    out = {'cells': {}, 'candidates': []}
+    ok = lambda w, da: bool(w['mean'] >= 0.02 and w['p_wilcoxon'] < 0.01 and w['n_positive'] >= 9 and da >= -0.01)
+    plans = {'mod': ('matched_mod', 'matched_mod_evalrest'), 'inv': ('matched_inv', 'matched_inv_evalrest'),
+             'rec': ('fixed', 'rec_always', 'rec_rand'), 'ctx_n': ('fixed', 'ctx_rand')}
+    for (sc, d, h), rs in sorted(cells.items()):
+        g = lambda c, k: np.array([x[c][k] for x in rs])
+        c = {'n_runs': len(rs), 'means': {k: {m: float(g(k, m).mean()) for m in ('old_final', 'ACC', 'learn', 'last')} for k in rs[0]},
+             'n_ctx': float(g('ctx_n', 'n_ctx').mean()) if 'ctx_n' in rs[0] else None}
+        key = f'{sc}|D{d}|H{h}'
+        for cond, ctls in plans.items():
+            res, cand = {}, True
+            for ctl in ctls:
+                w = _wilc(g(cond, 'old_final') - g(ctl, 'old_final'))
+                da = float((g(cond, 'ACC') - g(ctl, 'ACC')).mean())
+                res[ctl] = {**w, 'dACC': da}
+                cand = cand and ok(w, da)
+            c[cond] = res
+            if cand:
+                out['candidates'].append(f'{key}|{cond}')
+        out['cells'][key] = c
+    return out
+
+
+def analyze_eval_ctl():
+    """Kontrole poziomu oceny (prereg.md sek. 6s): CE maskowana i E3.6x."""
+    out = {'masked': {}, 'e36x': {}}
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        cells = defaultdict(list)
+        for r in _load(f'e317_evalctl_{ds}/*_s*_o?.json'):
+            cells[r['H']].append(r['results'])
+        for H, rs in sorted(cells.items()):
+            g = lambda c, k: np.array([x[c][k] for x in rs])
+            out['masked'][f'{ds}|H{H}'] = {f'{n}_vs_{ctl}': {m: _wilc(g(n, m) - g(ctl, m)) for m in ('old_final', 'ACC')}
+                                           for n, ctl in (('mod', 'matched_mod'), ('mod', 'matched_mod_evalrest'),
+                                                          ('inv', 'matched_inv'), ('inv', 'matched_inv_evalrest'))}
+    cells = defaultdict(list)
+    for r in _load('e36x/ctl/learn_*.json'):
+        cells[(r['r_in'], r['rule'])].append(r['results'])
+    pick = lambda r, g, k: [x for x in r if x['g'] == g and x['kind'] == k][0]
+    for (ri, rule), rs in sorted(cells.items()):
+        c = {}
+        for g in (1.0, -1.0):
+            for ctl in ('matched', 'matched_evalrest'):
+                A = [split_acc(pick(r, g, 'mod')['acc']) for r in rs]
+                B = [split_acc(pick(r, g, ctl)['acc']) for r in rs]
+                c[f'g{g:+.0f}_vs_{ctl}'] = {m: _wilc([x[m] - y[m] for x, y in zip(A, B)]) for m in ('old_final', 'ACC')}
+            c[f'g{g:+.0f}_ACC_evalrest'] = float(np.mean([split_acc(pick(r, g, 'matched_evalrest')['acc'])['ACC'] for r in rs]))
+        out['e36x'][f'Rin{ri}|{rule}'] = c
+    return out
+
+
+def analyze_e318():
+    """E3.18 — potwierdzenie i kontrola oceny E3.5 (prereg.md sek. 6t)."""
+    ok = lambda w, da: bool(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8 and da >= -0.01)
+    plans = {'ctx_n': ('fixed', 'ctx_rand'), 'inv': ('matched_inv', 'matched_inv_evalrest')}
+    out = {'confirm': {}, 'e35_ctl': {}}
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        cells = defaultdict(list)
+        for r in _load(f'e318_{ds}/*_s?_o?.json'):
+            cells[(r['scen'], r['D'])].append(r['results'])
+        for (sc, d), rs in sorted(cells.items()):
+            g = lambda c, k: np.array([x[c][k] for x in rs])
+            c = {'n_runs': len(rs), 'means': {k: {m: float(g(k, m).mean()) for m in ('old_final', 'ACC', 'learn', 'last')} for k in rs[0]}}
+            cond = 'ctx_n' if 'ctx_n' in rs[0] else 'inv'
+            c['n_ctx'] = float(g('ctx_n', 'n_ctx').mean()) if cond == 'ctx_n' else None
+            conf = True
+            for ctl in plans[cond]:
+                w, da = _wilc(g(cond, 'old_final') - g(ctl, 'old_final')), float((g(cond, 'ACC') - g(ctl, 'ACC')).mean())
+                c[ctl] = {**w, 'dACC': da}
+                conf = conf and ok(w, da)
+            c['confirmed'] = conf
+            out['confirm'][f'{ds}|{sc}|D{d}|{cond}'] = c
+    cells = defaultdict(list)
+    for r in _load('e35_ctl/*.json'):
+        cells[(r['neuron'], r['rule'])].append(r['results'])
+    pick = lambda r, g, k: [x for x in r if x['g'] == g and x['kind'] == k][0]
+    want = {('rgate', 1.0): 1, ('rstdp', 1.0): -1, ('delta', 1.0): -1, ('rstdp', -1.0): 1, ('delta', -1.0): 1}
+    passed = {}
+    for (n, rule), rs in sorted(cells.items()):
+        for (ru, g), sign in want.items():
+            if ru != rule:
+                continue
+            A = [split_acc(pick(r, g, 'mod')['acc']) for r in rs]
+            res = {}
+            for ctl in ('matched', 'matched_evalrest'):
+                B = [split_acc(pick(r, g, ctl)['acc']) for r in rs]
+                res[ctl] = {m: _wilc([x[m] - y[m] for x, y in zip(A, B)]) for m in ('old_final', 'ACC', 'learn', 'last')}
+                res[ctl]['BWT'] = _wilc([pick(r, g, 'mod')['BWT'] - pick(r, g, ctl)['BWT'] for r in rs])
+            w = res['matched_evalrest']['old_final']
+            n_ok = w['n_positive'] if sign > 0 else w['n'] - w['n_positive']
+            res['pass'] = bool(np.sign(w['mean']) == sign and w['p_wilcoxon'] < 0.05 and n_ok >= int(np.ceil(0.8 * w['n'])))
+            out['e35_ctl'][f'{n}|{rule}|g{g:+.0f}'] = res
+            passed[(n, rule, g)] = res['pass']
+    if passed:
+        out['direction_rule_holds'] = all(passed.get((n, 'rgate', 1.0)) and any(passed.get((n, r, g)) for r, g in want if r != 'rgate') for n in ('izh', 'lif'))
+    return out
+
+
+def analyze_e319():
+    """E3.19, E3.19c, E3.20 — reguły z prereg.md sek. 6u, 6v."""
+    runs = _load('e319/*_s?_o?.json')
+    hold = {(r['scen'], r['D'], r['seed'], r['order_seed']): r['results'] for r in _load('e320/*_s?_o?.json')}
+    cells = defaultdict(list)
+    for r in runs:
+        cells[(r['scen'], r['D'])].append(r)
+    out = {'map': {}, 'selected': [], 'selected_e320': [], 'confirm': {}}
+    for (sc, d), rs in sorted(cells.items()):
+        base = np.array([r['results']['base']['ACC'] for r in rs])
+        c = {'base_ACC': float(base.mean())}
+        for v in rs[0]['results']:
+            a = np.array([r['results'][v]['ACC'] for r in rs])
+            w = _wilc(a - base)
+            c[v] = {'ACC': float(a.mean()), 'old_final': float(np.mean([r['results'][v]['old_final'] for r in rs])), 'vs_base': w}
+            if v not in ('base', 'fixed', 'ctx_o', 'base_rand') and w['mean'] >= 0.02 and w['p_wilcoxon'] < 0.01 and w['n_positive'] >= 9:
+                out['selected'].append(f'{sc}|D{d}|{v}')
+        for v in (next(iter(hold.values()), {})):
+            pairs = [(hold[(sc, d, r['seed'], r['order_seed'])][v], r['results']['base']) for r in rs if (sc, d, r['seed'], r['order_seed']) in hold]
+            if pairs:
+                w = _wilc([x['ACC'] - y['ACC'] for x, y in pairs])
+                c[v] = {'ACC': float(np.mean([x['ACC'] for x, _ in pairs])), 'old_final': float(np.mean([x['old_final'] for x, _ in pairs])),
+                        'n_ctx': float(np.mean([x['n_ctx'] for x, _ in pairs])), 'vs_base': w}
+                if w['mean'] >= 0.02 and w['p_wilcoxon'] < 0.01 and w['n_positive'] >= 9:
+                    out['selected_e320'].append(f'{sc}|D{d}|{v}')
+        out['map'][f'{sc}|D{d}'] = c
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        for tag in ('f10', 'f25'):
+            rs = [r['results'] for r in _load(f'e319c_{ds}_{tag}/*_s*_o?.json')]
+            if not rs:
+                continue
+            g = lambda c, k: np.array([x[c][k] for x in rs])
+            c = {'n_runs': len(rs), 'means': {k: {m: float(g(k, m).mean()) for m in ('old_final', 'ACC')} for k in rs[0]}}
+            ok = True
+            for ctl in ('fixed', 'ctx_rand', 'ewc'):
+                wa, wo = _wilc(g('ctx_n', 'ACC') - g(ctl, 'ACC')), _wilc(g('ctx_n', 'old_final') - g(ctl, 'old_final'))
+                c[ctl] = {'ACC': wa, 'old_final': wo}
+                ok = ok and all(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8 for w in (wa, wo))
+            c['confirmed'] = ok
+            out['confirm'][f'{ds}|{tag}'] = c
+    return out
+
+
+def analyze_e321():
+    """E3.21 — ctx_n a replay (prereg.md sek. 6w); ctx_n i odniesienia z e319c, te same ziarna."""
+    out = {}
+    key = lambda r: (r['seed'], r['order_seed'])
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        for tag in ('f10', 'f25'):
+            base = {key(r): r['results'] for r in _load(f'e319c_{ds}_{tag}/*_s*_o?.json')}
+            new = {key(r): r['results'] for r in _load(f'e321_{ds}_{tag}/*_s*_o?.json')}
+            er = {key(r): r['results'] for r in _load(f'e321_{ds}_f10/*_s*_o?.json')}
+            ks = sorted(set(base) & set(new) & set(er))
+            if not ks:
+                continue
+            get = lambda src, c, m: np.array([src[k][c][m] for k in ks])
+            c = {'n_runs': len(ks), 'means': {}}
+            for name, src in (('fixed', base), ('ewc', base), ('ctx_n', base), ('er200', er), ('er1000', er), ('er1000_kwta', er), ('ctx_er', new)):
+                c['means'][name] = {m: float(get(src, name, m).mean()) for m in ('ACC', 'old_final')}
+            for ctl in ('er200', 'er1000'):
+                c[f'ctx_n_vs_{ctl}'] = {m: _wilc(get(base, 'ctx_n', m) - get(er, ctl, m)) for m in ('ACC', 'old_final')}
+            c['ctx_er_vs_er1000'] = {m: _wilc(get(new, 'ctx_er', m) - get(er, 'er1000', m)) for m in ('ACC', 'old_final')}
+            out[f'{ds}|{tag}'] = c
+    return out
+
+
+def analyze_e322():
+    """E3.22 — potwierdzenie inf_hold w class-IL (prereg.md sek. 6x)."""
+    out = {}
+    for ds in ('mnist', 'fashion', 'cifar10f'):
+        cells = defaultdict(list)
+        for r in _load(f'e322_{ds}/*_s*_o?.json'):
+            cells[r['D']].append(r['results'])
+        for d, rs in sorted(cells.items()):
+            g = lambda c, m: np.array([x[c][m] for x in rs])
+            c = {'n_runs': len(rs), 'means': {k: {m: float(g(k, m).mean()) for m in ('ACC', 'old_final')} for k in rs[0]}}
+            ok = True
+            for ctl in ('fixed', 'hold_rand', 'ewc', 'er1000'):
+                wa, wo = _wilc(g('hold_gap6000', 'ACC') - g(ctl, 'ACC')), _wilc(g('hold_gap6000', 'old_final') - g(ctl, 'old_final'))
+                c[ctl] = {'ACC': wa, 'old_final': wo}
+                if ctl != 'er1000':
+                    ok = ok and all(w['mean'] > 0 and w['p_wilcoxon'] < 0.05 and w['n_positive'] >= 8 for w in (wa, wo))
+            c['confirmed'] = ok
+            out[f'{ds}|D{d}'] = c
+    return out
+
+
 def main():
     import matplotlib
     matplotlib.use('Agg')
@@ -493,7 +885,8 @@ def main():
     os.makedirs(FIG, exist_ok=True)
     summary = {'e31': analyze_e31(plt), 'e32': analyze_e32(plt), 'e33': analyze_e33(plt),
                'e34': analyze_e34(plt), 'e35': analyze_e35(), 'e36': analyze_e36(), 'e36x': analyze_e36('e36x'),
-               'e37': analyze_e37(), 'e37b': analyze_e37b(), 'e38': analyze_e38(), 'e39': analyze_e39(), 'e39h': analyze_e39h()}
+               'e37': analyze_e37(), 'e37b': analyze_e37b(), 'e38': analyze_e38(), 'e39': analyze_e39(), 'e39h': analyze_e39h(),
+               'e310': analyze_e310(), 'e311': analyze_e311(), 'e312': analyze_e312(), 'e314': analyze_e314(), 'e315': analyze_e315(), 'e315d': analyze_e315d(), 'e316': analyze_e316(), 'e317': analyze_e317(), 'eval_ctl': analyze_eval_ctl(), 'e318': analyze_e318(), 'e319': analyze_e319(), 'e321': analyze_e321(), 'e322': analyze_e322()}
     with open(os.path.join(RES, 'summary.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     print(json.dumps(summary, indent=1))

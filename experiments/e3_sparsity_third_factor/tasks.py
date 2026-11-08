@@ -57,6 +57,21 @@ def load_mnist(mnist_dir: str = DEFAULT_MNIST_DIR, normalize: bool = True):
     return Xtr, ytr, Xte, yte
 
 
+def load_dataset(name: str = 'mnist'):
+    """2026-11-03 (E3.15, prereg.md sek. 6n): mnist | fashion | cifar10f (cechy ResNet18 z ImageNet,
+    extract_cifar_features.py). Te same 10 klas → te same pary zadań; ta sama normalizacja wejścia."""
+    if name == 'mnist':
+        return load_mnist()
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'dataset')
+    if name == 'fashion':
+        return load_mnist(os.path.join(root, 'fashion_mnist', 'raw'))
+    if name == 'cifar10f':
+        d = np.load(os.path.join(root, 'cifar10_features', 'features.npz'))
+        return (normalize_images(d['Xtr'].astype(np.float32)), d['ytr'].astype(np.int64),
+                normalize_images(d['Xte'].astype(np.float32)), d['yte'].astype(np.int64))
+    raise ValueError(name)
+
+
 def calib_indices(n_train: int, n: int = 1000, seed: int = 0) -> np.ndarray:
     """Obrazy kalibracyjne K(f): losowe obrazy treningowe (nigdy testowe)."""
     return np.random.default_rng(777 + seed).choice(n_train, n, replace=False)
