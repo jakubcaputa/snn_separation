@@ -878,6 +878,159 @@ def analyze_e322():
     return out
 
 
+def analyze_e40():
+    """E4.0 — tabela metod odniesienia i test poprawności środowiska (prereg.md sek. 7.0)."""
+    runs = _load('e40/*_s?.json')
+    cells = defaultdict(lambda: defaultdict(list))
+    for r in runs:
+        cells[(r['dataset'], r['n_tasks'])][r['method']].append(r)
+    out = {}
+    for (ds, T), ms in sorted(cells.items()):
+        tab = {m: {k: (float(np.mean([x[k] for x in rs])), float(np.std([x[k] for x in rs]))) for k in ('ACC', 'old_final', 'learn', 'forgetting')}
+               for m, rs in ms.items()}
+        acc = lambda m: tab[m]['ACC'][0] if m in tab else float('nan')
+        checks = {'finetune<=1.5/T': acc('finetune') <= 1.5 / T,
+                  'joint>all': all(acc('joint') > acc(m) for m in tab if m != 'joint'),
+                  'ER>finetune+0.10': acc('er') >= acc('finetune') + 0.10,
+                  'BiC>=ER-0.02': acc('bic') >= acc('er') - 0.02,
+                  'EWC,LwF<=ER': acc('ewc') <= acc('er') and acc('lwf') <= acc('er')}
+        out[f'{ds}|T{T}'] = {'table': tab, 'n_seeds': {m: len(rs) for m, rs in ms.items()}, 'checks': checks, 'all_pass': all(checks.values())}
+    return out
+
+
+def analyze_e41():
+    """E4.1 — zasada kierunku na Split-CIFAR-100 (prereg.md sek. 7.1): ctrl_g względem evalrest_g w old_final."""
+    pred = {('rgate', 1.0): +1, ('masked', 1.0): +1, ('delta', 1.0): -1, ('seen', 1.0): -1, ('delta', -1.0): +1, ('seen', -1.0): +1}
+    nodep, dep = ('rgate', 'masked'), ('delta', 'seen')
+    hp_path = os.path.join(RES, 'e41', 'hparams.json')
+    hps = json.load(open(hp_path)) if os.path.exists(hp_path) else {}
+    cells = defaultdict(list)
+    for r in _load('e41/*_s*_o?.json'):
+        cells[(r['rule'], r['n_tasks'])].append(r)
+    out = {}
+    for (rule, T), rs in sorted(cells.items()):
+        fam = 'local' if rule in ('rgate', 'delta') else 'deep'
+        tune = hps.get(f'{fam}_{rule}_T10', {}).get('best', {})
+        usable = tune.get('learn', 0.0) >= 0.30
+        R = [r['results'] for r in rs]
+        c = {'n': len(rs), 'usable': usable, 'tune': tune,
+             'fixed': {m: float(np.mean([x['fixed'][m] for x in R])) for m in ('ACC', 'old_final', 'learn')}, 'doses': {}}
+        if 'relu' in R[0]:
+            c['relu'] = {m: float(np.mean([x['relu'][m] for x in R])) for m in ('ACC', 'old_final', 'learn')}
+        for g in (-1.0, -0.5, 0.5, 1.0):
+            k = f'{g:+}'
+            row = {}
+            for ref in ('evalrest', 'matched'):
+                for m in ('old_final', 'ACC'):
+                    d = np.array([x[f'ctrl_{k}'][m] - x[f'{ref}_{k}'][m] for x in R])
+                    p = float(stats.wilcoxon(d).pvalue) if len(d) > 1 and np.any(d != 0) else 1.0
+                    row[f'{m}_vs_{ref}'] = {'mean': float(d.mean()), 'p': p, 'n_pos': int((d > 0).sum()), 'n_neg': int((d < 0).sum())}
+            row['mean_f'] = float(np.mean([x[f'ctrl_{k}']['mean_f'] for x in R]))
+            sgn = pred.get((rule, g))
+            if sgn is not None:
+                e = row['old_final_vs_evalrest']
+                n_right = e['n_pos'] if sgn > 0 else e['n_neg']
+                row['prediction'] = sgn
+                row['pass'] = bool(usable and e['p'] < 0.05 and np.sign(e['mean']) == sgn and n_right >= int(0.8 * len(R)))
+            c['doses'][k] = row
+        out[f'{rule}|T{T}'] = c
+    for T in sorted({T for _, T in cells}):
+        ok = lambda r, g: out.get(f'{r}|T{T}', {}).get('doses', {}).get(f'{g:+}', {}).get('pass', False)
+        out[f'verdict|T{T}'] = {'rule_stands': any(ok(r, 1.0) for r in nodep) and any(ok(r, -1.0) for r in dep),
+                                'full_replication': all(ok(r, g) for (r, g) in pred),
+                                'passes': {f'{r} g{g:+}': ok(r, g) for (r, g) in pred}}
+    return out
+
+
+def analyze_e41b():
+    """E4.1b — moment sterowania: ctrl_g względem shift_g (prereg.md sek. 7.2); opisowo shuf i rozkład względem E4.1."""
+    pred = {('rgate', 1.0): +1, ('masked', 1.0): +1, ('delta', 1.0): -1, ('seen', 1.0): -1, ('delta', -1.0): +1, ('seen', -1.0): +1}
+    nodep, dep = ('rgate', 'masked'), ('delta', 'seen')
+    cells = defaultdict(list)
+    for r in _load('e41b/*_s*_o?.json'):
+        fam = r['family']
+        e41 = os.path.join(RES, 'e41', f"{fam}_{r['rule']}_T{r['n_tasks']}_s{r['seed']}_o{r['order']}.json")
+        r['e41'] = json.load(open(e41))['results'] if os.path.exists(e41) else None
+        cells[(r['rule'], r['n_tasks'])].append(r)
+
+    def test(d):
+        d = np.asarray(d)
+        p = float(stats.wilcoxon(d).pvalue) if len(d) > 1 and np.any(d != 0) else 1.0
+        return {'mean': float(d.mean()), 'p': p, 'n_pos': int((d > 0).sum()), 'n_neg': int((d < 0).sum())}
+    out = {}
+    for (rule, T), rs in sorted(cells.items()):
+        c = {'n': len(rs), 'doses': {}}
+        for g in (-1.0, 1.0):
+            k = f'{g:+}'
+            R = [r['results'] for r in rs]
+            row = {f'{m}_ctrl_vs_{ref}': test([x[f'ctrl_{k}'][m] - x[f'{ref}_{k}'][m] for x in R]) for ref in ('shift', 'shuf') for m in ('old_final', 'ACC')}
+            if all(r['e41'] for r in rs):
+                row['old_final_evalrest_minus_shift'] = test([r['e41'][f'evalrest_{k}']['old_final'] - r['results'][f'shift_{k}']['old_final'] for r in rs])
+                row['old_final_matched_minus_shift'] = test([r['e41'][f'matched_{k}']['old_final'] - r['results'][f'shift_{k}']['old_final'] for r in rs])
+            row['f_boundary'] = float(np.mean([x[f'ctrl_{k}']['f_boundary'] for x in R]))
+            row['f_inside'] = float(np.mean([x[f'ctrl_{k}']['f_inside'] for x in R]))
+            e = row['old_final_ctrl_vs_shift']
+            sg = int(np.sign(e['mean']))
+            row['timing_matters'] = bool(e['p'] < 0.05 and (e['n_pos'] if sg > 0 else e['n_neg']) >= int(0.8 * len(rs)))
+            if (rule, g) in pred:
+                row['prediction'] = pred[(rule, g)]
+                row['pass'] = bool(row['timing_matters'] and sg == pred[(rule, g)])
+            c['doses'][k] = row
+        out[f'{rule}|T{T}'] = c
+    for T in sorted({T for _, T in cells}):
+        ok = lambda r, g: out.get(f'{r}|T{T}', {}).get('doses', {}).get(f'{g:+}', {}).get('pass', False)
+        out[f'verdict|T{T}'] = {'rule_stands': any(ok(r, 1.0) for r in nodep) and any(ok(r, -1.0) for r in dep),
+                                'full_replication': all(ok(r, g) for (r, g) in pred),
+                                'passes': {f'{r} g{g:+}': ok(r, g) for (r, g) in pred},
+                                'timing_matters': {f'{r} g{g:+}': out.get(f'{r}|T{T}', {}).get('doses', {}).get(f'{g:+}', {}).get('timing_matters')
+                                                   for r in nodep + dep for g in (-1.0, 1.0)}}
+    return out
+
+
+def analyze_e41c():
+    """E4.1c — kontrola momentu na Split-MNIST w ustawieniu E3.18 (prereg.md sek. 7.3): mod względem shift, old_final."""
+    pred = {('rgate', 1.0): +1, ('rstdp', 1.0): -1, ('delta', 1.0): -1, ('rstdp', -1.0): +1, ('delta', -1.0): +1}
+
+    def test(d):
+        d = np.asarray(d)
+        p = float(stats.wilcoxon(d).pvalue) if len(d) > 1 and np.any(d != 0) else 1.0
+        return {'mean': float(d.mean()), 'p': p, 'n_pos': int((d > 0).sum()), 'n_neg': int((d < 0).sum())}
+    cells = defaultdict(list)
+    for r in _load('e41c/*_s*_o?.json'):
+        old = os.path.join(RES, 'e35_ctl', f"{r['neuron']}_{r['rule']}_s{r['seed']}_o{r['order_seed']}.json")
+        r['ctl'] = json.load(open(old))['results'] if os.path.exists(old) else None
+        cells[(r['neuron'], r['rule'])].append(r)
+    out = {}
+    for (nrn, rule), rs in sorted(cells.items()):
+        c = {'n': len(rs), 'doses': {}}
+        for g in (-1.0, 1.0):
+            get = lambda res, kind: next(split_acc(x['acc']) for x in res if x['kind'] == kind and x['g'] == g)
+            row = {}
+            for ref in ('shift', 'shuf'):
+                for m in ('old_final', 'ACC'):
+                    row[f'{m}_mod_vs_{ref}'] = test([get(r['results'], 'mod')[m] - get(r['results'], ref)[m] for r in rs])
+            if all(r['ctl'] for r in rs):
+                row['repro_max_abs'] = float(max(abs(get(r['results'], 'mod')['ACC'] - get(r['ctl'], 'mod')['ACC']) for r in rs))
+                for k in ('matched', 'matched_evalrest'):
+                    row[f'old_final_mod_vs_{k}'] = test([get(r['ctl'], 'mod')['old_final'] - get(r['ctl'], k)['old_final'] for r in rs])
+                    row[f'old_final_{k}_minus_shift'] = test([get(r['ctl'], k)['old_final'] - get(r['results'], 'shift')['old_final'] for r in rs])
+            e = row['old_final_mod_vs_shift']
+            sg = int(np.sign(e['mean']))
+            row['timing_matters'] = bool(e['p'] < 0.05 and (e['n_pos'] if sg > 0 else e['n_neg']) >= int(0.8 * len(rs)))
+            if (rule, g) in pred:
+                row['prediction'] = pred[(rule, g)]
+                row['pass'] = bool(row['timing_matters'] and sg == pred[(rule, g)])
+            c['doses'][f'{g:+}'] = row
+        out[f'{nrn}|{rule}'] = c
+    ok = lambda n, r, g: out.get(f'{n}|{r}', {}).get('doses', {}).get(f'{g:+}', {}).get('pass', False)
+    nrns = sorted({n for n, _ in cells})
+    out['verdict'] = {'rule_stands': all(ok(n, 'rgate', 1.0) and (ok(n, 'rstdp', -1.0) or ok(n, 'delta', -1.0)) for n in nrns) if nrns else False,
+                      'delta_sparser_helps': {n: (lambda e: bool(e['p'] < 0.05 and e['mean'] > 0 and e['n_pos'] >= 16))(
+                          out[f'{n}|delta']['doses']['+1.0']['old_final_mod_vs_shift']) for n in nrns if f'{n}|delta' in out},
+                      'passes': {f'{n} {r} g{g:+}': ok(n, r, g) for n in nrns for (r, g) in pred}}
+    return out
+
+
 def main():
     import matplotlib
     matplotlib.use('Agg')
@@ -886,7 +1039,7 @@ def main():
     summary = {'e31': analyze_e31(plt), 'e32': analyze_e32(plt), 'e33': analyze_e33(plt),
                'e34': analyze_e34(plt), 'e35': analyze_e35(), 'e36': analyze_e36(), 'e36x': analyze_e36('e36x'),
                'e37': analyze_e37(), 'e37b': analyze_e37b(), 'e38': analyze_e38(), 'e39': analyze_e39(), 'e39h': analyze_e39h(),
-               'e310': analyze_e310(), 'e311': analyze_e311(), 'e312': analyze_e312(), 'e314': analyze_e314(), 'e315': analyze_e315(), 'e315d': analyze_e315d(), 'e316': analyze_e316(), 'e317': analyze_e317(), 'eval_ctl': analyze_eval_ctl(), 'e318': analyze_e318(), 'e319': analyze_e319(), 'e321': analyze_e321(), 'e322': analyze_e322()}
+               'e310': analyze_e310(), 'e311': analyze_e311(), 'e312': analyze_e312(), 'e314': analyze_e314(), 'e315': analyze_e315(), 'e315d': analyze_e315d(), 'e316': analyze_e316(), 'e317': analyze_e317(), 'eval_ctl': analyze_eval_ctl(), 'e318': analyze_e318(), 'e319': analyze_e319(), 'e321': analyze_e321(), 'e322': analyze_e322(), 'e40': analyze_e40(), 'e41': analyze_e41(), 'e41b': analyze_e41b(), 'e41c': analyze_e41c()}
     with open(os.path.join(RES, 'summary.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     print(json.dumps(summary, indent=1))

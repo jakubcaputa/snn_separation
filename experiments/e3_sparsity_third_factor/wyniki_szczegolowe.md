@@ -607,3 +607,146 @@ Już 200 przykładów (20 na klasę) bije `ctx_n`, a dodanie podsieci do replay 
 
 **Potwierdzone tylko MNIST × D2** (ACC 0.47 wobec stałego 0.34, losowych 0.32, EWC 0.33). Pozostałe 5 komórek nie. ER 1000 bije `inf_hold` wszędzie o 0.26–0.49 ACC
 (MNIST 0.91–0.92, Fashion-MNIST 0.76–0.78, CIFAR-10 0.76–0.81). Wątek podsieci w class-IL zamknięty.
+
+## 13. Program E4 (ECAI)
+
+### 13a. E4.0 — środowisko Split-CIFAR-100 i metody odniesienia (2026-11-08; prereg.md sek. 7.0)
+
+`cl_bench.py`, cechy ResNet-18 (ImageNet), MLP 512 → 1000 → 100, sieci 0–4, hiperparametry strojone na sieci 99 (`results/e40/hparams.json`).
+**Test poprawności: 5/5 warunków spełnionych dla T10 i T20.** Średnia ± SD z 5 sieci, ACC po ostatnim zadaniu:
+
+| metoda | T10 ACC | T10 old_final | T10 learn | T20 ACC | T20 old_final |
+|---|---|---|---|---|---|
+| joint (górna granica) | 0.688 ± 0.003 | — | — | 0.688 ± 0.003 | — |
+| BiC | **0.558 ± 0.006** | 0.525 | 0.857 | **0.538 ± 0.004** | 0.519 |
+| DER++ | 0.551 ± 0.002 | 0.513 | 0.899 | 0.524 ± 0.010 | 0.503 |
+| ER (bufor 2000) | 0.535 ± 0.002 | 0.496 | 0.887 | 0.514 ± 0.002 | 0.493 |
+| **CE maskowana (bez bufora)** | 0.519 ± 0.006 | 0.516 | 0.676 | 0.454 ± 0.002 | 0.448 |
+| ER + WA | 0.299 ± 0.004 | 0.230 | 0.910 | 0.288 ± 0.005 | 0.254 |
+| SI | 0.206 ± 0.002 | 0.131 | 0.895 | 0.208 ± 0.002 | 0.171 |
+| EWC | 0.190 ± 0.002 | 0.111 | 0.902 | 0.178 ± 0.003 | 0.139 |
+| WA | 0.148 ± 0.003 | 0.063 | 0.918 | 0.101 ± 0.002 | 0.057 |
+| LwF | 0.144 ± 0.001 | 0.060 | 0.902 | 0.097 ± 0.001 | 0.053 |
+| fine-tuning | 0.119 ± 0.002 | 0.030 | 0.918 | 0.072 ± 0.001 | 0.026 |
+
+Wnioski:
+- Kolejność metod zgadza się z literaturą class-IL (BiC ≥ DER++ ≥ ER ≫ SI, EWC, LwF ≈ fine-tuning; van de Ven i in. 2022).
+- **CE maskowana bez bufora jest blisko ER przy T10** (0.519 wobec 0.535; lepsze `old_final`, gorsze `learn`). To ważne dla E4.1, bo jeden z badanych czytników nie potrzebuje bufora. Przy T20 przewaga ER rośnie do 0.06.
+- **ER + WA wypada znacznie gorzej niż ER** (0.30 wobec 0.53). Ostatnie zadanie zostaje na 0.92, a starsze spadają do ok. 0.2. Wyrównanie biasów nic nie zmienia (test na sieci 0: 0.302 wobec 0.296).
+  - Hipoteza (niesprawdzona): przy replay wagi starych klas mają mniejszą normę niż nowych albo sama norma nie oddaje przechylenia, bo zmienia się też warstwa ukryta.
+  - WA bez replay daje tylko +0.03 nad fine-tuningiem. W oryginale (Zhao i in. 2020) WA idzie w parze z destylacją, której tu nie ma.
+  - Raportujemy ER + WA jako wariant uproszczony. BiC jest tu metodą korekty wyjść.
+
+### 13b. E4.1: zasada kierunku na Split-CIFAR-100 (2026-11-09; prereg.md sek. 7.1)
+
+20 przebiegów na komórkę (sieci 0–9 × kolejności klas 0, 1), T10 i T20. Wszystkie 4 czytniki przeszły warunek użyteczności. Pełne liczby: `results/e41/summary_e41.json`.
+
+**Werdykt wg prereg: zasada kierunku NIE stoi (T10 i T20).**
+- Przechodzi tylko `masked` × g = +1: Δ`old_final` +0.010 (T10, 18/20), +0.019 (T20, 19/20).
+- Przy T20 przechodzi też `seen` × g = +1, ale efekt jest pomijalny (−0.002).
+- Nie przechodzi żaden czytnik z osłabianiem przy g = −1, a rgate nie reaguje na sterowanie wcale (|Δ| ≤ 0.004).
+
+Δ`old_final` sterowania względem obu kontroli, T10 (w nawiasie liczba przebiegów z Δ > 0 na 20):
+
+| czytnik | osłabianie | g = −1 | g = −0.5 | g = +0.5 | g = +1 |
+|---|---|---|---|---|---|
+| delta, wzgl. `evalrest` | tak | −0.019 (0) | −0.014 (0) | +0.022 (20) | +0.047 (20) |
+| delta, wzgl. `matched` | tak | **+0.023 (20)** | +0.008 (18) | −0.001 (8) | +0.003 (13) |
+| masked, wzgl. `evalrest` | nie | −0.018 (0) | −0.012 (1) | +0.010 (20) | +0.010 (18) |
+| masked, wzgl. `matched` | nie | −0.012 (1) | −0.006 (4) | −0.003 (4) | −0.018 (0) |
+| rgate (obie kontrole) | nie | ≈ 0 | ≈ 0 | ≈ 0 | ≈ 0 |
+| seen (obie kontrole) | tak | ≤ 0.01 | ≤ 0.01 | ≤ 0.01 | ≤ 0.01 |
+
+Przy `seen` stare klasy są zapomniane prawie całkowicie (`old_final` 0.05), więc nie ma czego chronić.
+
+**Najważniejsza obserwacja: dwie kontrole dają przeciwne wnioski.**
+- **Względem `evalrest`** (ta sama średnia f, ocena przy f_spocz) znak Δ idzie za znakiem g dla obu reguł, delta i masked. Efekt nie zależy więc od reguły.
+  - Prawdopodobne wyjaśnienie: sieć sterowana uczy się dużą część czasu przy f_spocz, a `evalrest` ocenia sieć uczoną przy stałym f̄ na innym poziomie.
+  - To byłby efekt dopasowania poziomu uczenia do poziomu testu, a nie efekt nowości.
+- **Względem `matched`** (ocena przy f̄) pojawia się zależność od reguły:
+  - delta (z osłabianiem) zyskuje przy g = −1: +0.023, 20/20; T20: **+0.046, 20/20**. Zgadza się to z przewidywaniem „gęściej przy nowości”.
+  - masked (bez osłabiania) traci przy każdej dawce.
+  - Ale porównanie z `matched` to dokładnie ta kontrola, która w E3.6x okazała się zakłócona poziomem oceny.
+
+**Wniosek:** żadna z dwóch kontrol nie oddziela efektu *momentu* zmiany rzadkości (zsynchronizowanego z nowością) od efektu *rozkładu* poziomów f w uczeniu i poziomu testu. Rozstrzyga to kontrola z przetasowanym w czasie przebiegiem f: ten sam rozkład, ta sama ocena, brak związku z nowością. Patrz propozycja E4.1b.
+
+**Koszt i porównanie z E4.0 (T10, ACC):**
+
+| model | ACC | uwagi |
+|---|---|---|
+| deep k-WTA, `masked` | 0.478 | ReLU bez k-WTA: 0.546 |
+| rgate | 0.42 | bez bufora |
+| delta | 0.26 | |
+| ER (E4.0) | 0.535 | |
+| BiC (E4.0) | 0.558 | |
+
+Zyski ze sterowania (≤ 0.05) nie zbliżają żadnego czytnika do metod z buforem.
+
+### 13c. E4.1b: czy liczy się moment sterowania? (2026-11-09; prereg.md sek. 7.2)
+
+`old_final`, sterowanie względem kontroli przesuniętej o pół zadania (`shift`), 20 przebiegów na komórkę. W nawiasie liczba przebiegów z Δ > 0 na 20.
+Pełne liczby: `results/e41b/summary_e41b.json`.
+
+| czytnik | osłabianie | g = −1 (gęściej przy nowości), T10 | g = +1 (rzadziej przy nowości), T10 | g = −1, T20 | g = +1, T20 |
+|---|---|---|---|---|---|
+| rgate | nie | +0.003 (13), n.s. | **+0.014 (17)** | +0.004 (11), n.s. | **+0.009 (16)** |
+| masked | nie | −0.006 (3) | +0.001 (11), n.s. | −0.007 (3) | **+0.013 (20)** |
+| delta | tak | **−0.066 (0)** | **+0.065 (20)** | **−0.031 (0)** | **+0.035 (20)** |
+| seen | tak | +0.003 (20) | +0.003 (19) | +0.005 (20) | +0.001 (13), n.s. |
+
+Kontrola permutowana (`shuf`) daje te same znaki, tylko słabsze dla delty (±0.035 przy T10).
+
+**Werdykt wg prereg: „zasada stoi” formalnie TAK (T10 i T20), pełna replikacja NIE.**
+- Formalnie przechodzą `rgate` × g = +1 i `seen` × g = −1, przy T20 także `masked` × g = +1.
+- Nie przechodzą przewidywania dla delty, z wyraźnym efektem w przeciwną stronę.
+
+**Interpretacja: werdykt formalny nie oddaje danych. W treści zasada kierunku się nie potwierdza.**
+1. **Moment sterowania ma znaczenie.** Test przechodzi w 7/8 komórek przy T10 i w 6/8 przy T20, a w E4.1 tego nie dało się rozstrzygnąć.
+2. **„Rzadziej przy nowości” pomaga wszystkim czytnikom albo jest neutralne**, niezależnie od reguły:
+   - T10: rgate +0.014, masked +0.001, delta +0.065, seen +0.003;
+   - przy T20 znak jest ten sam.
+3. **Delta, czytnik z osłabianiem z największymi efektami, idzie przeciw zasadzie.**
+   - Rzadziej przy nowości: +0.065 `old_final` i +0.058 ACC, 20/20. To największy efekt sterowania w całym programie E3/E4.
+   - Gęściej przy nowości: −0.066, 0/20.
+4. **„Zaliczenie” `seen` × g = −1 nie jest efektem kierunku.**
+   - Przy T10 `seen` zyskuje na obu dawkach (+0.003 przy g = −1 i przy g = +1); przy T20 tylko g = −1 przechodzi (+0.005, przy g = +1 n.s.).
+   - Efekt jest rzędu 0.003 przy `old_final` 0.05, czyli przy prawie całkowitym zapomnieniu.
+5. **Rozbicie E4.1:** obie stare kontrole odbiegają od kontroli przesuniętej w zależności od reguły i dawki, delta: `matched − shift` = −0.089 / +0.062.
+   - E4.1 mierzyło więc głównie wpływ rozkładu f na uczenie, a nie moment sterowania.
+   - To czwarta pułapka: sam wybór kontroli odwracał wniosek (dla delty względem `matched`: „gęściej pomaga”; względem `shift`: „rzadziej pomaga”).
+
+**Konsekwencja dla E3:** zasadę kierunku dla delty z Split-MNIST (E3.5 / E3.18) ustaliliśmy względem `matched` i `evalrest`, nigdy względem kontroli momentu. Nie wiemy, czy była prawdziwa. Rozstrzyga to kontrola `shift` w ustawieniu E3.18 (propozycja E4.1c).
+
+### 13d. E4.1c: kontrola momentu na Split-MNIST, ustawienie E3.18 (2026-11-09; prereg.md sek. 7.3)
+
+Kody impulsowe izh i lif, N = 2000, sieci 0–9 × kolejności 0, 1 (20 przebiegów na komórkę). `mod` odtwarza E3.18 dokładnie (max |ΔACC| = 0).
+Pełne liczby: `results/e41c/summary_e41c.json`.
+
+Δ`old_final` sterowania (`mod`) względem kontroli, izh / lif. W nawiasie liczba przebiegów z Δ > 0 na 20.
+
+| reguła × dawka | wzgl. `shift` (moment) | wzgl. `matched_evalrest` (kontrola z E3.18) |
+|---|---|---|
+| rgate × rzadziej (g = +1) | **−0.004 (0) / −0.005 (1)** | +0.014 (20) / +0.014 (20) |
+| delta × gęściej (g = −1) | **−0.018 (0) / −0.047 (0)** | +0.051 (20) / +0.064 (20) |
+| delta × rzadziej (g = +1) | +0.002 (16) / +0.004 (16) | −0.006 / −0.009 |
+| R-STDP × rzadziej (g = +1) | −0.153 (2) / −0.133 (0) | −0.083 / −0.036 |
+| R-STDP × gęściej (g = −1) | +0.034 (12) / +0.037 (14), n.s. | +0.042 / +0.058 |
+
+**Werdykt wg prereg: zasada kierunku przy kontroli momentu NIE stoi na Split-MNIST.**
+- Z przewidywań przechodzi tylko R-STDP × g = +1 (szkodzi).
+- Oba filary E3.18 odwracają znak względem `shift`:
+  - rgate × rzadziej: zysk względem kontroli z E3.18, strata względem `shift`;
+  - delta × gęściej: zysk +0.05 do +0.06 względem kontroli z E3.18, strata −0.02 do −0.05 względem `shift`.
+- Pytanie dodatkowe: delta × rzadziej daje `mod` > `shift` dla obu neuronów (16/20, p < 0.01), jak na CIFAR-100, ale efekt jest bardzo mały (+0.002…+0.004).
+
+**Interpretacja.** Efekty z E3.5 i E3.18 są prawdziwe względem stałego f, ale **nie wynikają z synchronizacji z nowością**:
+- Ten sam przebieg f przesunięty o pół zadania daje tyle samo albo więcej.
+- Działa więc *zmienność* poziomu f w trakcie uczenia, w tym okresy gęstsze dla delty, a nie moment zmiany f.
+- Kontrola permutowana (`shuf`, f zmienia się co krok) zachowuje się jeszcze inaczej, np. rgate: `mod` > `shuf` +0.014, 20/20. Szybka losowa zmiana f to inny zabieg niż wolna zmiana.
+
+**Wniosek łączny z E4.1b:**
+- Sterowanie zsynchronizowane z nowością nie daje spójnego zysku ponad ten sam przebieg f bez synchronizacji:
+  - **Split-MNIST:** przeważnie strata albo zero;
+  - **Split-CIFAR-100:** zysk dla delty i rgate × rzadziej.
+- **Zasada kierunku z E3 („kierunek zależy od reguły”) zostaje wycofana jako efekt nowości.** Opisywała, jak rozkład poziomów f w uczeniu działa na różne reguły, a nie wpływ sygnału nowości.
+- To czwarta i najpoważniejsza pułapka: kontrole tej samej średniej i tego samego poziomu oceny nie kontrolują *zmienności* f w czasie.

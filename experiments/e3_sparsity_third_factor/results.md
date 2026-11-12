@@ -463,9 +463,48 @@ podsieć najpewniej odpowiadającą. Bez informacji o zadaniach — analog przyd
 
 ---
 
+## 13. Większa skala: Split-CIFAR-100 i metody odniesienia (E4.0, 2026-11-08)
+
+Wspólne środowisko pod ECAI (`cl_bench.py`; prereg.md sek. 7.0; szczegóły: wyniki_szczegolowe.md sek. 13a).
+Test poprawności przeszedł w obu wariantach (10 × 10 i 20 × 5). ACC po ostatnim zadaniu, T10:
+
+- **joint 0.69**: górna granica.
+- **Metody z buforem:** BiC 0.56, DER++ 0.55, ER 0.54.
+- **CE maskowana bez bufora: 0.52**, czyli blisko replay.
+- **Metody bez bufora:** SI 0.21, EWC 0.19, LwF 0.14.
+- **fine-tuning 0.12.**
+
+ER + WA w tym środowisku nie działa (0.30). Przyczyna jest niewyjaśniona, opisana w sek. 13a.
+
+**E4.1 (2026-11-09): zasada kierunku na Split-CIFAR-100 nie przechodzi kryterium z prereg.**
+- Przechodzi tylko CE maskowana × „rzadziej przy nowości”: +0.01 do +0.02 `old_final`.
+- Dwie kontrole dają przeciwne wnioski:
+  - względem kontroli tego samego poziomu oceny „rzadziej” pomaga obu regułom;
+  - względem kontroli tej samej średniej „gęściej” pomaga regule delta (+0.02 do +0.05, 20/20).
+- Żadna z kontroli nie oddziela momentu sterowania od rozkładu poziomów f. Do tego potrzebna jest kontrola z przetasowanym w czasie f (E4.1b).
+- Szczegóły: wyniki_szczegolowe.md sek. 13b.
+
+**E4.1b (2026-11-09): kontrola momentu (ten sam przebieg f przesunięty o pół zadania).**
+- Moment sterowania ma znaczenie.
+- „Rzadziej przy nowości” pomaga albo jest neutralne dla wszystkich czytników.
+- Najsilniej dla reguły delta: +0.065 `old_final`, 20/20. To przeciwnie do zasady kierunku, która dla delty przewidywała „gęściej”.
+- Formalnie kryterium „zasada stoi” jest spełnione (rgate × rzadziej, seen × gęściej), ale w treści zasada się nie potwierdza.
+- Wcześniejsze kontrole (ta sama średnia, ten sam poziom oceny) mierzyły głównie wpływ rozkładu f. Czwarta pułapka: wybór kontroli odwraca wniosek.
+- Szczegóły: wyniki_szczegolowe.md sek. 13c.
+
+**E4.1c (2026-11-09): kontrola momentu na Split-MNIST (ustawienie E3.18).**
+- Oba filary zasady kierunku odwracają znak, gdy porównujemy z tym samym przebiegiem f przesuniętym o pół zadania:
+  - rgate × rzadziej: −0.004;
+  - delta × gęściej: −0.02 do −0.05.
+- Zyski z E3.5 / E3.18 pochodziły ze zmienności poziomu f w trakcie uczenia, nie z synchronizacji z nowością.
+- **Zasada kierunku jako efekt nowości: wycofana.** Punkt 1 podsumowania poniżej jest nieaktualny.
+- Szczegóły: wyniki_szczegolowe.md sek. 13d.
+
+---
+
 ## Podsumowanie (2026-11-08)
 
-1. **Kierunek korzystnego sterowania rzadkością zależy od reguły uczenia** (E3.5, potwierdzone po kontroli poziomu oceny na 20 sieciach):
+1. ~~**Kierunek korzystnego sterowania rzadkością zależy od reguły uczenia**~~ **[WYCOFANE 2026-11-09, E4.1c: efekt zmienności f, nie nowości]** (E3.5, potwierdzone po kontroli poziomu oceny na 20 sieciach):
    przy regule tylko wzmacniającej pomaga „rzadziej przy nowości”, przy regułach z osłabianiem — „gęściej”. Rozmiar sieci tego nie zmienia (sekcja 10).
 2. **Sterowanie działa przez równowagę między starymi a nowymi klasami, nie przez ochronę wiedzy** (sekcje 7, 9): stare klasy zyskują, ostatnie
    zadanie traci, a prosta korekta wyjść (WA) daje to samo lub więcej.

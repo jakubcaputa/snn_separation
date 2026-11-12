@@ -22,7 +22,7 @@ się do niej kod). Wyniki E3 i kalibracji mają własne foldery; tu są tylko we
 
 | wątek | stan | wynik w jednym zdaniu |
 |---|---|---|
-| **A. Separacja w DG** (E1, E1′, E1″, E1‴, E2, 1A) | **zamknięty; E1′ do zawężenia** | Teza „separacja ma optimum, a hamowanie nią steruje” obalona: dekorelacja rośnie sama, gdy sieć cichnie; null-e zawodzą w przeciwne strony (sek. 3.5). Wynik E1′ (hamowanie fazowe bez wpływu przy wyrównanej aktywności) dotyczy reżimu z ciągłym tłem; w modelu skrawka nie przenosi się na separację czasową (E1x), a przestrzenną: @@E1XS2@@ |
+| **A. Separacja w DG** (E1, E1′, E1″, E1‴, E2, 1A) | **zamknięty; E1′ do zawężenia** | Teza „separacja ma optimum, a hamowanie nią steruje” obalona: dekorelacja rośnie sama, gdy sieć cichnie; null-e zawodzą w przeciwne strony (sek. 3.5). Wynik E1′ (hamowanie fazowe bez wpływu przy wyrównanej aktywności) dotyczy reżimu z ciągłym tłem; w modelu skrawka nie przenosi się na separację czasową (E1x), a dla przestrzennej test jest nierozstrzygający, bo przy wyrównanej częstotliwości hamowanie zmienia odsetek aktywnych (E1xs2). Model skrawka w ogóle nie separuje przestrzennie (dekorelacja < 0). Szczegóły: calib_exvivo/README.md. |
 | **B. Kalibracja ex vivo** (dane Madara, gabazyna) | **policzone; czeka na wysłanie i na dane Oli i Kingi** | Model skrawka odtwarza kontrolę i efekt gabazyny (×1.77 vs ×1.6), ale tylko gdy gabazyna obniża też hamowanie toniczne — co popiera uwagę B1. Przewidywanie zapisane 2026-10-27 (commit `75ccd60`). |
 | **C. E3 — rzadkość jako trzeci czynnik** | **zamknięty (E3.0–E3.22); czeka na decyzję o tezie** | Kierunek korzystnego sterowania zależy od reguły uczenia (stoi po wszystkich kontrolach); działa przez równowagę stare/nowe klasy, a prosta korekta wyjść lub replay daje tyle samo lub więcej. Trzy pułapki pomiaru zmieniały nasze wnioski; jeden wynik wycofany (E3.6x). Podsieci przydzielane nowością biją EWC bez bufora, ale replay wygrywa, a idea jest znana (SupSup). |
 | **D. Artykuły** | **biologiczny: draft; ML: teza do wyboru** | (1) Biologiczny: draft z sekcją o kalibracji, nieskompilowany; do przepisania sekcja E1′. (2) ML: rekomendacja — „warunki i pułapki pomiaru”; ECAI 2027-01-20, szanse niskie bez większego zbioru; alternatywy TMLR / warsztat (README E3 sek. 7). |
@@ -41,7 +41,7 @@ się do niej kod). Wyniki E3 i kalibracji mają własne foldery; tu są tylko we
 | E1–E2, 1A | zamknięte (sek. 3) |
 | Kalibracja ex vivo | v1–v4 zrobione, przewidywanie zapisane; wysłanie przewidywania i pytań — **do zrobienia** (sek. 2) |
 | E3 | E3.0–E3.22 policzone i opisane: README E3 (sek. 2 odpowiedź, sek. 7 decyzja), results.md (wykresy 0–17), wyniki_szczegolowe.md (sek. 12–12x) |
-| Draft artykułu biologicznego | `article/article_draft.tex` (2026-10-12: literatura, „Related tools”; 2026-11-01: sekcja o kalibracji do skrawka i przewidywaniu gabazyny, uwaga, że E1–E2 liczono przed kalibracją) — **nigdy nie skompilowany**, 21 `\todo` (sek. 6) |
+| Draft artykułu biologicznego | **`article/plos_cb_draft.tex` (2026-11-08, PLOS CB)**; poprzednio `article/article_draft.tex` (2026-10-12: literatura, „Related tools”; 2026-11-01: sekcja o kalibracji do skrawka i przewidywaniu gabazyny, uwaga, że E1–E2 liczono przed kalibracją) — **nigdy nie skompilowany**, 21 `\todo` (sek. 6) |
 | Prezentacja | `article/prezentacja_stan_prac.pptx` — stan z 2026-10-07 (bez kalibracji ex vivo i E3) |
 | Kontroler adaptacyjny E4/E5 (PLAN) | niezbudowany; zastąpiony w praktyce przez E3 (regulator nowość → `K`) |
 
@@ -457,7 +457,7 @@ Wzajemne hamowanie interneuronów (`W_FS_FS`, domyślnie 0.0 — obwód bez zmia
 | # | decyzja | kto | gdzie szczegóły |
 |---|---|---|---|
 | 1 | **Teza i miejsce artykułu ML** (A: warunki i pułapki — rekomendacja; A + Split-CIFAR-100 dla ECAI; B: podsieci bez bufora) | Ty z promotorem | README E3 sek. 7 |
-| 2 | Czy eksperymentujemy dalej (tylko Split-CIFAR-100 dla opcji A), czy piszemy | Ty z promotorem | — |
+| 2 | Plan pod ECAI (E4.0–E4.4) — **E4.0 zakończone 2026-11-08: test poprawności 5/5** (BiC 0.56, ER 0.54, CE maskowana bez bufora 0.52, EWC 0.19, joint 0.69); **E4.1 zakończone 2026-11-09: zasada kierunku NIE przechodzi kryterium na Split-CIFAR-100**; kontrole `evalrest` i `matched` dają przeciwne wnioski → **E4.1b zakończone 2026-11-09: moment sterowania się liczy; „rzadziej przy nowości” pomaga albo jest neutralne dla wszystkich reguł, najsilniej dla delty (+0.065, wbrew zasadzie kierunku)**; czwarta pułapka (wybór kontroli); **E4.1c zakończone 2026-11-09: zasada kierunku z E3 WYCOFANA jako efekt nowości** (na Split-MNIST rgate × rzadziej i delta × gęściej odwracają znak względem kontroli momentu; zysk pochodził ze zmienności f w czasie). Propozycja tezy metodologicznej + E4.2 jako rdzeń: plan_ecai.md, „Aktualizacja tezy” — **do decyzji z promotorem** (środowisko Split-CIFAR-100 + metody odniesienia; prereg.md sek. 7.0); dalsze kroki do potwierdzenia z promotorem | Ty z promotorem | [plan_ecai.md](experiments/e3_sparsity_third_factor/plan_ecai.md) |
 | 3 | **Mail do prof. Błasiak** — przewidywanie gabazyny + pytania; ma wartość tylko przed analizą danych Oli i Kingi | Ty | [szkic](korespondencja/2026-11-01_mail_blasiak_draft.md), sek. 2 |
 | 4 | Commit obecnego stanu | Ty | — |
 
@@ -479,7 +479,7 @@ Wzajemne hamowanie interneuronów (`W_FS_FS`, domyślnie 0.0 — obwód bez zmia
 
 ### 4.3 Artykuł biologiczny
 
-1. Przepisać sekcję E1′ i podsumowanie pod E1x i E1xs2 (calib_exvivo/README.md) — zrobię po decyzji, zgodnie z żywą listą w drafcie.
+1. **Nowa wersja pod PLOS Computational Biology: `article/plos_cb_draft.tex` (2026-11-08)** — struktura PLOS CB, otwarte kwestie na początku, surowa recenzja na końcu (Appendix R), nowa figura 8 (separacja w modelu skrawka). Stary `article_draft.tex` bez zmian.
 2. Skompilować draft na Overleafie (nigdy nie kompilowany). Zostały `\todo` o osobach, depozycie kodu i wynikach po danych Oli i Kingi.
 
 ### 4.4 Czeka na innych

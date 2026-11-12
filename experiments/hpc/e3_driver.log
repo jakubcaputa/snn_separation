@@ -424,3 +424,44 @@ sbatch: error: Batch job submission failed: Invalid account or account/partition
 17:12:21 submitted 3520555: cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --seeds 2 --jobs 16
 17:18:22 finished 3520555:  COMPLETED   00:05:32 
 17:18:22 submitted 3520569: cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --seeds 3 --jobs 16
+17:24:22 finished 3520569:  COMPLETED   00:05:54 
+17:24:22 submitted 3520601: cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --seeds 4 --jobs 16
+17:30:22 finished 3520601:  COMPLETED   00:05:54 
+17:30:22 submitted 3520612: cd ../e1_regime_map;python run_matched_slice_spatial.py --fs-scale --jobs 16;python run_matched_slice_spatial.py --fs-scale --analyze
+17:30:52 finished 3520612:  COMPLETED   00:00:06 
+17:30:52 queue empty
+17:54:08 submitted 3520773: PYTHONPATH=../../dataset/_pylib python extract_cifar_features.py --dataset cifar100
+17:54:38 finished 3520773:  COMPLETED   00:00:18 
+17:54:38 queue empty
+17:57:46 submitted 3520788: ./run_e40.sh tune cifar100f "10 20" 16
+18:14:17 finished 3520788:  COMPLETED   00:13:58 
+18:14:17 submitted 3520856: ./run_e40.sh run cifar100f "10 20" 16
+18:29:48 finished 3520856:  COMPLETED   00:12:47 
+18:29:48 submitted 3521125: ./run_e40.sh run cifar100f "10 20" 16;python analyze.py
+18:36:48 finished 3521125:  COMPLETED   00:00:12 
+18:36:48 queue empty
+08:21:22 submitted 3525488: ./run_e41.sh tune 4
+08:22:52 finished 3525488:  COMPLETED   00:00:55 
+08:22:52 submitted 3525489: ./run_e41.sh run "10" "local deep" 16
+09:15:13 finished 3525489:  COMPLETED   00:50:02 
+09:15:13 submitted 3525721: ./run_e41.sh run "10" "local deep" 16
+09:15:43 finished 3525721:  COMPLETED   00:00:01 
+09:15:43 submitted 3525722: ./run_e41.sh run "20" "local deep" 16
+10:12:24 finished 3525722:  COMPLETED   00:53:15 
+10:12:24 submitted 3525900: ./run_e41.sh run "20" "local deep" 16
+10:19:24 finished 3525900:  COMPLETED   00:00:01 
+10:19:24 queue empty
+12:45:48 submitted 3526343: ./run_e41b.sh "10" 16
+13:09:53 finished 3526343:  COMPLETED   00:21:58 
+13:09:53 submitted 3526406: ./run_e41b.sh "10" 16
+13:11:23 finished 3526406:  COMPLETED   00:00:01 
+13:11:23 submitted 3526411: ./run_e41b.sh "20" 16
+13:36:03 finished 3526411:  COMPLETED   00:24:15 
+13:36:03 submitted 3526503: ./run_e41b.sh "20" 16
+13:37:04 finished 3526503:  COMPLETED   00:00:01 
+13:37:05 queue empty
+15:16:09 submitted 3526934: ./run_e41c.sh 16
+15:35:15 finished 3526934:  COMPLETED   00:16:17 
+15:35:15 submitted 3526983: ./run_e41c.sh 16
+15:35:45 finished 3526983:  COMPLETED   00:00:01 
+15:35:45 queue empty

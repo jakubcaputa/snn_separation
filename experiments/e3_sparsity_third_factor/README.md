@@ -31,7 +31,15 @@ Nowość to drugi trzeci czynnik obok nagrody: nagroda decyduje, *czy* zmienić 
 Split-MNIST class-incremental (5 zadań po 2 cyfry, jeden czytnik 10-klasowy, bez
 informacji o granicach zadań); drugie: separacja wzorców w modelu `dg_core`.
 
-## 2. Odpowiedź (2026-11-08)
+## 2. Odpowiedź (2026-11-08; korekta 2026-11-09)
+
+> **Korekta 2026-11-09 (E4.1b, E4.1c; wyniki_szczegolowe.md sek. 13c–13d).** Punkt 1 jest wycofany jako efekt nowości.
+> - Względem kontroli momentu (ten sam przebieg f przesunięty o pół zadania) oba filary odwracają znak na Split-MNIST:
+>   - rgate × rzadziej: −0.004;
+>   - delta × gęściej: −0.02 do −0.05.
+> - Zyski względem stałego f są prawdziwe, ale biorą się ze zmienności f w czasie, nie z synchronizacji z nowością.
+> - Na Split-CIFAR-100 synchronizacja pomaga delcie i rgate × rzadziej (do +0.065), na Split-MNIST nie. Spójnego efektu nowości brak.
+> - Pułapka nr 4: kontrole tej samej średniej i tego samego poziomu oceny nie kontrolują zmienności f.
 
 1. **Kierunek korzystnego sterowania zależy od reguły uczenia.** Przy regule tylko wzmacniającej (`rgate`) pomaga „nowość → rzadziej”,
    przy regułach z osłabianiem (delta; R-STDP kierunkowo) — „nowość → gęściej”. Odporne na 6 architektur i rozmiar warstwy 1k–20k
@@ -78,7 +86,11 @@ wykresy: [results.md](results.md). „Δ” = BWT(modulacja) − BWT(stałe f o 
 | E3.14 | sieci głębokie (backprop, 1–3 warstwy) | CE maskowana × 1 warstwa × „rzadziej”: zysk na starych zadaniach na MNIST i Fashion-MNIST, nie na CIFAR-10; pełna CE zapomina wszystko | 16 |
 | E3.16 | czy korekta wyjść (WA) zastępuje sterowanie przy CE maskowanej? | ✅ zastępuje (MNIST, CIFAR-10); Fashion-MNIST nie rozstrzyga | — |
 | E3.17–E3.19 | inne scenariusze; podsieci przydzielane nowością; warianty | podsieci w domain-IL: ACC +0.13…+0.17 względem stałego kodu, bez etykiet zadań; w class-IL i task-IL nie | 17 |
-| E3.18 | kontrola poziomu oceny dla E3.5 | ✅ zasada kierunku stoi (rgate, delta); R-STDP za niespójnie | 15 |
+| E3.18 | kontrola poziomu oceny dla E3.5 | ✅ zasada kierunku stoi (rgate, delta); R-STDP za niespójnie — **zrewidowane przez E4.1c** | 15 |
+| E4.0 | środowisko Split-CIFAR-100 + 10 metod odniesienia | ✅ test poprawności 5/5 (BiC 0.56, ER 0.54, CE maskowana bez bufora 0.52) | 13 |
+| E4.1 | zasada kierunku na Split-CIFAR-100 | ❌ nie przechodzi; kontrole dają przeciwne wnioski | 13 |
+| E4.1b | kontrola momentu (przebieg f przesunięty), CIFAR-100 | moment się liczy; „rzadziej” pomaga albo jest neutralne dla wszystkich reguł (delta +0.065) | 13 |
+| E4.1c | kontrola momentu na Split-MNIST (ustawienie E3.18) | ❌ zasada kierunku wycofana jako efekt nowości: rgate i delta odwracają znak | 13 |
 | E3.19c | podsieci, nowe sieci 15–19 | ✅ MNIST, Fashion-MNIST; CIFAR-10 tylko przy innym udziale jednostek | 17 |
 | E3.21 | podsieci a replay | ❌ ER (200 i 1000 przykładów) wygrywa wszędzie; połączenie szkodzi | 17 |
 | E3.22 | podsieci w class-IL (detektor przez dopasowanie), sieci 15–19 | ❌ 1/6 komórek; ER lepszy o 0.26–0.49 | 17 |
@@ -92,7 +104,7 @@ wykresy: [results.md](results.md). „Δ” = BWT(modulacja) − BWT(stałe f o 
 | wspólna warstwa ukryta, pełna CE | zniszczenie reprezentacji | brak — sieć i tak nie pamięta | — |
 
 W każdym zmierzonym przypadku sterowanie przesuwa równowagę stabilność–plastyczność; prosta korekta wyjść robi to samo.
-Otwarte: **dlaczego** kierunek odwraca się z regułą.
+Otwarte: **dlaczego** kierunek odwraca się z regułą. **Korekta 2026-11-09:** kolumna „korzystny kierunek” opisuje wpływ zmienności f w uczeniu, nie sygnału nowości (E4.1c).
 
 ## 5. Ograniczenia
 
@@ -164,8 +176,8 @@ o podobieństwie R_in, uczone parami; `--regime exvivo` = model skalibrowany do 
 | Q-ML5 | Czy są warunki, w których sterowanie daje lepszą sieć? | **ZAMKNIĘTE: nie znaleźliśmy** (E3.12–E3.22) |
 | Q-ML6 | Czy nowość może przydzielać podsieci bez etykiet zadań? | **ZAMKNIĘTE:** tak w domain-IL, ale replay lepszy, a idea znana (SupSup) |
 | Q-ML7 | Czy wyniki to efekt poziomu oceny? | **ZAMKNIĘTE:** E3.6x tak (wycofane); E3.5 i CE maskowana nie |
-| Q-ML3 | Dlaczego kierunek odwraca się z regułą uczenia? | OTWARTE — kandydat na część „mechanizm” artykułu |
-| Q-ML8 | Czy wyniki 1–4 z sek. 2 powtarzają się na większym zbiorze (Split-CIFAR-100)? | OTWARTE — potrzebne, jeśli celujemy w ECAI |
+| Q-ML3 | Dlaczego kierunek odwraca się z regułą uczenia? | **PRZEFORMUŁOWANE (E4.1c):** to nie efekt nowości; otwarte: jak zmienność f w uczeniu działa na różne reguły |
+| Q-ML8 | Czy wyniki 1–4 z sek. 2 powtarzają się na większym zbiorze (Split-CIFAR-100)? | **ZAMKNIĘTE (E4.1, E4.1b):** zasada kierunku nie; moment sterowania tam działa, na MNIST nie |
 
 ## 7. Stan i decyzje (2026-11-08)
 
@@ -177,7 +189,7 @@ Eksperymentowanie jest zamknięte; dalsze rundy szukania zwiększałyby tylko li
 | A + Split-CIFAR-100 | to samo, z wynikami 1 i 4 powtórzonymi na większym zbiorze | ok. 1–2 tygodnie obliczeń; poprawia szanse na ECAI |
 | B | podsieci bez bufora (gdy nie wolno przechowywać danych) | wąska teza; wymaga porównania z SupSup |
 
-Termin ECAI: 2027-01-20. Plan wstecz od terminu: STATUS sek. 4.
+Termin ECAI: 2027-01-20. **Plan eksperymentów pod ECAI (E4.0–E4.4): [plan_ecai.md](plan_ecai.md)** — skala (Split-CIFAR-100, TinyImageNet), metody odniesienia, audyt pułapek na metodach opublikowanych, model analityczny kierunku.
 
 ## 8. Pliki i uruchamianie
 

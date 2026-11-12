@@ -16,6 +16,8 @@ Proweniencja liczb — ważne, bo nie wszystko da się przeliczyć w tym skrypci
               (siatka `full`, 2026-09-14); nie przeliczamy ich tutaj, żeby nie
               mieć drugiej implementacji Shapleya.
   • Fig. 4d  — kierunek 1A, STATUS.md sek. 3.7 (eksperyment zamknięty, bez .npz).
+  • Fig. 8  — E1x i E1xs2 (2026-11-08): `experiments/e1_regime_map/results/matched_slice/` i `matched_slice_spatial_fs/`
+              (poza gitem; odtworzenie: run_matched_slice.py, run_matched_slice_spatial.py --fs-scale).
   • Fig. 7  — kalibracja do skrawka (2026-11-01): dane z
               `experiments/calib_exvivo/results/madar_targets.json` (per komórka, bin 10 ms,
               10 powtórzeń), model z `results/grid_v4_all.json` (siatka v4); oba pliki poza
@@ -699,6 +701,45 @@ def fig7_slice():
           f"phasic-only max ×{max(g['ratio_median'] for g in grid if g['gabazine_tonic'] == 0):.2f}")
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# Fig. 8 — separacja w modelu skrawka przy wyrównanej częstotliwości (E1x, E1xs2; 2026-11-08)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def fig8_slice_separation():
+    import glob
+    import json
+    base = REPO / "experiments" / "e1_regime_map" / "results"
+    T = [json.load(open(f)) for f in glob.glob(str(base / "matched_slice" / "pt_*.json"))]
+    S = [json.load(open(f)) for f in glob.glob(str(base / "matched_slice_spatial_fs" / "pt_*.json"))]
+    W = [0.0, 1.0, 2.0, 4.0, 8.0]
+    cols = {1.5: BLUE, 3.0: GREEN, 6.0: VERM}
+    mean = lambda R, rate, w, k: np.mean([r[k] for r in R if r['rate_target'] == rate and r['W_FS_GC'] == w and r['matched']])
+    fig, axes = plt.subplots(1, 4, figsize=_fs(13.0, 3.2, 0.84), gridspec_kw={'wspace': 0.42})
+    for rate, col in cols.items():
+        axes[0].plot(W, [mean(T, rate, w, 'R_w') for w in W], color=col, marker='o', label=f'{rate:g} Hz')
+        axes[1].plot(W, [mean(T, rate, w, 'sep') for w in W], color=col, marker='o')
+        axes[1].plot(W, [mean(T, rate, w, 'disc') for w in W], color=col, marker='s', ls='--')
+        axes[2].plot(W, [mean(S, rate, w, 'dec') for w in W], color=col, marker='o')
+        axes[3].plot(W, [mean(S, rate, w, 'frac_active') for w in W], color=col, marker='o')
+    axes[0].set_ylabel('reliability $R_w$')
+    axes[0].set_title('(a) Temporal: reliability')
+    axes[0].legend(fontsize=7.2, title='GC rate', title_fontsize=7.2)
+    axes[1].set_ylabel('$R_{in}-R_b$ (solid), $R_w-R_b$ (dashed)')
+    axes[1].set_title('(b) Temporal: separation\nvs discriminability')
+    axes[2].axhline(0, color='0.5', lw=0.8)
+    axes[2].set_ylabel('dec = $r_{in}-r_{out}$')
+    axes[2].set_title('(c) Spatial: decorrelation')
+    axes[3].set_ylabel('fraction of active GC')
+    axes[3].set_title('(d) Spatial: active fraction\nat matched rate')
+    for ax in axes:
+        ax.set_xlabel('phasic inhibition $W_{FS\\to GC}$')
+        ax.set_xticks(W)
+    if not SLIDE: fig.suptitle('Figure 8. Separation in the slice-calibrated model at matched granule cell rate', fontsize=10, y=1.06)
+    fig.savefig(_out("fig8-slice-separation.png"))
+    plt.close(fig)
+    print("  fig8 zapisana")
+
+
 if __name__ == '__main__':
     FIGS.mkdir(parents=True, exist_ok=True)
     print("Generuję figury do artykułu:")
@@ -709,6 +750,7 @@ if __name__ == '__main__':
     fig5_nulls()
     fig6_runaway()
     fig7_slice()
+    fig8_slice_separation()
 
     # te same figury pod slajdy (bez nagłówków „Figure N.") + figury jednopanelowe
     print("Figury pod slajdy:")

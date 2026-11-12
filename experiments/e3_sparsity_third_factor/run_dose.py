@@ -33,7 +33,7 @@ from tasks import TASKS, load_mnist, task_stream
 GAINS = [-1.0, -0.5, 0.5, 1.0]
 
 
-def train(codes, n_tr, ytr, yte, stream, rule, eta, seed, level_fn, ctrl, f_mean, eval_level):
+def train(codes, n_tr, ytr, yte, stream, rule, eta, seed, level_fn, ctrl, f_mean, eval_level, keep_levels=False):
     ro = Readout(codes.shape[2], rule, eta, seed)
     test_task = [np.where(np.isin(yte, t))[0] for t in TASKS]
     acc = np.full((len(TASKS), len(TASKS)), np.nan)
@@ -49,10 +49,13 @@ def train(codes, n_tr, ytr, yte, stream, rule, eta, seed, level_fn, ctrl, f_mean
         pred = ro.predict(C_eval)
         acc[t, :t + 1] = [float((pred[idx] == yte[idx]).mean()) for idx in test_task][:t + 1]
     T = len(TASKS) - 1
-    return {'ACC': float(np.nanmean(acc[T])),
-            'BWT': float(np.mean([acc[T, j] - acc[j, j] for j in range(T)])),
-            'mean_level_f': float(np.mean([f_mean[l] for l in used])),
-            'eval_level_f': float(f_mean[eval_level]), 'acc': acc.tolist()}
+    out = {'ACC': float(np.nanmean(acc[T])),
+           'BWT': float(np.mean([acc[T, j] - acc[j, j] for j in range(T)])),
+           'mean_level_f': float(np.mean([f_mean[l] for l in used])),
+           'eval_level_f': float(f_mean[eval_level]), 'acc': acc.tolist()}
+    if keep_levels:
+        out['_levels'] = np.array(used)
+    return out
 
 
 def main():
@@ -64,6 +67,7 @@ def main():
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--order-seed', type=int, default=0)
     ap.add_argument('--eval-ctl', action='store_true', help='prereg.md sek. 6t: g = ±1 + stałe f oceniane na poziomie spoczynkowym modulacji')
+    ap.add_argument('--timing-ctl', action='store_true', help='prereg.md sek. 7.3 (E4.1c): g = ±1 + ten sam przebieg poziomów przesunięty o pół zadania (shift) i permutowany (shuf), ocena przy f_spocz')
     ap.add_argument('--out-sub', default='e35', help='2026-11-01: podkatalog wyników (potwierdzenie E3.11 → e35_confirm)')
     a = ap.parse_args()
     t0 = time.time()
@@ -91,7 +95,23 @@ def main():
     res = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, lambda: l_c, None, f_mean, l_c)
     res.update(g=0.0, kind='fixed')
     results.append(res)
-    for g in ((-1.0, 1.0) if a.eval_ctl else GAINS):
+    if a.timing_ctl:
+        L = len(np.concatenate([q for _, q in stream])) // len(TASKS)
+        for g in (-1.0, 1.0):
+            f_rest, f_novel = f_c * r ** (g / 2), f_c * r ** (-g / 2)
+            ev = nearest_by_f(f_mean, f_rest)
+            ctrl = Controller(f_mean, f_rest, f_novel, **ch)
+            mod = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, ctrl.level, ctrl, f_mean, ev, keep_levels=True)
+            lev = mod.pop('_levels')
+            mod.update(g=g, kind='mod', f_rest=f_rest, f_novel=f_novel)
+            results.append(mod)
+            for kind, seq in (('shift', np.roll(lev, L // 2)), ('shuf', np.random.default_rng(9000 + seed).permutation(lev))):
+                it = iter(seq.tolist())
+                x = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, lambda: next(it), None, f_mean, ev)
+                x.update(g=g, kind=kind)
+                results.append(x)
+            print(f'  g={g:+.1f}  mod ACC={mod["ACC"]:.3f}  shift ACC={results[-2]["ACC"]:.3f}  shuf ACC={results[-1]["ACC"]:.3f}', flush=True)
+    for g in (() if a.timing_ctl else (-1.0, 1.0) if a.eval_ctl else GAINS):
         f_rest, f_novel = f_c * r ** (g / 2), f_c * r ** (-g / 2)
         ctrl = Controller(f_mean, f_rest, f_novel, **ch)
         mod = train(codes, n_tr, ytr, yte, stream, a.rule, h['eta'], seed, ctrl.level, ctrl, f_mean,

@@ -457,3 +457,147 @@ Wynik H-R1 i H-R2 decyduje, czy mechanizm wnosi coś obok replay.
 
 Reguła z sek. 6v wskazała `hold_gap6000` przy `split_masked` × D {1, 2} (ACC +0.05 i +0.12 względem `base`; `base` był tam słaby, poniżej przełączeń losowych). Potwierdzenie: nowe sieci 15–19 × kolejności 0, 1; MNIST i Fashion-MNIST z hiperparametrami z MNIST, cechy CIFAR-10 po strojeniu lr, a, b, θ na sieci 99.
 Warunki: `fixed`, `ewc`, `hold_gap6000`, `hold_rand` (tyle samo przełączeń w losowych chwilach), `ctx_o`, `er1000` (bez k-WTA; bieżący batch CE maskowana, replay pełna CE). Potwierdzony na zadaniu: ACC i `old_final` wyższe od `fixed`, `hold_rand` i `ewc`, każde p < 0.05, ≥ 8/10. Względem `er1000` raportujemy osobno: czy `hold_gap6000` jest lepsze, p < 0.05, ≥ 8/10.
+
+---
+
+## 7. Program pod ECAI (plan_ecai.md)
+
+### 7.0 E4.0 — środowisko i metody odniesienia (zapisane 2026-11-08, PRZED uruchomieniem na CIFAR-100)
+
+`cl_bench.py`: cechy ResNet-18 (ImageNet), Split-CIFAR-100 (10 zadań × 10 klas i 20 × 5; stała kolejność klas, ziarno 1993), MLP 512 → 1000 (ReLU) → 100,
+SGD, batch 32, 5 epok na zadanie, bufor 2000 (20 na klasę). **TinyImageNet odrzucony:** cechy z ImageNet widziały te obrazy (wyciek).
+**Strojenie:** sieć 99, 10% zbioru uczącego jako walidacja; lr ∈ {0.01, 0.03, 0.1} × siatka metody (EWC λ ∈ {1e2, 1e3, 1e4}; SI c ∈ {0.1, 1, 10};
+LwF α ∈ {0.5, 1, 2}; DER++ (α, β) ∈ {(0.1, 0.5), (0.5, 0.5), (0.5, 1)}); wybór po ACC na walidacji. Przebiegi: sieci 0–4, zbiór testowy.
+**Test poprawności środowiska** (zanim użyjemy go w E4.1–E4.3): (1) fine-tuning ACC ≤ 1.5/T; (2) joint > każda metoda; (3) ER > fine-tuning
+o ≥ 0.10; (4) BiC ≥ ER − 0.02; (5) EWC i LwF nie lepsze od ER (class-IL). Jeśli któreś nie przejdzie — szukamy błędu, zanim pójdziemy dalej.
+
+**Wynik (2026-11-08):** 5/5 warunków spełnionych dla T10 i T20 (wyniki_szczegolowe.md sek. 13a). Środowisko dopuszczone do E4.1–E4.3.
+Uwaga: ER + WA (0.30) poniżej ER (0.53). To nie jest warunek testu, ale wariant uproszczony; patrz sek. 13a.
+
+### 7.1 E4.1 — zasada kierunku na Split-CIFAR-100 (zapisane 2026-11-09, PRZED strojeniem i przebiegami)
+
+**Hipoteza (z E3.5 / E3.18, ustalona przed tym eksperymentem):**
+- Przy czytniku bez osłabiania starych wyjść pomaga „rzadziej przy nowości” (g = +1).
+- Przy czytniku z osłabianiem pomaga „gęściej przy nowości” (g = −1), a g = +1 szkodzi.
+
+**Środowisko:** jak w E4.0 (`cl_bench.load`, cechy ResNet-18, ocena class-IL po klasach już widzianych). Skrypt: `run_e41.py`.
+
+**Dwie rodziny modeli:**
+- **local:** stały kod k-WTA. N = 5000 jednostek, każda sumuje 30 losowych cech. Jedno przejście po danych.
+  - Czytniki: `rgate` (bez osłabiania) i `delta` (z osłabianiem).
+  - Wersja na indeksach aktywnych jednostek, zgodna z `learning.Readout` (sprawdzone `test_sparse_equiv`, max |ΔW| < 1e-8).
+- **deep:** MLP 512 → 2000 (ReLU + k-WTA) → 100. SGD, batch 32, 5 epok na zadanie.
+  - Strata `masked`: CE po klasach bieżącego zadania (bez osłabiania).
+  - Strata `seen`: CE po wszystkich widzianych klasach (z osłabianiem).
+
+**Sterowanie:**
+- f_spocz = 0.05·4^(g/2), f_nowość = 0.05·4^(−g/2), dawki g ∈ {−1, −0.5, +0.5, +1}.
+- Regulator niepewności. a, b to 5. i 95. percentyl N̄ w pilocie przy stałym f.
+
+**Warunki w każdym przebiegu:**
+- `fixed` (f = 0.05).
+- Dla każdej dawki g:
+  - `ctrl_g`: ocena przy f_spocz.
+  - `matched_g`: stałe f równe średniej z `ctrl_g`, ocena przy tym samym f.
+  - `evalrest_g`: to samo stałe f, ale ocena przy f_spocz.
+- deep dodatkowo: `relu` (bez k-WTA).
+
+**Strojenie (sieć 99, 10% zbioru uczącego jako walidacja, T10):**
+- η ∈ {0.01, 0.05, 0.2, 0.5} dla rgate, {0.01, 0.05, 0.2} dla delta; lr ∈ {0.01, 0.03, 0.1} dla deep. Wybór po ACC.
+- Pilot a, b na tej samej sieci.
+- T20 używa hiperparametrów z T10.
+- **Warunek użyteczności czytnika:** learn ≥ 0.30 w strojeniu (szansa w zadaniu: 0.10). Czytnik poniżej progu raportujemy jako niedziałający w tej skali i nie liczymy go do testu.
+
+**Test główny (T10, 20 przebiegów: sieci 0–9 × kolejności klas 0, 1):**
+- Miara: `old_final`, `ctrl_g` względem `evalrest_g`. Wilcoxon dwustronny, p < 0.05, właściwy znak w ≥ 16/20.
+- Przewidywania:
+  - `rgate` i `masked` × g = +1: `ctrl` lepsze.
+  - `delta` i `seen` × g = +1: `ctrl` gorsze.
+  - `delta` i `seen` × g = −1: `ctrl` lepsze.
+- **Zasada kierunku stoi na tej skali**, jeśli co najmniej jeden czytnik bez osłabiania przechodzi przy g = +1 **i** co najmniej jeden czytnik z osłabianiem przechodzi przy g = −1.
+- **Pełna replikacja:** przechodzą wszystkie 6 przewidywań.
+
+Hipoteza jest ustalona z góry, więc test robimy od razu na 20 przebiegach, jak w E3.18, bez osobnej eksploracji.
+
+**Opisowo (nie wchodzą do testu):**
+- ACC; to, czy zysk w `old_final` kosztuje ACC > 0.01.
+- Porównanie z `matched_g`.
+- Dawki ±0.5 i kierunek zależności Δ od g.
+- T20 z tymi samymi kryteriami.
+- Porównanie z metodami z E4.0. Uwaga: tam H = 1000 i ReLU, tu H = 2000 i k-WTA.
+
+**Jeśli żadna część nie przejdzie:** to wynik graniczny (zasada nie przenosi się na 100 klas). Teza artykułu przesuwa się w stronę pułapek ewaluacji (plan_ecai.md).
+
+**Wynik (2026-11-09):** zasada kierunku **nie stoi** (T10 i T20). Przechodzi tylko `masked` × g = +1 (oraz `seen` × g = +1 przy T20, z pomijalnym efektem).
+Kontrole `evalrest` i `matched` dają przeciwne wnioski (wyniki_szczegolowe.md sek. 13b).
+
+### 7.2 E4.1b — czy liczy się moment sterowania? (zapisane 2026-11-09, PRZED przebiegami; po obejrzeniu E4.1)
+
+**Po co:** w E4.1 kontrole `evalrest` i `matched` dały przeciwne wnioski. Żadna z nich nie oddziela *momentu* zmiany f (zsynchronizowanego z nowością) od *rozkładu* poziomów f w uczeniu.
+
+**Nowe kontrole** (`run_e41.py --phase timing`, `results/e41b/`). Liczone dla g = ±1, wszystkie oceniane przy f_spocz, jak `ctrl_g`:
+- `shift_g`: przebieg f z `ctrl_g` (zapisany krok po kroku) przesunięty cyklicznie o pół zadania. Ten sam rozkład i autokorelacja, ale szczyty wypadają w środku zadań zamiast na granicach.
+- `shuf_g`: ten sam przebieg f losowo permutowany. Ten sam rozkład, bez autokorelacji.
+- `ctrl_g` liczymy ponownie (odtwarza E4.1 co do bitu). Zapisujemy też średnie f w pierwszych 10% kroków zadania i w pozostałych.
+
+**Przebiegi:** 4 czytniki z E4.1, sieci 0–9 × kolejności 0, 1, T10; opisowo T20.
+
+**Ujawnienie:** przed zapisaniem tych kryteriów widzieliśmy jeden przebieg testowy (`local delta` i `deep masked`, sieć 0, kolejność 0). Wchodzi on do zbioru 20 przebiegów. Przewidywania poniżej pochodzą z E3, nie z tego przebiegu.
+
+**Test główny:** `old_final`, `ctrl_g` względem `shift_g`. Wilcoxon dwustronny, p < 0.05, ten sam znak w ≥ 16/20.
+
+**Pytanie 1 — czy moment ma znaczenie?** Komórka (czytnik × g) „zależy od momentu”, jeśli test główny przechodzi w którąkolwiek stronę.
+
+**Pytanie 2 — zasada kierunku przy czystej kontroli.** Przewidywania jak w sek. 7.1, z `shift` zamiast `evalrest`:
+- `rgate` i `masked` × g = +1: `ctrl` > `shift`.
+- `delta` i `seen` × g = −1: `ctrl` > `shift`.
+- `delta` i `seen` × g = +1: `ctrl` < `shift`.
+
+Zasada stoi według tej samej definicji co w 7.1. Jeśli efekt momentu ma znak przeciwny do przewidywanego, raportujemy to wprost jako wynik przeciwny do zasady.
+
+**Opisowo:**
+- `shuf`.
+- Rozkład różnic na dwie części:
+  - `evalrest − shift`: wpływ rozkładu f na uczenie przy tej samej ocenie;
+  - `ctrl − shift`: wpływ momentu.
+- ACC.
+- T20.
+
+**Wynik (2026-11-09):** formalnie „zasada stoi” (T10, T20: `rgate` × g = +1 i `seen` × g = −1); pełna replikacja nie.
+Delta idzie wyraźnie przeciw przewidywaniu (g = +1: +0.065, 20/20; g = −1: −0.066, 0/20). Interpretacja w wyniki_szczegolowe.md sek. 13c.
+
+### 7.3 E4.1c — kontrola momentu na Split-MNIST, ustawienie E3.18 (zapisane 2026-11-09, PRZED jakimkolwiek przebiegiem E4.1c)
+
+**Po co:** E4.1b pokazało na CIFAR-100, że względem kontroli momentu delta zyskuje na „rzadziej przy nowości”, czyli przeciwnie do zasady kierunku z E3.
+Zasadę z E3.5 / E3.18 ustaliliśmy wyłącznie względem `matched` i `matched_evalrest`. Sprawdzamy, czy przetrwa kontrolę momentu w swoim oryginalnym ustawieniu.
+
+**Ustawienie (`run_dose.py --timing-ctl`, `results/e41c/`):** jak E3.18(b), architektura domyślna (N = 2000, fan-in 30), kody impulsowe izh i lif.
+- Reguły: rstdp, delta, rgate.
+- Sieci 0–9 × kolejności 0, 1 (20 przebiegów).
+- η i regulator z hparams.json, bez zmian.
+
+**Warunki dla g = ±1:**
+- `mod`: sterowanie, ocena przy f_spocz. Powtórzone; musi odtworzyć `mod` z `results/e35_ctl/`.
+- `shift`: ten sam przebieg poziomów przesunięty cyklicznie o pół średniej długości zadania.
+- `shuf`: ten sam przebieg poziomów, losowo permutowany.
+- Obie kontrole oceniane przy f_spocz.
+
+**Miara:** `old_final` (średnia dokładność starych zadań po ostatnim zadaniu; główna miara od E3.16) oraz ACC.
+
+**Test główny:** `mod` względem `shift`. Wilcoxon dwustronny, p < 0.05, właściwy znak w ≥ 16/20.
+
+**Przewidywania zasady kierunku (jak w sek. 6t(b)):**
+- rgate × g = +1: `mod` lepsze.
+- rstdp i delta × g = +1: `mod` gorsze.
+- rstdp i delta × g = −1: `mod` lepsze.
+
+**Zasada stoi na Split-MNIST przy kontroli momentu,** jeśli dla obu neuronów przechodzą:
+- rgate × g = +1,
+- i co najmniej jedna reguła z osłabianiem przy g = −1.
+
+**Pytanie dodatkowe (z E4.1b):** czy delta × g = +1 daje `mod` > `shift` (≥ 16/20, p < 0.05), tak jak na CIFAR-100? Jeśli tak, zasada kierunku dla delty była artefaktem wyboru kontroli także w E3.
+
+**Opisowo:** `shuf`; porównanie `matched_evalrest` − `shift` i `matched` − `shift` (z `e35_ctl`, te same sieci) jako miara tego, ile wniosku E3.18 pochodziło z rozkładu f, a nie z momentu.
+
+**Wynik (2026-11-09):** zasada kierunku przy kontroli momentu **nie stoi**. rgate × g = +1 i delta × g = −1 mają `mod` < `shift` (0–1/20) dla obu neuronów.
+Pytanie dodatkowe: delta × g = +1 daje `mod` > `shift` (16/20, p < 0.01), ale efekt jest mały (+0.002…+0.004). Interpretacja w wyniki_szczegolowe.md sek. 13d.

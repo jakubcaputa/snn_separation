@@ -165,3 +165,20 @@ Do tego powtarzalność r_rep ≈ 0.99–1.00, więc `disc` niewiele różni si�
 **E1xs2:** to samo, ale W_PP_FS × 1/p_active (= 2.0), żeby średni napęd FS był taki jak przy pełnej salwie; FS 10.7 Hz w punkcie testowym (kalibracja: 9.6–11 Hz).
 Reguła skalowania ustalona z zasady (stały napęd FS), sprawdzona tylko na częstotliwości FS. Osie, pomiar i kryterium bez zmian; `results/matched_slice_spatial_fs/`.
 Warunek ważności: średnia częstotliwość FS ≥ 5 Hz w punktach W_FS_GC > 0.
+
+### Wynik E1xs2 (2026-11-08) — ważny, ale nierozstrzygający
+
+FS 9.8 Hz (warunek ważności spełniony); 225/225 punktów trafiło w zadaną częstotliwość. **Werdykt wg kryterium: brak zależności, nierozstrzygające** —
+żadna istotna zmiana nie potwierdziła się w sąsiednim R_in, a przedziały nie mieszczą się w ±0.10.
+
+Opisowo (nie dowód):
+- **We wszystkich 18 komórkach zmiana ma ten sam znak:** silniejsze hamowanie fazowe obniża i separację `dec` (−0.01…−0.10), i dyskryminowalność `disc` (−0.01…−0.10).
+- **Ale wyrównujemy średnią częstotliwość, a nie odsetek aktywnych komórek.** Przy tej samej częstotliwości silniejsze hamowanie fazowe rozkłada aktywność na więcej komórek
+  (odsetek aktywnych 0.21 → 0.26 przy 1.5 Hz, 0.27 → 0.40 przy 3 Hz, 0.46 → 0.65 przy 6 Hz). Więcej aktywnych komórek samo obniża dekorelację — ten sam czynnik zakłócający
+  co w E1, więc spadku nie można przypisać hamowaniu.
+- **Model skrawka w ogóle nie separuje przestrzennie:** `dec` < 0 prawie wszędzie (wyjście bardziej skorelowane niż wejście; do −0.43 przy 6 Hz i R_in 0.5), niezależnie od
+  hamowania. Powtarzalność odpowiedzi jest prawie pełna (r_rep ≈ 0.99), więc szum zawodności synaps niewiele zmienia.
+
+**Wniosek dla artykułu biologicznego:** zdanie z E1′ trzeba zawęzić do reżimu z ciągłym tłem. W modelu skalibrowanym do skrawka (a) separacja czasowa zależy od hamowania fazowego
+(E1x, głównie przez rzetelność R_w), (b) przestrzennej separacji nie ma, a test przy wyrównanej częstotliwości jest zakłócony przez odsetek aktywnych. Czysty test wymagałby
+wyrównania odsetka aktywnych (jak w E1′) — nie liczone.

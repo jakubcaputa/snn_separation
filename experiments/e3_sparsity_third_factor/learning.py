@@ -26,8 +26,9 @@ import numpy as np
 
 class Readout:
     def __init__(self, n_in: int, rule: str, eta: float, seed: int, eps: float = 0.02,
-                 scale: float = 1.0, lam: float = 0.0):
+                 scale: float = 1.0, lam: float = 0.0, n_out: int = 10):
         self.rule = rule
+        self.n_out = n_out          # E4.1: 100 klas (Split-CIFAR-100); domyślnie 10 — zachowanie E3 bez zmian
         self.eta = eta
         self.eps = eps
         # E3.8 (2026-10-27): `scale` — stała skala wejścia dla reguł bez normalizacji per obraz
@@ -36,13 +37,13 @@ class Readout:
         self.scale = scale
         self.lam = lam
         self.rng = np.random.default_rng(50_000 + seed)
-        self.W = np.zeros((n_in, 10), np.float32)
+        self.W = np.zeros((n_in, n_out), np.float32)
         self.Rbar = 0.0
         self.beta = 1.0
         if rule in ('rgate', 'rmix'):
             # start: małe losowe wagi o jednostkowej normie każdej kolumny; ostrzejszy
             # wybór (wyniki to kosinusy w [0, 1]) i eksploracja ε
-            W = self.rng.uniform(0.0, 1.0, (n_in, 10)).astype(np.float32)
+            W = self.rng.uniform(0.0, 1.0, (n_in, n_out)).astype(np.float32)
             self.W = W / np.linalg.norm(W, axis=0, keepdims=True)
             self.beta = 20.0
             self.eps = max(eps, 0.1)
@@ -69,7 +70,7 @@ class Readout:
             z = self.beta * s
             p = np.exp(z - z.max())
             p /= p.sum()
-            win = int(self.rng.integers(10)) if self.rng.random() < self.eps else int(self.rng.choice(10, p=p))
+            win = int(self.rng.integers(self.n_out)) if self.rng.random() < self.eps else int(self.rng.choice(self.n_out, p=p))
             R = 1.0 if win == y else -1.0
             if R > 0 or self.lam > 0:
                 step = (self.eta * eta_mult) * (1.0 if R > 0 else -self.lam)
@@ -83,7 +84,7 @@ class Readout:
             z = self.beta * s
             p = np.exp(z - z.max())
             p /= p.sum()
-            win = int(self.rng.choice(10, p=p))
+            win = int(self.rng.choice(self.n_out, p=p))
             R = 1.0 if win == y else -1.0
             post = -p
             post[win] += 1.0
@@ -104,9 +105,9 @@ class Readout:
             p = np.exp(z - z.max())
             p /= p.sum()
             if self.rng.random() < self.eps:
-                win = int(self.rng.integers(10))
+                win = int(self.rng.integers(self.n_out))
             else:
-                win = int(self.rng.choice(10, p=p))
+                win = int(self.rng.choice(self.n_out, p=p))
             R = 1.0 if win == y else -1.0
             if R > 0:
                 col = self.W[:, win] + (self.eta * eta_mult) * xh
@@ -121,7 +122,7 @@ class Readout:
             z = self.beta * s
             p = np.exp(z - z.max())
             p /= p.sum()
-            win = int(self.rng.choice(10, p=p))
+            win = int(self.rng.choice(self.n_out, p=p))
             R = 1.0 if win == y else -1.0
             post = -p
             post[win] += 1.0
@@ -132,14 +133,14 @@ class Readout:
         pred = int(np.argmax(s))
         R = 1.0 if pred == y else -1.0
         if self.rule == 'delta':
-            t = np.zeros(10, np.float32)
+            t = np.zeros(self.n_out, np.float32)
             t[y] = 1.0
             nrm = float(x @ x)
             if nrm > 0:
                 self.W += (self.eta * eta_mult / (nrm + 1e-6)) * np.outer(x, t - s)
         elif self.rule == 'delta_raw':
             # E3.8: reguła delta bez normalizacji per obraz (stała skala zamiast 1/‖x‖²)
-            t = np.zeros(10, np.float32)
+            t = np.zeros(self.n_out, np.float32)
             t[y] = 1.0
             self.W += (self.eta * eta_mult * self.scale) * np.outer(x, t - s)
         elif self.rule == 'fly':
