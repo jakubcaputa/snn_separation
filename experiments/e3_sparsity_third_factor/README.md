@@ -33,6 +33,8 @@ informacji o granicach zadań); drugie: separacja wzorców w modelu `dg_core`.
 
 ## 2. Odpowiedź (2026-11-08; korekta 2026-11-09)
 
+> **2026-11-12 — nowy kierunek artykułu ML:** „dekorelacja, nie rozrzedzenie” — plan i pilotaże w [article/PLAN_PUBLIKACJI.md](../../article/PLAN_PUBLIKACJI.md) sek. 3, liczby pilotaży w wyniki_szczegolowe.md sek. 14.
+
 > **Korekta 2026-11-09 (E4.1b, E4.1c; wyniki_szczegolowe.md sek. 13c–13d).** Punkt 1 jest wycofany jako efekt nowości.
 > - Względem kontroli momentu (ten sam przebieg f przesunięty o pół zadania) oba filary odwracają znak na Split-MNIST:
 >   - rgate × rzadziej: −0.004;

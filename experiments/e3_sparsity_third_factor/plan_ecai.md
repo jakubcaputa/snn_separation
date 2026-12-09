@@ -1,4 +1,8 @@
-# Plan eksperymentów pod ECAI (termin 2027-01-20)
+# Plan eksperymentów pod ECAI — HISTORYCZNY (E4.0–E4.1c)
+
+> **2026-11-12: zastąpiony przez [article/PLAN_PUBLIKACJI.md](../../article/PLAN_PUBLIKACJI.md).** Termin ECAI 2027 to 14 kwietnia 2027 (nie 20 stycznia); nowa teza „dekorelacja, nie rozrzedzenie”, eksperymenty E5.0–E5.6.
+
+## (dawny tytuł) Plan eksperymentów pod ECAI (termin 2027-01-20)
 
 *Utworzono 2026-11-08. **E4.0 zakończone 2026-11-08 (test 5/5; wyniki_szczegolowe.md sek. 13a). E4.1 w toku od 2026-11-09 (prereg.md sek. 7.1): zmiana względem planu — test od razu na 20 przebiegach (sieci 0–9 × 2 kolejności), bo hipoteza jest ustalona z góry** (decyzja użytkownika). TinyImageNet odrzucony: cechy z ImageNet = wyciek; zamiast niego Split-CIFAR-100 w wariantach 10 × 10 i 20 × 5. Kryteria każdego eksperymentu zapisujemy w
 prereg.md przed uruchomieniem, jak dotąd.*

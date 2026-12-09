@@ -1,6 +1,14 @@
 # Status — gdzie jesteśmy, co dalej
 
-*Aktualizacja: 2026-11-08 (po E3.22 i E1xs2; eksperymenty ML zamknięte).*
+*Aktualizacja: 2026-11-12 (analiza całości, research i plan dwóch publikacji).*
+
+> **2026-11-12 — plan publikacji: [article/PLAN_PUBLIKACJI.md](article/PLAN_PUBLIKACJI.md).** Najważniejsze:
+> - **Termin ECAI 2027: abstrakt 26.04, artykuł 30.04.2027** (oficjalna strona, sprawdzone 2026-12-09; wcześniej podawano 14.04), nie 20 stycznia. W styczniu są IJCAI (11.01) i ICML (ok. 22–29.01, nieoficjalnie).
+> - **Artykuł ML — nowa teza „dekorelacja, nie rozrzedzenie”** (draft: [article/ecai_draft.tex](article/ecai_draft.tex)). Pilotaże: metody analityczne bez bufora
+>   biją wszystko z E4.0 (SLDA 0.64, ekspansja + ridge 0.70, prototypy 0.56); rozrzedzenie nic nie dodaje prototypom; dekorelacja uczona lokalnie
+>   (hamowanie boczne, reguła anty-hebbowska) daje 0.639 wobec 0.558. Eksperymenty E5.0–E5.6, bramki G1 (ok. 6.12) i G2 (ok. 10.01).
+> - **Artykuł biologiczny — Research Article w PLOS CB**; draft przepisany pod nową tezę; do zrobienia analizy P1–P8.
+> - Wątek C (E3, E4.0–E4.1c) poniżej opisuje stan sprzed tej zmiany; zasada kierunku jest wycofana (README E3, ramka korekty).
 
 Ten plik odpowiada na trzy pytania: **gdzie jesteśmy** (sek. 0–1), **co robimy dalej i w jakiej
 kolejności** (sek. 4), **co zmierzyliśmy w E1–E2** (sek. 3 — numeracja 3.x jest stała, odwołuje
@@ -453,6 +461,9 @@ Wzajemne hamowanie interneuronów (`W_FS_FS`, domyślnie 0.0 — obwód bez zmia
 ## 4. Co dalej — decyzje i kolejność (2026-11-08)
 
 ### 4.0 Decyzje do podjęcia
+
+> **Aktualna lista decyzji (2026-11-12): [article/PLAN_PUBLIKACJI.md](article/PLAN_PUBLIKACJI.md) sek. 4** — termin (ECAI 14.04), teza ML, typ artykułu w PLOS CB,
+> upublicznienie repo, mail do prof. Błasiak. Tabela niżej i sek. 4.2 (plan „wstecz od 20 stycznia”) są historyczne.
 
 | # | decyzja | kto | gdzie szczegóły |
 |---|---|---|---|

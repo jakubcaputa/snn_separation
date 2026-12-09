@@ -750,3 +750,375 @@ Pełne liczby: `results/e41c/summary_e41c.json`.
   - **Split-CIFAR-100:** zysk dla delty i rgate × rzadziej.
 - **Zasada kierunku z E3 („kierunek zależy od reguły”) zostaje wycofana jako efekt nowości.** Opisywała, jak rozkład poziomów f w uczeniu działa na różne reguły, a nie wpływ sygnału nowości.
 - To czwarta i najpoważniejsza pułapka: kontrole tej samej średniej i tego samego poziomu oceny nie kontrolują *zmienności* f w czasie.
+
+## 14. Pilotaże eksploracyjne pod nową tezę (2026-11-12; bez prereg — przesłanki do planu, nie wyniki)
+
+Skrypty: `pilots/pilot_e50{a,b,c,d}_*.py`. Plan, który z nich wynika: [article/PLAN_PUBLIKACJI.md](../../article/PLAN_PUBLIKACJI.md) sek. 3.
+
+**14a. Która miara kodu idzie za dokładnością** (MNIST, kody DG z E3.1, sieci 0–4, 2000 obrazów testowych):
+- Dekorelacja wzorców jest idealnie przeciwna dyskryminowalności (podobieństwo wewnątrz klasy minus między klasami): Spearman −1.00.
+- Dyskryminowalność idzie za dokładnością czytnika delta i regresji logistycznej (0.85–0.94), ale rośnie aż do f = 50%; dokładność jest najwyższa przy 17–30% (strata przy wyborze tą miarą: 0.5–2.3 pp).
+- Efektywna wymiarowość kodu (participation ratio) ma maksimum przy 17–30% dla neuronów Izhikevicha (strata 0.1–0.2 pp), dla LIF przy 40–50% (strata 0.4–1.4 pp).
+- Dla R-STDP żadna miara nie działa (Spearman 0.07–0.33).
+
+**14b. Metody analityczne i prototypowe na cechach CIFAR-100** (ResNet-18, dokładność końcowa class-IL; wynik nie zależy od kolejności zadań):
+
+| metoda | ACC |
+|---|---|
+| losowa ekspansja 10 000 + ReLU + ridge (typu RanPAC) | 0.702 (5000: 0.691; 2000: 0.657) |
+| rzadka ekspansja 10 000 + top-k + ridge (typu Fly-CL) | 0.604 / 0.653 / 0.658 / 0.647 dla k = 100 / 500 / 1000 / 3000 |
+| SLDA | 0.637–0.639 |
+| ridge na cechach | 0.622 |
+| NCM | 0.556 (euklides), 0.558 (kosinus) |
+| rzadki kod binarny + prototypy (typu FlyModel), kosinus | 0.551 / 0.564 / 0.563 / 0.559 dla k = 100 / 500 / 1000 / 3000 |
+
+Dla porównania E4.0: BiC 0.558, ER 0.535, CE maskowana 0.519, joint (MLP) 0.688. λ w ridge wybrane na 5000 obrazach walidacyjnych.
+
+**14c. Dekorelacja uczona lokalnie** (Split-CIFAR-100, 10 zadań, kolejność E4.0, jedno przejście, batch 32, ziarno 0):
+warstwa y = (I + L)⁻¹x, reguła ΔL = η(yyᵀ − I), prototypy = średnie klas, test kosinusowy.
+
+| dekorelator | ACC końcowa |
+|---|---|
+| brak (NCM) | 0.558 |
+| dokładne wybielanie kowariancją wewnątrzklasową z całych danych | 0.649 |
+| dokładne wybielanie tylko z zadania 1 | 0.626 |
+| lokalny, uczony cały czas, η = 0.001 / 0.003 / 0.01 | 0.639 / 0.620 / 0.585 |
+| lokalny, zamrożony po zadaniu 1, η = 0.001 / 0.003 / 0.01 | 0.600 / 0.611 / 0.591 |
+
+Prototypy akumulowane w przestrzeni wyjściowej w trakcie uczenia (narażone na dryf): 0.633 / 0.623 / 0.603.
+Średnia |korelacja| między kanałami: 0.083 na wejściu, 0.013 po dekorelacji (η = 0.001).
+**Zastrzeżenia:** jedno ziarno; η porównane na zbiorze testowym; wersja częstotliwościowa z odwróceniem macierzy dla stanu ustalonego.
+
+## 15. Program „dekorelacja, nie rozrzedzenie”
+
+### 15a. E5.0 — metody analityczne i prototypowe na cechach CIFAR-100 (2026-11-12; prereg.md sek. 8.0)
+
+Dokładność końcowa class-IL, bez bufora; λ i kurczenie wybrane na walidacji; ± SD po 5 ziarnach projekcji. `results/e50/cifar100f.json`.
+
+| metoda | ACC |
+|---|---|
+| losowa ekspansja 10 000 + ReLU + ridge (typu RanPAC) | 0.706 ± 0.002 |
+| rzadka ekspansja 10 000 + top-1000 + ridge (typu Fly-CL) | 0.660 ± 0.002 |
+| SLDA | 0.639 |
+| ridge na cechach | 0.622 |
+| rzadki kod binarny (top-500 z 10 000) + prototypy (typu FlyModel) | 0.565 ± 0.002 |
+| NCM | 0.558 |
+
+Dla porównania E4.0 (MLP, 5 sieci): joint 0.688, BiC 0.558, ER 0.535, CE maskowana 0.519.
+
+### 15b. E5.1 — lokalna dekorelacja i reguły trójczynnikowe, T10 (2026-11-12; prereg.md sek. 8.1)
+
+20 przebiegów (ziarna 0–9 × kolejności klas 0, 1), η dekorelacji = 0.001 (walidacja, ziarno 99). `results/e51/summary_e51.json`.
+
+**Część A — bramka G1: PRZESZŁA.**
+
+| warunek | ACC | `old_final` |
+|---|---|---|
+| `exact_all` (dokładne wybielanie, górna granica) | 0.649 | 0.649 |
+| **`local` (hamowanie boczne, reguła anty-hebbowska, uczone cały czas)** | **0.631** | 0.639 |
+| `exact_task1` | 0.624 | — |
+| `local_task1` (zamrożone po zadaniu 1) | 0.601 | — |
+| `global` (hamowanie nieustrukturyzowane) | 0.571 | — |
+| `diag` (tylko normalizacja wariancji) | 0.559 | — |
+| `none` (NCM) | 0.558 | 0.555 |
+
+- **H-D1 przeszła:** `local` − `none` = +0.073 (20/20, p < 0.001).
+- **H-D2 przeszła:** `local` jest 0.019 poniżej dokładnego wybielania (próg 0.02).
+- **H-D3 przeszła:** `local` − `global` = +0.060, `local` − `diag` = +0.072 (oba 20/20). Liczy się struktura hamowania, nie jego obecność.
+- **H-D4 przeszła:** uczenie dekorelatora przez cały strumień daje +0.030 nad zamrożeniem po zadaniu 1 (20/20).
+- Dryf jest mały: prototypy przepuszczone przez końcowy dekorelator dają tylko +0.006. Średnia |korelacja| kanałów: 0.083 → 0.013.
+
+**Część B — nowość bramkująca plastyczność hamowania: NIE przeszła (H-G1, H-G2).**
+
+| warunek | ACC |
+|---|---|
+| `gate_anti` (plastyczność, gdy wejście znajome) | 0.636 |
+| `local` (stałe η) | 0.631 |
+| `gate_const` (stałe η o średniej z `gate`) | 0.630 |
+| `gate_shift` (przebieg `gate` przesunięty o pół zadania) | 0.621 |
+| `gate` (plastyczność przy nowości) | 0.618 |
+
+`gate` jest gorsze od każdej kontroli (0/20 przebiegów na korzyść). Nowość jako trzeci czynnik znowu nie pomaga, tym razem na synapsach hamujących.
+
+**Część C — czytniki trójczynnikowe na kodzie zdekorelowanym:**
+
+| czytnik | cechy surowe | kod zdekorelowany | różnica | H-R1 (próg +0.03, ≥ 16/20) |
+|---|---|---|---|---|
+| rgate | 0.360 | 0.368 | +0.008 (14/20) | nie |
+| R-STDP | 0.242 | 0.271 | +0.029 (19/20) | nie (tuż pod progiem wielkości) |
+| delta (opisowo) | 0.471 | 0.584 | **+0.112 (20/20)** | — |
+
+Dekorelacja wyraźnie pomaga regule delta, mało regułom z samą nagrodą. Czytniki z nagrodą zostają daleko za prototypami (0.63).
+η czytników strojone z rozszerzaniem siatki (poprawka w prereg).
+
+**T20 (20 zadań po 5 klas, opisowo; te same hiperparametry):** obraz ten sam. `local` 0.629 wobec `none` 0.558 i `exact_all` 0.649; `global` 0.570, `diag` 0.558;
+`local_task1` 0.591. Bramkowanie: `gate` 0.618 < `gate_const` 0.629. Czytniki: rgate 0.360 → 0.360, R-STDP 0.253 → 0.271, delta 0.471 → 0.583.
+
+### 15c. Pilot eksploracyjny: „ucz bez hamowania, odtwarzaj z hamowaniem” (2026-11-12; bez prereg; `pilots/pilot_e52_encode_recall.py`)
+
+Dwie reguły hebbowskie liczone na pobudzeniu przed hamowaniem x: ΔL = xxᵀ/λ (synapsy hamujące między jednostkami), ΔS = xtᵀ (czytnik).
+Odtwarzanie: y = stan ustalony sieci z hamowaniem zwrotnym (y = x − Ly), wynik = Sᵀy.
+- **To jest dokładnie regresja grzbietowa na wszystkich dotychczasowych danych:** na cechach 0.6220 w obu przypadkach, największa różnica wyników 3·10⁻¹⁴.
+  Wynik nie zależy od kolejności zadań; nie ma bufora ani jawnego odwracania macierzy przez uczącego się.
+- **Przełącznik trybu jest konieczny:** gdy czytnik uczy się na odpowiedzi z włączonym hamowaniem, ACC spada do 0.08. Bez hamowania w ogóle: 0.45.
+- Dynamika sieci dochodzi do wyniku: 100 kroków Eulera 0.606, 1000 kroków 0.622.
+- Proste przybliżenie niskiego rzędu (k głównych składowych jako interneurony) **nie działa** na cechach przy małym λ: tylko pełny rząd daje 0.622.
+
+### 15d. E5.2 — „ucz bez hamowania, odtwarzaj z hamowaniem”: potwierdzenie i ablacja przełącznika (2026-11-13; prereg.md sek. 8.2)
+
+20 przebiegów na zbiór (ziarna 0–9 × kolejności klas 0, 1); λ strojone osobno dla każdego wariantu na ziarnie 99. `results/e52/summary_e52.json`.
+Warianty: pierwsza litera = sygnał dla reguły hamowania, druga = sygnał dla czytnika (x przed hamowaniem, y po). `xx` to wariant proponowany.
+
+| zbiór, N | `xx` | `ridge` | `xy` | `yx` | `yy` | `none` | przewaga `xx` nad najlepszym wariantem |
+|---|---|---|---|---|---|---|---|
+| CIFAR-100, 0 | 0.622 | 0.622 | 0.540 | 0.528 | 0.540 | 0.452 | **+0.082** |
+| CIFAR-100, 2000 | 0.658 | 0.658 | 0.608 | 0.522 | 0.545 | 0.338 | **+0.050** |
+| CIFAR-100, 5000 | 0.688 | 0.688 | — | — | — | 0.345 | — |
+| CIFAR-100, 10 000 | **0.704** | 0.704 | — | — | — | 0.346 | — |
+| CIFAR-10, 0 | 0.859 | 0.859 | 0.822 | 0.804 | 0.815 | 0.767 | +0.036 |
+| CIFAR-10, 2000 | 0.869 | 0.869 | 0.827 | 0.799 | 0.802 | 0.729 | +0.043 |
+| MNIST, 0 | 0.863 | 0.865 | 0.803 | 0.787 | 0.836 | 0.730 | +0.028 |
+| MNIST, 2000 | 0.944 | 0.944 | 0.869 | 0.750 | 0.872 | 0.474 | **+0.072** |
+| Fashion-MNIST, 0 | 0.808 | 0.808 | 0.746 | 0.684 | 0.747 | 0.584 | **+0.061** |
+| Fashion-MNIST, 2000 | 0.860 | 0.860 | 0.786 | 0.717 | 0.765 | 0.354 | **+0.074** |
+
+- **H-E1 (równoważność) — przeszła na CIFAR-100, CIFAR-10 i Fashion-MNIST:** różnica `xx` − `ridge` i różnica między kolejnościami klas ≤ 3·10⁻¹⁶ w każdym przebiegu i dla każdego N.
+  **Nie przeszła na MNIST przy N = 0** (różnica do 0.0022; próg 0.001). Prawdopodobna przyczyna, niesprawdzona: źle uwarunkowane cechy (piksele prawie stałe po standaryzacji).
+- **H-E2 (poziom) — przeszła:** CIFAR-100 przy N = 10 000: 0.704 (próg 0.67). To więcej niż SLDA (0.639), joint MLP (0.688) i każda metoda z buforem z E4.0 (BiC 0.558).
+- **H-E3 (przełącznik trybu) — przeszła na CIFAR-100 i Fashion-MNIST, nie przeszła na CIFAR-10 i częściowo na MNIST.**
+  `xx` jest lepsze od każdego wariantu bez przełącznika w 20/20 przebiegów w każdej komórce, ale przewaga wynosi 0.03–0.08 i w 3 z 6 komórek dodatkowych jest poniżej progu 0.05.
+  Warianty bez przełącznika ratują się, wybierając w strojeniu bardzo słabe hamowanie (λ = 10⁴–10⁵ dla `xy`), czyli praktycznie je wyłączając.
+
+**Werdykt wg prereg: teza w zapisanej postaci NIE przechodzi** (wymagane H-E3 na 2 z 3 zbiorów dodatkowych; przeszło na 1).
+Na zbiorze głównym przechodzą wszystkie trzy hipotezy. Uczciwy opis: przełącznik trybu daje spójny zysk 3–8 pp nad najlepszym wariantem bez niego (w każdej komórce 20/20),
+a nie różnicę „działa / nie działa” z pilota (tam warianty używały λ dobranego pod `xx`).
+
+### 15e. E5.4 — odtwarzanie w sieci impulsowej (2026-11-13; prereg.md sek. 8.3)
+
+CIFAR-100, pełny zbiór testowy, 10 ziaren. Strojenie na walidacji (N = 2000, T = 300): λ = 10, kwant q = 0.1, prawdopodobieństwo impulsu p = 0.05.
+`results/e54/summary_e54.json`. Pilot wykonalności: `pilots/pilot_e54_spiking_feasibility.py`.
+
+| N | odejmowanie średniej | dokładne | impulsowa, T = 100 / 300 / 1000 | częstotliwościowa (Euler), T = 100 / 300 / 1000 | impulsy na obraz przy T = 1000 |
+|---|---|---|---|---|---|
+| 0 | tak (bez znaczenia: cechy już standaryzowane) | 0.622 | 0.590 / 0.614 / **0.622** | 0.611 / 0.620 / 0.623 | 8 400 (ok. 16 na jednostkę) |
+| 2000 | tak | 0.658 | 0.627 / 0.647 / **0.652** | 0.640 / 0.654 / 0.658 | 77 700 (ok. 39 na jednostkę) |
+| 2000 | nie | 0.658 | 0.155 / 0.233 / 0.314 | 0.583 / 0.616 / 0.640 | 99 400 |
+| 10 000 (opisowo, 2 ziarna) | tak | 0.706 | 0.341 / 0.401 / 0.438 | 0.656 / 0.680 / 0.699 | 481 000 |
+
+- **H-S1 (zbieżność) przeszła:** przy T = 1000 sieć impulsowa jest 0.001 (N = 0) i 0.006 (N = 2000) poniżej wyniku dokładnego (próg 0.01).
+- **H-S2 (krótki czas) przeszła:** przy T = 300 strata 0.009 i 0.012 (próg 0.03), a ACC 0.614 i 0.647 (próg 0.608).
+- **H-S3 (próg homeostatyczny) przeszła:** N = 2000: z odejmowaniem średniej 0.652, bez 0.314; różnica +0.339 w 10/10 ziaren.
+- **Ograniczenie:** przy N = 10 000 z parametrami strojonymi dla N = 2000 sieć impulsowa nie dochodzi do wyniku (0.44 wobec 0.706), choć dynamika częstotliwościowa dochodzi (0.699).
+  Prawdopodobna przyczyna, niesprawdzona: przy pięciokrotnie większej liczbie neuronów to samo p daje zbyt wiele jednoczesnych impulsów.
+
+### 15f. E5.4b — skala sieci impulsowej (2026-11-13; prereg.md sek. 8.4)
+
+CIFAR-100, pełny zbiór testowy, ziarna 0–4. Prawdopodobieństwo impulsu p = c/ρ; strojenie tylko przy N = 2000: λ = 10, q = 0.1, c = 2. `results/e54b/summary_e54b.json`.
+
+| N | ρ | p | dokładne | impulsowa, T = 300 / 1000 / 3000 | impulsy na jednostkę i obraz, T = 300 / 1000 / 3000 |
+|---|---|---|---|---|---|
+| 2000 | 94 | 0.021 | 0.658 | 0.636 / 0.655 / **0.658** | 4.8 / 12.6 / 27.0 |
+| 5000 | 231 | 0.0087 | 0.687 | 0.649 / 0.676 / **0.685** | 2.0 / 5.9 / 14.2 |
+| 10 000 | 467 | 0.0043 | 0.704 | 0.655 / 0.686 / **0.701** | 1.0 / 3.0 / 7.8 |
+
+- **H-S4 przeszła:** przy T = 3000 strata do wyniku dokładnego wynosi 0.0004, 0.002 i 0.003 (próg 0.01), z parametrami strojonymi tylko przy N = 2000.
+- **H-S5 przeszła:** N = 10 000: 0.701 (próg 0.69).
+- ρ rośnie liniowo z N (ok. 0.047·N), więc p maleje jak 1/N; liczba impulsów na jednostkę maleje z N.
+
+### 15g. E5.2b — inne zbiory i sieci cech (2026-11-13; prereg.md sek. 8.5)
+
+Wariant `xx`, 10 zadań, ziarna projekcji 0–4 (N = 10 000). `results/e52b/summary_e52b.json`.
+
+| zbiór × sieć cech | klasy / przykłady uczące | NCM | `xx`, N = 0 | `xx`, N = 10 000 | zysk nad NCM | max \|`xx` − `ridge`\| |
+|---|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-50 | 100 / 50 000 | 0.591 | 0.711 | **0.738** | +0.148 | 1·10⁻¹⁶ |
+| CIFAR-100 × ViT-B/16 | 100 / 50 000 | 0.706 | 0.768 | **0.816** | +0.110 | 1·10⁻¹⁶ |
+| CUB-200 × ResNet-50 | 200 / 5 994 | 0.606 | 0.676 | 0.658 | +0.053 | 1.0·10⁻³ |
+| CUB-200 × ViT-B/16 | 200 / 5 994 | 0.574 | 0.699 | **0.739** | +0.165 | 8·10⁻⁴ |
+| ImageNet-R × ResNet-50 | 200 / 23 994 | 0.426 | 0.540 | **0.553** | +0.128 | 2.0·10⁻³ |
+| ImageNet-R × ViT-B/16 | 200 / 23 994 | 0.505 | 0.580 | **0.607** | +0.102 | 1.7·10⁻³ |
+
+- **H-L2 przeszła:** zysk nad prototypami ≥ 0.05 na każdej z 6 par (najmniejszy +0.053).
+- **H-L1 nie przeszła w zapisanej postaci:** na CIFAR-100 zgodność co do 10⁻¹⁶, ale na ImageNet-R różnica dokładności sięga 0.002, a na CUB-200 × ResNet-50 jest na granicy (próg 0.001).
+  Prawdopodobna przyczyna, niesprawdzona: N większe od liczby przykładów przy małym λ, czyli źle uwarunkowany układ i różne rozstrzygnięcia remisów.
+- **H-L3 nie przeszła:** CIFAR-100 × ResNet-50, N = 10 000: Ā = 0.725 (przedział z literatury 0.827 ± 0.04).
+  **Przyczyna sprawdzona po fakcie** (`pilots/check_e52b_abar.py`, eksploracyjnie): λ = 0.01 wybrane na całym zbiorze jest za małe we wczesnych zadaniach.
+  Po zadaniu 2 liczba przykładów (10 000) równa się N i dokładność spada do 0.17 (podwójny spadek); końcowa ACC tego nie widzi.
+  Przy λ = 100–1000 końcowa ACC jest ta sama (0.735–0.737), a Ā = 0.806–0.812, czyli w przedziale z literatury.
+- **Wniosek praktyczny:** λ trzeba wybierać tak, żeby działało na każdym etapie strumienia (≥ 100 przy N = 10 000), a nie po dokładności końcowej. Dotyczy to też E5.2 i E5.4, gdzie strojenie wybrało λ = 0.01–10; ich dokładności końcowe się nie zmieniają.
+
+### 15h. E5.2c — λ wybierane po średniej dokładności po zadaniach (2026-11-13; prereg.md sek. 8.6) i E5.2d — dane zdarzeniowe (sek. 8.7)
+
+Wariant `xx`, 10 zadań, ziarna 0–4. ACC = dokładność końcowa, Ā = średnia po zadaniach. `results/e52c/summary_e52c.json`.
+
+| cechy | N | λ | ACC | ACC w E5.2 / E5.2b | Ā | NCM: ACC / Ā |
+|---|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-18 | 0 | 100 | 0.622 | 0.622 | 0.735 | 0.558 / 0.658 |
+| CIFAR-100 × ResNet-18 | 2000 | 100 | 0.658 | 0.658 | 0.756 | |
+| CIFAR-100 × ResNet-18 | 5000 | 1000 | 0.684 | 0.688 | 0.779 | |
+| CIFAR-100 × ResNet-18 | 10 000 | 1000 | **0.704** | 0.704 | **0.792** | |
+| CIFAR-100 × ResNet-50 | 10 000 | 1000 | **0.736** | 0.738 | **0.813** | 0.591 / 0.690 |
+| CIFAR-100 × ViT-B/16 | 10 000 | 1000 | **0.816** | 0.816 | **0.876** | 0.706 / 0.785 |
+| CUB-200 × ResNet-50 | 10 000 | 1000 | **0.673** | 0.658 | **0.752** | 0.606 / 0.692 |
+| CUB-200 × ViT-B/16 | 10 000 | 1000 | **0.739** | 0.739 | **0.799** | 0.574 / 0.671 |
+| ImageNet-R × ResNet-50 | 10 000 | 1000 | **0.555** | 0.553 | **0.643** | 0.426 / 0.512 |
+| ImageNet-R × ViT-B/16 | 10 000 | 1000 | **0.608** | 0.607 | **0.684** | 0.505 / 0.578 |
+| **SHD (dane zdarzeniowe)** | 0 | 1000 | 0.694 | — | 0.836 | 0.579 / 0.728 |
+| **SHD (dane zdarzeniowe)** | 10 000 | 1000 | **0.837** | — | **0.900** | |
+
+- **H-C2 przeszła:** CIFAR-100 × ResNet-50, N = 10 000: Ā = 0.813 (przedział z literatury 0.827 ± 0.04).
+- **H-C3 przeszła:** nigdzie nie ma załamania; najniższa dokładność po którymkolwiek zadaniu to dokładność końcowa (największe odstępstwo 0.0005).
+- **H-C1 przeszła na 15 z 16 komórek.** Wyjątek: CUB-200 × ResNet-50 przy N = 10 000, gdzie ACC wzrosła o 0.015 (0.658 → 0.673; próg ±0.01). Poprzednie λ = 100 było tam za małe także dla dokładności końcowej.
+- **Dane zdarzeniowe (H-V1, H-V2 przeszły):** na SHD obwód z ekspansją daje 0.837 wobec 0.579 dla prototypów (+0.26), bez załamania po zadaniach.
+
+### 15i. E5.3 — hamowanie przez interneurony i lokalna reguła strzelania (2026-11-13; prereg.md sek. 8.8)
+
+CIFAR-100 (ResNet-18), pełny zbiór testowy, ziarna 0–4, λ z E5.2c. `results/e53/summary_e53.json`.
+
+**Część A — interneurony** (k głównych składowych + jednakowe wzmocnienie własne; odtwarzanie dokładne):
+
+| N | pełne hamowanie | k = N/20 | k = N/10 | k = N/5 | grupy lokalne G = 2 / 5 / 10 |
+|---|---|---|---|---|---|
+| 2000 | 0.658 | 0.575 | 0.623 | 0.654 | 0.641 / 0.611 / 0.583 |
+| 10 000 | 0.704 | 0.668 | **0.700** | 0.705 | 0.692 / 0.668 / 0.646 |
+
+- **H-I1 nie przeszła w zapisanej postaci** (wymagana strata ≤ 0.02 przy k = N/10 dla obu N): przy N = 10 000 strata wynosi 0.004, ale przy N = 2000 aż 0.035.
+  Potrzebny odsetek interneuronów maleje z rozmiarem warstwy: przy N = 2000 wystarcza 20% (strata 0.004), przy N = 10 000 wystarcza 10% (1000 interneuronów, 5 razy mniej synaps).
+
+**Część B — lokalna reguła strzelania** (p_i = c/r_i, c = 4 strojone przy N = 2000):
+
+| N | dokładne | impulsowa, T = 300 / 1000 / 3000 | impulsy na jednostkę i obraz (T = 3000) |
+|---|---|---|---|
+| 2000 | 0.658 | 0.642 / 0.656 / 0.656 | 46 |
+| 5000 | 0.684 | 0.650 / 0.676 / 0.682 | 21 |
+| 10 000 | 0.704 | 0.655 / 0.685 / 0.700 | 12 |
+
+- **H-I2 przeszła:** strata do wyniku dokładnego 0.001, 0.002 i 0.005 (próg 0.01). Sieć impulsowa nie potrzebuje żadnej wielkości globalnej.
+
+### 15j. E5.2e — ablacja przełącznika trybu przy λ wybieranym po Ā (2026-11-14; prereg.md sek. 8.9)
+
+20 przebiegów na zbiór. `results/e52e/summary_e52e.json`. Przewaga = ACC(`xx`) − ACC najlepszego wariantu bez przełącznika; w nawiasie przewaga w Ā.
+
+| zbiór, N | `xx` | `xy` | `yx` | `yy` | przewaga | kryterium (≥ 0.05) |
+|---|---|---|---|---|---|---|
+| CIFAR-100, 0 | 0.622 | 0.540 | 0.528 | 0.540 | +0.082 (+0.065) | tak |
+| CIFAR-100, 2000 | 0.658 | 0.608 | 0.522 | 0.545 | +0.050 (+0.042) | tak |
+| CIFAR-10, 0 | 0.859 | 0.822 | 0.805 | 0.815 | +0.036 (+0.023) | nie |
+| CIFAR-10, 2000 | 0.869 | 0.827 | 0.799 | 0.802 | +0.043 (+0.033) | nie |
+| MNIST, 0 | 0.864 | 0.802 | 0.791 | 0.837 | +0.027 (+0.024) | nie |
+| MNIST, 2000 | 0.944 | 0.870 | 0.756 | 0.872 | +0.071 (+0.052) | tak |
+| Fashion-MNIST, 0 | 0.808 | 0.746 | 0.684 | 0.748 | +0.060 (+0.040) | tak |
+| Fashion-MNIST, 2000 | 0.860 | 0.786 | 0.707 | 0.767 | +0.074 (+0.048) | tak |
+
+**Werdykt wg prereg: jak w E5.2 — nie przechodzi** (CIFAR-100 tak; ze zbiorów dodatkowych tylko Fashion-MNIST). Obraz identyczny z E5.2: `xx` lepsze w 20/20 przebiegów w każdej komórce,
+przewaga 0.03–0.08. Sposób wyboru λ nie zmienia wniosku: przełącznik trybu pomaga spójnie, ale umiarkowanie; wariant `xy` zawsze wybiera największe λ (prawie wyłączone hamowanie).
+
+### 15k. E5.5 — impulsy poza CIFAR-100 i kodowanie na impulsach (2026-11-14; prereg.md sek. 8.10)
+
+N = 10 000, 5 ziaren, λ z E5.2c. `results/e55/summary_e55.json`.
+
+**Część A — odtwarzanie siecią impulsową, parametry (c = 4, q = 0.1) strojone tylko na CIFAR-100 × ResNet-18 przy N = 2000:**
+
+| zbiór | dokładne | impulsowa, T = 300 / 1000 / 3000 | strata przy T = 3000 (średnia; największa) | impulsy na jednostkę (T = 3000) |
+|---|---|---|---|---|
+| SHD (zdarzeniowy) | 0.840 | 0.771 / 0.814 / 0.837 | 0.004; 0.006 | 13 |
+| CIFAR-100 × ViT-B/16 | 0.816 | 0.785 / 0.806 / 0.815 | 0.001; 0.003 | 14 |
+| CUB-200 × ViT-B/16 | 0.739 | 0.667 / 0.713 / 0.733 | 0.006; 0.007 | 16 |
+
+- **H-T1 przeszła** (próg 0.01 na każdym zbiorze). Reguła strzelania przenosi się na inne dane, inne cechy i 200 klas bez strojenia.
+
+**Część B — kodowanie z impulsów Poissona** (reguły hebbowskie liczone z liczby impulsów; n̄ = średnia liczba impulsów na jednostkę i przykład; odtwarzanie dokładne; w nawiasie: także pobudzenie testowe z impulsów):
+
+| zbiór | analogowe | n̄ = 0.3 | 1 | 3 | 10 | 30 |
+|---|---|---|---|---|---|---|
+| SHD | 0.840 | 0.794 (0.667) | 0.818 (0.787) | 0.834 (0.817) | 0.837 (0.837) | 0.841 (0.840) |
+| CIFAR-100 × ResNet-18 | 0.704 | 0.660 (0.601) | 0.680 (0.653) | 0.692 (0.680) | 0.699 (0.697) | 0.702 (0.701) |
+
+- **H-P1 przeszła:** przy n̄ = 10 strata 0.003 (SHD) i 0.005 (CIFAR-100); próg 0.02. Już przy 1 impulsie na jednostkę strata wynosi 0.02.
+- Ograniczenie: kodowanie i odtwarzanie impulsowe były testowane osobno, nie w jednym przebiegu od początku do końca; λ nie było strojone ponownie pod szum Poissona.
+
+### 15l. E5.2f — cechy ViT-B/16 uczonego na ImageNet-21k (2026-11-14; prereg.md sek. 8.11)
+
+Procedura E5.2c; obwód N = 10 000, 5 ziaren. `results/e52c/summary_e52f.json`. ACC / Ā.
+
+| zbiór | prototypy | obwód, bez ekspansji | obwód, N = 10 000 | literatura (Ā) |
+|---|---|---|---|---|
+| CIFAR-100 | 0.862 / 0.906 | 0.881 / 0.926 | **0.900 / 0.936** | RanPAC 0.942, Fly-CL 0.939 |
+| CUB-200 | 0.865 / 0.896 | 0.866 / 0.895 | **0.885 / 0.907** | RanPAC 0.927, Fly-CL 0.938 |
+| ImageNet-R | 0.563 / 0.635 | 0.655 / 0.739 | **0.691 / 0.755** | (nie zapisano liczby odniesienia w prereg) |
+
+- **H-F1 przeszła** (0.936 ≥ 0.90), **H-F2 przeszła** (0.907 ≥ 0.87).
+- Luka do literatury: 0.006 na CIFAR-100, 0.02–0.03 na CUB-200. Przyczyny nie sprawdzaliśmy (tamte metody mają dodatkowe kroki — patrz prereg).
+- Na CUB-200 z tymi cechami zysk nad prototypami jest mały (+0.011 w Ā, +0.020 w ACC): same cechy są już prawie wystarczające. Kryterium „≥ 0.05 nad prototypami” z E5.2b tu by nie przeszło — nie było dla tego zbioru cech rejestrowane.
+
+### 15m. Pilot i E5.6 — interneurony bez składowych głównych; zbieżność dynamiki (2026-11-14; prereg.md sek. 8.12)
+
+**Pilot** (`pilots/pilot_e56_interneurons_bound.py`, walidacja, jedno ziarno — eksploracyjny): liczby w `results/logs/pilot_e56.log`; streszczone w prereg 8.12.
+
+**Zbieżność dynamiki odtwarzania (pilot, N = 2000, λ = 100):** krok y ← y + ω(x − (I+L)y), ω = 2/(λ_max + λ_min); ograniczenie ‖y_k − y*‖/‖y*‖ ≤ ((κ−1)/(κ+1))^k, κ = 1108.
+
+| k | błąd względny | ograniczenie | ACC (dokładne 0.6395) |
+|---|---|---|---|
+| 10 | 0.96 | 0.98 | 0.556 |
+| 100 | 0.71 | 0.84 | 0.615 |
+| 300 | 0.41 | 0.58 | 0.634 |
+| 1000 | 0.076 | 0.16 | 0.638 |
+| 3000 | 1.2e-3 | 4.4e-3 | 0.6395 |
+
+Ograniczenie zachodzi wszędzie. Dokładność zbiega znacznie szybciej niż stan: przy błędzie stanu 41% strata ACC to 0.006.
+
+**E5.6 (potwierdzający; test, 5 ziaren; `results/e56/summary_e56.json`).** Końcowa ACC:
+
+| N, k | pełne hamowanie | składowe główne | `gauss` (losowe) | `power` (dwa przejścia) | `power1` (pierwsze zadanie) |
+|---|---|---|---|---|---|
+| 2000, 200 (10%) | 0.658 | 0.623 | 0.589 | 0.600 | 0.579 |
+| 2000, 400 (20%) | 0.658 | 0.654 | 0.625 | 0.640 | 0.626 |
+| 10 000, 1000 (10%) | 0.704 | 0.700 | 0.675 | 0.689 | 0.673 |
+| 10 000, 2000 (20%) | 0.704 | 0.705 | 0.691 | 0.701 | 0.692 |
+
+- **H-N1 przeszła:** `power1`, N = 10 000, k = 2000: strata 0.0125 (próg 0.015; największa w ziarnie 0.0155).
+- **H-N2 nie przeszła:** `power1` nie jest lepsze od wag losowych (różnica −0.011 przy N = 2000, 0/5 ziaren; −0.002 przy 10 000, 1/5 ziaren).
+- Wniosek: uczenie wag wejściowych interneuronów tylko na pierwszym zadaniu nic nie daje — wystarczają wagi losowe, a kosztują 0.013 przy 10 000 jednostek i 20% interneuronów (0.03 przy 2000).
+  Wagi uczone hebbowsko na wszystkich danych (`power`) zmniejszają stratę do 0.004, ale wymagają drugiego przejścia przez dane, więc nie są zgodne z uczeniem w jednym przejściu.
+  Składowe główne pozostają najlepsze (0.000–0.004 przy 10 000). Lokalna reguła, która dochodzi do składowych głównych w jednym przejściu, pozostaje otwarta.
+
+### 15n. E5.7 — impulsy od początku do końca; ograniczenie błędu na ziarnach testowych (2026-11-14; prereg.md sek. 8.13)
+
+`results/e57/summary_e57.json`. 5 ziaren.
+
+**Część A — uczenie z impulsów Poissona (n̄ = 10) + odtwarzanie siecią impulsową, N = 10 000, bez strojenia:**
+
+| zbiór | analogowe, dokładne | uczenie z impulsów, odtwarzanie dokładne (test z impulsów / analogowy) | całość impulsowa, test z impulsów, T = 1000 / 3000 | całość impulsowa, test analogowy, T = 1000 / 3000 | impulsy odtwarzania na jednostkę (T = 3000) |
+|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-18 | 0.704 | 0.696 / 0.700 | 0.682 / **0.694** | 0.684 / 0.698 | 13 |
+| SHD | 0.840 | 0.835 / 0.840 | 0.809 / **0.830** | 0.815 / 0.833 | 14 |
+
+- **H-Z1 przeszła:** strata wariantu głównego 0.010 na obu zbiorach (największa w ziarnie 0.012 i 0.015; próg 0.02). Straty z obu etapów się sumują, nie wzmacniają.
+
+**Część B — ograniczenie ‖y_k − y*‖/‖y*‖ ≤ ((κ−1)/(κ+1))^k, CIFAR-100, 2000 obrazów testowych:**
+
+| N (κ) | k | błąd (partia; największy po obrazie) | ograniczenie | ACC (dokładna) | największa strata ACC w ziarnie |
+|---|---|---|---|---|---|
+| 2000 (κ ≈ 1090) | 100 | 0.71; 0.74 | 0.83 | 0.636 (0.656) | 0.027 |
+| | 300 | 0.40; 0.44 | 0.58 | 0.650 | 0.010 |
+| | 1000 | 0.074; 0.091 | 0.16 | 0.656 | 0.002 |
+| | 3000 | 0.0011; 0.0017 | 0.0042 | 0.656 | 0.000 |
+| 10 000 (κ ≈ 5970) | 100 | 0.94; 0.94 | 0.97 | 0.652 (0.705) | 0.059 |
+| | 300 | 0.83; 0.84 | 0.90 | 0.678 | 0.029 |
+| | 1000 | 0.57; 0.59 | 0.72 | 0.694 | 0.013 |
+| | 3000 | 0.23; 0.24 | 0.37 | 0.700 | 0.007 |
+
+- **H-B1 przeszła:** 0 naruszeń w 50 komórkach (oba rodzaje normy). **H-B2 przeszła:** N = 2000, k = 1000: strata ACC ≤ 0.002 w każdym ziarnie (próg 0.01).
+- Opisowo: przy 10 000 jednostek κ jest ok. 5,5 raza większe i stan po 3000 krokach ma jeszcze 23% błędu, ale dokładność traci tylko 0.005. Ograniczenie jest więc poprawne, lecz dla dokładności bardzo zachowawcze:
+  składowe o małych wartościach własnych, które zbiegają najwolniej, mało wnoszą do wyniku klasyfikacji (tej interpretacji nie sprawdzaliśmy osobno).
+
+### 15o. E5.2g — uzupełnienie tabeli 1 do 10 ziaren (2026-11-15; prereg.md, dopisek do sek. 8.6; opisowe)
+
+`results/e52c/cifar100f_seeds5_9.json` + ziarna 0–4 z E5.2c. CIFAR-100 × ResNet-18, λ = 1000 (wybrane po Ā w E5.2c).
+
+| N | ACC, 10 ziaren (odch. std; zakres) | Ā | ACC, ziarna 0–4 |
+|---|---|---|---|
+| 5000 | 0.685 (0.0015; 0.683–0.688) | 0.779 | 0.684 |
+| 10 000 | 0.703 (0.0019; 0.700–0.706) | 0.792 | 0.704 |
+
+W artykule: tabela 1 i streszczenie podają 0.703 (10 ziaren); porównania „impulsowa wobec dokładnej” zostają przy 0.704, bo liczono je na ziarnach 0–4.

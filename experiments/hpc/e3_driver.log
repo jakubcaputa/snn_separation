@@ -465,3 +465,126 @@ sbatch: error: Batch job submission failed: Invalid account or account/partition
 15:35:15 submitted 3526983: ./run_e41c.sh 16
 15:35:45 finished 3526983:  COMPLETED   00:00:01 
 15:35:45 queue empty
+19:32:07 submitted 3547803: ./run_e51.sh tune;./run_e51.sh e50
+19:35:07 finished 3547803:     FAILED   00:02:35 
+19:35:07 submitted 3547805: ./run_e51.sh tune_ext
+19:36:07 finished 3547805:  COMPLETED   00:00:45 
+19:36:07 submitted 3547806: ./run_e51.sh tune_ext
+19:36:37 finished 3547806:  COMPLETED   00:00:22 
+19:36:37 submitted 3547808: ./run_e51.sh run "10" 8
+19:46:37 finished 3547808:  COMPLETED   00:09:45 
+19:46:38 submitted 3547811: python pilots/pilot_e52_encode_recall.py > results/logs/pilot_e52.log 2>&1
+20:00:39 finished 3547811: CANCELLED+   00:13:56 
+20:00:39 submitted 3547823: python results/logs/smoke_e52.py > results/logs/smoke_e52.log 2>&1
+20:02:10 finished 3547823:  COMPLETED   00:01:14 
+20:02:10 submitted 3547824: ./run_e51.sh run "10 20" 8
+20:13:13 finished 3547824:    RUNNING   00:11:02 
+20:13:13 submitted 3547833: ./run_e52.sh tune "cifar100f cifar10f mnist fashion"
+20:47:55 finished 3547833:  COMPLETED   00:33:20 
+20:47:56 submitted 3547852: ./run_e52.sh run "cifar100f cifar10f mnist fashion" 3
+21:48:24 finished 3547852:    TIMEOUT   01:00:04 
+21:48:24 submitted 3547883: ./run_e52.sh run "cifar100f cifar10f mnist fashion" 3
+22:30:43 finished 3547883:  COMPLETED   00:37:15 
+22:30:43 submitted 3547899: ./run_e51.sh run "20" 8
+22:33:45 finished 3547899:  COMPLETED   00:00:00 
+22:33:45 queue empty
+09:27:50 submitted 3548593: ./run_e54.sh tune
+09:28:50 finished 3548593:  COMPLETED   00:00:36 
+09:28:50 submitted 3548596: ./run_e54.sh run 2
+09:47:21 finished 3548596:  COMPLETED   00:18:12 
+09:47:21 submitted 3548606: ./run_e54.sh run 2
+09:47:51 finished 3548606:  COMPLETED   00:00:01 
+09:47:51 queue empty
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:00:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:01:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:02:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:03:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:04:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:05:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:06:15 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:07:16 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:08:16 submit failed, retry in 60s
+sbatch: error: QOSMaxSubmitJobPerUserLimit
+sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)
+10:09:16 submit failed, retry in 60s
+10:10:16 submitted 3548626: ./run_e54b.sh tune;./run_e54b.sh run 2
+10:54:48 finished 3548626:  COMPLETED   00:44:27 
+10:54:48 submitted 3548705: ./run_e54b.sh run 2
+10:55:18 finished 3548705:  COMPLETED   00:00:00 
+10:55:18 submitted 3548706: PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cub200 --backbone resnet50 > results/logs/extract_cub200_resnet50.log 2>&1;PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cub200 --backbone vit_b_16 > results/logs/extract_cub200_vit_b_16.log 2>&1;PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset imagenet_r --backbone resnet50 > results/logs/extract_imagenet_r_resnet50.log 2>&1;PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset imagenet_r --backbone vit_b_16 > results/logs/extract_imagenet_r_vit_b_16.log 2>&1;PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cifar100 --backbone resnet50 > results/logs/extract_cifar100_resnet50.log 2>&1;PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cifar100 --backbone vit_b_16 > results/logs/extract_cifar100_vit_b_16.log 2>&1
+11:00:48 finished 3548706:  COMPLETED   00:05:24 
+11:00:48 submitted 3548712: python run_e52b.py --name cifar100_resnet50 > results/logs/e52b_cifar100_resnet50.log 2>&1;python run_e52b.py --name cifar100_vit_b_16 > results/logs/e52b_cifar100_vit_b_16.log 2>&1;python run_e52b.py --name cub200_resnet50 > results/logs/e52b_cub200_resnet50.log 2>&1;python run_e52b.py --name cub200_vit_b_16 > results/logs/e52b_cub200_vit_b_16.log 2>&1;python run_e52b.py --name imagenet_r_resnet50 > results/logs/e52b_imagenet_r_resnet50.log 2>&1;python run_e52b.py --name imagenet_r_vit_b_16 > results/logs/e52b_imagenet_r_vit_b_16.log 2>&1
+11:04:18 finished 3548712:  COMPLETED   00:03:28 
+11:04:18 queue empty
+16:44:24 submitted 3549859: python pilots/pilot_e53_sparse_inhibition.py > results/logs/pilot_e53.log 2>&1
+16:46:54 finished 3549859:  COMPLETED   00:00:27 
+16:46:55 submitted 3549862: python run_e52c.py --name cifar100f > results/logs/e52c_cifar100f.log 2>&1;python run_e52c.py --name cifar100_resnet50 > results/logs/e52c_cifar100_resnet50.log 2>&1;python run_e52c.py --name cifar100_vit_b_16 > results/logs/e52c_cifar100_vit_b_16.log 2>&1;python run_e52c.py --name cub200_resnet50 > results/logs/e52c_cub200_resnet50.log 2>&1;python run_e52c.py --name cub200_vit_b_16 > results/logs/e52c_cub200_vit_b_16.log 2>&1;python run_e52c.py --name imagenet_r_resnet50 > results/logs/e52c_imagenet_r_resnet50.log 2>&1;python run_e52c.py --name imagenet_r_vit_b_16 > results/logs/e52c_imagenet_r_vit_b_16.log 2>&1;python run_e52c.py --name shd_counts > results/logs/e52c_shd_counts.log 2>&1
+16:51:55 finished 3549862:  COMPLETED   00:04:38 
+16:51:55 submitted 3549881: ./run_e53.sh tune;./run_e53.sh run 2
+17:36:52 finished 3549881:  COMPLETED   00:44:23 
+17:36:52 submitted 3550017: ./run_e53.sh run 2
+17:37:54 finished 3550017:  COMPLETED   00:00:02 
+17:37:54 queue empty
+17:43:06 submitted 3550045: ./run_e52e.sh tune "cifar100f cifar10f mnist fashion"
+18:18:20 finished 3550045:  COMPLETED   00:32:52 
+18:18:20 submitted 3550146: ./run_e52e.sh run "cifar100f cifar10f mnist fashion" 3
+19:21:57 finished 3550146:    TIMEOUT   01:00:04 
+19:21:57 submitted 3550317: ./run_e52e.sh run "cifar100f cifar10f mnist fashion" 3
+19:58:50 finished 3550317:  COMPLETED   00:34:25 
+19:58:50 submitted 3550560: ./run_e52e.sh run "cifar100f cifar10f mnist fashion" 3
+19:59:20 finished 3550560:  COMPLETED   00:00:01 
+19:59:20 queue empty
+10:22:24 submitted 3553513: python pilots/pilot_e56_interneurons_bound.py > results/logs/pilot_e56.log 2>&1
+10:25:54 finished 3553513:  COMPLETED   00:00:31 
+10:25:54 submitted 3553519: [ -f ../../dataset/features/cifar100_vit_b_16_in21k.npz ] || PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cifar100 --backbone vit_b_16_in21k > results/logs/extract_cifar100_in21k.log 2>&1;[ -f ../../dataset/features/cub200_vit_b_16_in21k.npz ] || PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset cub200 --backbone vit_b_16_in21k > results/logs/extract_cub200_in21k.log 2>&1;[ -f ../../dataset/features/imagenet_r_vit_b_16_in21k.npz ] || PYTHONPATH=../../dataset/_pylib python extract_features.py --dataset imagenet_r --backbone vit_b_16_in21k > results/logs/extract_imagenet_r_in21k.log 2>&1;[ -f results/e52c/cifar100_vit_b_16_in21k.json ] || python run_e52c.py --name cifar100_vit_b_16_in21k > results/logs/e52c_cifar100_in21k.log 2>&1;[ -f results/e52c/cub200_vit_b_16_in21k.json ] || python run_e52c.py --name cub200_vit_b_16_in21k > results/logs/e52c_cub200_in21k.log 2>&1;[ -f results/e52c/imagenet_r_vit_b_16_in21k.json ] || python run_e52c.py --name imagenet_r_vit_b_16_in21k > results/logs/e52c_imagenet_r_in21k.log 2>&1
+10:36:55 finished 3553519:  COMPLETED   00:05:50 
+10:36:55 submitted 3553527: [ -f results/e55/recall_shd_counts_s0.json ] || python run_e55.py --part recall --name shd_counts --seed 0 >> results/logs/e55_recall_shd_counts.log 2>&1;[ -f results/e55/recall_shd_counts_s1.json ] || python run_e55.py --part recall --name shd_counts --seed 1 >> results/logs/e55_recall_shd_counts.log 2>&1;[ -f results/e55/recall_shd_counts_s2.json ] || python run_e55.py --part recall --name shd_counts --seed 2 >> results/logs/e55_recall_shd_counts.log 2>&1;[ -f results/e55/recall_shd_counts_s3.json ] || python run_e55.py --part recall --name shd_counts --seed 3 >> results/logs/e55_recall_shd_counts.log 2>&1;[ -f results/e55/recall_shd_counts_s4.json ] || python run_e55.py --part recall --name shd_counts --seed 4 >> results/logs/e55_recall_shd_counts.log 2>&1
+10:44:25 finished 3553527:  COMPLETED   00:07:08 
+10:44:25 submitted 3553534: [ -f results/e55/recall_cub200_vit_b_16_s0.json ] || python run_e55.py --part recall --name cub200_vit_b_16 --seed 0 >> results/logs/e55_recall_cub200_vit_b_16.log 2>&1;[ -f results/e55/recall_cub200_vit_b_16_s1.json ] || python run_e55.py --part recall --name cub200_vit_b_16 --seed 1 >> results/logs/e55_recall_cub200_vit_b_16.log 2>&1;[ -f results/e55/recall_cub200_vit_b_16_s2.json ] || python run_e55.py --part recall --name cub200_vit_b_16 --seed 2 >> results/logs/e55_recall_cub200_vit_b_16.log 2>&1;[ -f results/e55/recall_cub200_vit_b_16_s3.json ] || python run_e55.py --part recall --name cub200_vit_b_16 --seed 3 >> results/logs/e55_recall_cub200_vit_b_16.log 2>&1;[ -f results/e55/recall_cub200_vit_b_16_s4.json ] || python run_e55.py --part recall --name cub200_vit_b_16 --seed 4 >> results/logs/e55_recall_cub200_vit_b_16.log 2>&1
+11:02:56 finished 3553534:  COMPLETED   00:17:53 
+11:02:56 submitted 3553537: [ -f results/e55/recall_cifar100_vit_b_16_s0.json ] || python run_e55.py --part recall --name cifar100_vit_b_16 --seed 0 >> results/logs/e55_recall_cifar100_vit_b_16.log 2>&1;[ -f results/e55/recall_cifar100_vit_b_16_s1.json ] || python run_e55.py --part recall --name cifar100_vit_b_16 --seed 1 >> results/logs/e55_recall_cifar100_vit_b_16.log 2>&1;[ -f results/e55/recall_cifar100_vit_b_16_s2.json ] || python run_e55.py --part recall --name cifar100_vit_b_16 --seed 2 >> results/logs/e55_recall_cifar100_vit_b_16.log 2>&1;[ -f results/e55/recall_cifar100_vit_b_16_s3.json ] || python run_e55.py --part recall --name cifar100_vit_b_16 --seed 3 >> results/logs/e55_recall_cifar100_vit_b_16.log 2>&1;[ -f results/e55/recall_cifar100_vit_b_16_s4.json ] || python run_e55.py --part recall --name cifar100_vit_b_16 --seed 4 >> results/logs/e55_recall_cifar100_vit_b_16.log 2>&1
+11:39:51 finished 3553537:  COMPLETED   00:30:11 
+11:39:51 submitted 3553562: [ -f results/e55/encode_shd_counts_s0.json ] || python run_e55.py --part encode --name shd_counts --seed 0 >> results/logs/e55_encode_shd_counts.log 2>&1;[ -f results/e55/encode_shd_counts_s1.json ] || python run_e55.py --part encode --name shd_counts --seed 1 >> results/logs/e55_encode_shd_counts.log 2>&1;[ -f results/e55/encode_shd_counts_s2.json ] || python run_e55.py --part encode --name shd_counts --seed 2 >> results/logs/e55_encode_shd_counts.log 2>&1;[ -f results/e55/encode_shd_counts_s3.json ] || python run_e55.py --part encode --name shd_counts --seed 3 >> results/logs/e55_encode_shd_counts.log 2>&1;[ -f results/e55/encode_shd_counts_s4.json ] || python run_e55.py --part encode --name shd_counts --seed 4 >> results/logs/e55_encode_shd_counts.log 2>&1
+11:40:51 finished 3553562:  COMPLETED   00:00:36 
+11:40:51 submitted 3553563: [ -f results/e55/encode_cifar100f_s0.json ] || python run_e55.py --part encode --name cifar100f --seed 0 >> results/logs/e55_encode_cifar100f.log 2>&1;[ -f results/e55/encode_cifar100f_s1.json ] || python run_e55.py --part encode --name cifar100f --seed 1 >> results/logs/e55_encode_cifar100f.log 2>&1;[ -f results/e55/encode_cifar100f_s2.json ] || python run_e55.py --part encode --name cifar100f --seed 2 >> results/logs/e55_encode_cifar100f.log 2>&1;[ -f results/e55/encode_cifar100f_s3.json ] || python run_e55.py --part encode --name cifar100f --seed 3 >> results/logs/e55_encode_cifar100f.log 2>&1;[ -f results/e55/encode_cifar100f_s4.json ] || python run_e55.py --part encode --name cifar100f --seed 4 >> results/logs/e55_encode_cifar100f.log 2>&1
+11:41:51 finished 3553563:  COMPLETED   00:00:51 
+11:41:51 queue empty
+11:43:35 submitted 3553565: [ -f results/e56/N2000_s0.json ] || python run_e56.py --N 2000 --seed 0 >> results/logs/e56_N2000.log 2>&1;[ -f results/e56/N2000_s1.json ] || python run_e56.py --N 2000 --seed 1 >> results/logs/e56_N2000.log 2>&1;[ -f results/e56/N2000_s2.json ] || python run_e56.py --N 2000 --seed 2 >> results/logs/e56_N2000.log 2>&1;[ -f results/e56/N2000_s3.json ] || python run_e56.py --N 2000 --seed 3 >> results/logs/e56_N2000.log 2>&1;[ -f results/e56/N2000_s4.json ] || python run_e56.py --N 2000 --seed 4 >> results/logs/e56_N2000.log 2>&1;[ -f results/e56/N10000_s0.json ] || python run_e56.py --N 10000 --seed 0 >> results/logs/e56_N10000.log 2>&1;[ -f results/e56/N10000_s1.json ] || python run_e56.py --N 10000 --seed 1 >> results/logs/e56_N10000.log 2>&1;[ -f results/e56/N10000_s2.json ] || python run_e56.py --N 10000 --seed 2 >> results/logs/e56_N10000.log 2>&1;[ -f results/e56/N10000_s3.json ] || python run_e56.py --N 10000 --seed 3 >> results/logs/e56_N10000.log 2>&1;[ -f results/e56/N10000_s4.json ] || python run_e56.py --N 10000 --seed 4 >> results/logs/e56_N10000.log 2>&1;
+11:45:35 finished 3553565:  COMPLETED   00:01:09 
+11:45:35 queue empty
+13:36:57 submitted 3553618: [ -f results/e57/bound_cifar100f_N2000_s0.json ] || python run_e57.py --part bound --N 2000 --seed 0 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N2000_s1.json ] || python run_e57.py --part bound --N 2000 --seed 1 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N2000_s2.json ] || python run_e57.py --part bound --N 2000 --seed 2 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N2000_s3.json ] || python run_e57.py --part bound --N 2000 --seed 3 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N2000_s4.json ] || python run_e57.py --part bound --N 2000 --seed 4 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N10000_s0.json ] || python run_e57.py --part bound --N 10000 --seed 0 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N10000_s1.json ] || python run_e57.py --part bound --N 10000 --seed 1 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N10000_s2.json ] || python run_e57.py --part bound --N 10000 --seed 2 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N10000_s3.json ] || python run_e57.py --part bound --N 10000 --seed 3 >> results/logs/e57_bound.log 2>&1;[ -f results/e57/bound_cifar100f_N10000_s4.json ] || python run_e57.py --part bound --N 10000 --seed 4 >> results/logs/e57_bound.log 2>&1;
+14:19:34 finished 3553618:  COMPLETED   00:07:03 
+14:19:34 submitted 3553637: [ -f results/e57/e2e_cifar100f_N10000_s0.json ] || python run_e57.py --part e2e --name cifar100f --seed 0 >> results/logs/e57_e2e_cifar100f.log 2>&1;[ -f results/e57/e2e_cifar100f_N10000_s1.json ] || python run_e57.py --part e2e --name cifar100f --seed 1 >> results/logs/e57_e2e_cifar100f.log 2>&1;
+14:46:42 finished 3553637:  COMPLETED   00:24:02 
+14:46:42 submitted 3553653: [ -f results/e57/e2e_cifar100f_N10000_s2.json ] || python run_e57.py --part e2e --name cifar100f --seed 2 >> results/logs/e57_e2e_cifar100f.log 2>&1;[ -f results/e57/e2e_cifar100f_N10000_s3.json ] || python run_e57.py --part e2e --name cifar100f --seed 3 >> results/logs/e57_e2e_cifar100f.log 2>&1;
+15:10:51 finished 3553653:  COMPLETED   00:24:03 
+15:10:51 submitted 3553672: [ -f results/e57/e2e_cifar100f_N10000_s4.json ] || python run_e57.py --part e2e --name cifar100f --seed 4 >> results/logs/e57_e2e_cifar100f.log 2>&1;
+15:23:51 finished 3553672:  COMPLETED   00:12:01 
+15:23:51 submitted 3553680: [ -f results/e57/e2e_shd_counts_N10000_s0.json ] || python run_e57.py --part e2e --name shd_counts --seed 0 >> results/logs/e57_e2e_shd_counts.log 2>&1;[ -f results/e57/e2e_shd_counts_N10000_s1.json ] || python run_e57.py --part e2e --name shd_counts --seed 1 >> results/logs/e57_e2e_shd_counts.log 2>&1;
+15:30:22 finished 3553680:  COMPLETED   00:05:35 
+15:30:22 submitted 3553688: [ -f results/e57/e2e_shd_counts_N10000_s2.json ] || python run_e57.py --part e2e --name shd_counts --seed 2 >> results/logs/e57_e2e_shd_counts.log 2>&1;[ -f results/e57/e2e_shd_counts_N10000_s3.json ] || python run_e57.py --part e2e --name shd_counts --seed 3 >> results/logs/e57_e2e_shd_counts.log 2>&1;
+15:40:59 finished 3553688:  COMPLETED   00:05:38 
+15:40:59 submitted 3553696: [ -f results/e57/e2e_shd_counts_N10000_s4.json ] || python run_e57.py --part e2e --name shd_counts --seed 4 >> results/logs/e57_e2e_shd_counts.log 2>&1;
+15:45:33 finished 3553696:  COMPLETED   00:02:47 
+15:45:33 queue empty
+07:27:03 submitted 3554480: python run_e52g.py > results/logs/e52g.log 2>&1
+07:28:03 finished 3554480:  COMPLETED   00:00:31 
+07:28:03 queue empty

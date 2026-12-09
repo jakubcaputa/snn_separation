@@ -1031,6 +1031,82 @@ def analyze_e41c():
     return out
 
 
+def analyze_e51():
+    """E5.1 — lokalna dekorelacja i reguły trójczynnikowe (prereg.md sek. 8.1): H-D1…H-D4, H-G1, H-G2, H-R1 i bramka G1."""
+    def test(d):
+        d = np.asarray(d)
+        p = float(stats.wilcoxon(d).pvalue) if len(d) > 1 and np.any(d != 0) else 1.0
+        return {'mean': float(d.mean()), 'p': p, 'n_pos': int((d > 0).sum()), 'n': len(d)}
+    ok = lambda w, thr=0.0: bool(w['mean'] > thr and w['p'] < 0.05 and w['n_pos'] >= int(0.8 * w['n']))
+    out = {}
+    for T in (10, 20):
+        rs = [r['results'] for r in _load(f'e51/T{T}_s*_o?.json')]
+        if not rs:
+            continue
+        g = lambda c, m='ACC': np.array([r[c][m] for r in rs])
+        c = {'n': len(rs), 'ACC': {k: [float(g(k).mean()), float(g(k).std())] for k in rs[0]},
+             'old_final': {k: float(g(k, 'old_final').mean()) for k in rs[0]}}
+        d1, d3a, d3b, d4 = test(g('local') - g('none')), test(g('local') - g('global')), test(g('local') - g('diag')), test(g('local') - g('local_task1'))
+        gap = float(g('local').mean() - g('exact_all').mean())
+        c['H_D1'] = {**d1, 'pass': ok(d1) and d1['mean'] >= 0.05}
+        c['H_D2'] = {'local_minus_exact': gap, 'pass': gap >= -0.02}
+        c['H_D3'] = {'vs_global': d3a, 'vs_diag': d3b, 'pass': ok(d3a) and ok(d3b) and d3a['mean'] >= 0.02 and d3b['mean'] >= 0.02}
+        c['H_D4'] = {**d4, 'pass': ok(d4)}
+        c['G1'] = bool(c['H_D1']['pass'] and c['H_D2']['pass'])
+        c['drift'] = {'proto_in_minus_out': float(np.mean([r['local']['proto_in']['ACC'] - r['local']['ACC'] for r in rs])),
+                      'chan_corr': {k: float(np.mean([r[k]['chan_corr'] for r in rs])) for k in ('none', 'local', 'global', 'diag')}}
+        g1a, g1b, g2 = test(g('gate') - g('gate_const')), test(g('gate') - g('gate_shift')), test(g('gate') - g('local'))
+        c['H_G1'] = {'vs_const': g1a, 'vs_shift': g1b, 'vs_anti': test(g('gate') - g('gate_anti')), 'pass': ok(g1a) and ok(g1b)}
+        budget = float(np.mean([r['gate']['eta_sum'] / r['local']['eta_sum'] for r in rs]))
+        c['H_G2'] = {'gate_minus_local': g2, 'budget_ratio': budget, 'pass': bool(g2['mean'] >= -0.005 and budget < 1.0),
+                     'eta_boundary_over_inside': float(np.mean([r['gate']['eta_boundary'] / max(r['gate']['eta_inside'], 1e-12) for r in rs]))}
+        c['H_R1'] = {}
+        for rule in ('rgate', 'rstdp', 'delta'):
+            w = test(g(f'{rule}_dec') - g(f'{rule}_raw'))
+            c['H_R1'][rule] = {**w, 'raw': float(g(f'{rule}_raw').mean()), 'dec': float(g(f'{rule}_dec').mean()), 'pass': ok(w) and w['mean'] >= 0.03}
+        out[f'T{T}'] = c
+    return out
+
+
+def analyze_e52():
+    """E5.2 — „ucz bez hamowania, odtwarzaj z hamowaniem” (prereg.md sek. 8.2): H-E1 (równoważność), H-E2 (poziom), H-E3 (przełącznik trybu)."""
+    def test(d):
+        d = np.asarray(d)
+        p = float(stats.wilcoxon(d).pvalue) if len(d) > 1 and np.any(d != 0) else 1.0
+        return {'mean': float(d.mean()), 'p': p, 'n_pos': int((d > 0).sum()), 'n': len(d)}
+    out = {}
+    for ds in ('cifar100f', 'cifar10f', 'mnist', 'fashion'):
+        runs = _load(f'e52/{ds}_s*_o?.json')
+        if not runs:
+            continue
+        Ns = sorted({int(k.split('_')[0][1:]) for k in runs[0]['results']})
+        c = {'n': len(runs), 'ACC': {}, 'H_E1': {}, 'H_E3': {}}
+        for N in Ns:
+            g = lambda v: np.array([r['results'][f'N{N}_{v}']['ACC'] for r in runs])
+            c['ACC'][f'N{N}'] = {v: [float(g(v).mean()), float(g(v).std())] for v in ('xx', 'ridge', 'none', 'xy', 'yx', 'yy') if f'N{N}_{v}' in runs[0]['results']}
+            by_seed = defaultdict(dict)
+            for r in runs:
+                by_seed[r['seed']][r['order']] = r['results'][f'N{N}_xx']['ACC']
+            d_ridge = float(np.abs(g('xx') - g('ridge')).max())
+            d_order = float(max([abs(v[0] - v[1]) for v in by_seed.values() if len(v) == 2] or [float('nan')]))
+            c['H_E1'][f'N{N}'] = {'max_abs_xx_minus_ridge': d_ridge, 'max_abs_between_orders': d_order, 'pass': bool(d_ridge <= 0.001 and d_order <= 0.001)}
+            if f'N{N}_xy' in runs[0]['results']:
+                tests = {v: test(g('xx') - g(v)) for v in ('xy', 'yx', 'yy')}
+                margin = float(g('xx').mean() - max(g(v).mean() for v in ('xy', 'yx', 'yy')))
+                c['H_E3'][f'N{N}'] = {'tests': tests, 'margin_to_best': margin,
+                                      'pass': bool(margin >= 0.05 and all(w['mean'] > 0 and w['p'] < 0.05 and w['n_pos'] >= int(0.8 * w['n']) for w in tests.values()))}
+        c['H_E1']['pass'] = all(v['pass'] for k, v in c['H_E1'].items() if k != 'pass')
+        c['H_E3']['pass'] = all(v['pass'] for k, v in c['H_E3'].items() if k != 'pass')
+        if ds == 'cifar100f' and 'N10000' in c['ACC']:
+            c['H_E2'] = {'ACC_N10000': c['ACC']['N10000']['xx'][0], 'pass': bool(c['ACC']['N10000']['xx'][0] >= 0.67)}
+        out[ds] = c
+    if 'cifar100f' in out:
+        sec = sum(out[d]['H_E3']['pass'] for d in ('cifar10f', 'mnist', 'fashion') if d in out)
+        m = out['cifar100f']
+        out['verdict'] = {'thesis_stands': bool(m['H_E1']['pass'] and m.get('H_E2', {}).get('pass', False) and m['H_E3']['pass'] and sec >= 2), 'secondary_H_E3_passes': int(sec)}
+    return out
+
+
 def main():
     import matplotlib
     matplotlib.use('Agg')
@@ -1039,7 +1115,7 @@ def main():
     summary = {'e31': analyze_e31(plt), 'e32': analyze_e32(plt), 'e33': analyze_e33(plt),
                'e34': analyze_e34(plt), 'e35': analyze_e35(), 'e36': analyze_e36(), 'e36x': analyze_e36('e36x'),
                'e37': analyze_e37(), 'e37b': analyze_e37b(), 'e38': analyze_e38(), 'e39': analyze_e39(), 'e39h': analyze_e39h(),
-               'e310': analyze_e310(), 'e311': analyze_e311(), 'e312': analyze_e312(), 'e314': analyze_e314(), 'e315': analyze_e315(), 'e315d': analyze_e315d(), 'e316': analyze_e316(), 'e317': analyze_e317(), 'eval_ctl': analyze_eval_ctl(), 'e318': analyze_e318(), 'e319': analyze_e319(), 'e321': analyze_e321(), 'e322': analyze_e322(), 'e40': analyze_e40(), 'e41': analyze_e41(), 'e41b': analyze_e41b(), 'e41c': analyze_e41c()}
+               'e310': analyze_e310(), 'e311': analyze_e311(), 'e312': analyze_e312(), 'e314': analyze_e314(), 'e315': analyze_e315(), 'e315d': analyze_e315d(), 'e316': analyze_e316(), 'e317': analyze_e317(), 'eval_ctl': analyze_eval_ctl(), 'e318': analyze_e318(), 'e319': analyze_e319(), 'e321': analyze_e321(), 'e322': analyze_e322(), 'e40': analyze_e40(), 'e41': analyze_e41(), 'e41b': analyze_e41b(), 'e41c': analyze_e41c(), 'e51': analyze_e51(), 'e52': analyze_e52()}
     with open(os.path.join(RES, 'summary.json'), 'w') as f:
         json.dump(summary, f, indent=1)
     print(json.dumps(summary, indent=1))
