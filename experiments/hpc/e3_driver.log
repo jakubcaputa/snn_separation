@@ -588,3 +588,43 @@ sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (
 07:27:03 submitted 3554480: python run_e52g.py > results/logs/e52g.log 2>&1
 07:28:03 finished 3554480:  COMPLETED   00:00:31 
 07:28:03 queue empty
+19:11:01 submitted 3623275: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.madar_targets > calib_exvivo/results/logs/madar_targets_fix.log 2>&1 && python -m calib_exvivo.validate_all_gc --jobs 16 > calib_exvivo/results/logs/p1_run.log 2>&1 && python -m calib_exvivo.validate_all_gc --analyze > calib_exvivo/results/logs/p1_analyze.log 2>&1)
+19:30:01 finished 3623275:     FAILED   00:16:00 
+19:30:01 submitted 3623282: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af --seeds 0 --jobs 16 >> results/p3a_run.log 2>&1)
+19:36:32 finished 3623282:  COMPLETED   00:06:20 
+19:36:32 submitted 3623290: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af --seeds 1 --jobs 16 >> results/p3a_run.log 2>&1)
+19:43:02 finished 3623290:  COMPLETED   00:06:19 
+19:43:02 submitted 3623300: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af --seeds 2 --jobs 16 >> results/p3a_run.log 2>&1)
+19:49:32 finished 3623300:  COMPLETED   00:06:10 
+19:49:32 submitted 3623304: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af --seeds 3 --jobs 16 >> results/p3a_run.log 2>&1)
+19:56:03 finished 3623304:  COMPLETED   00:06:03 
+19:56:03 submitted 3623308: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af --seeds 4 --jobs 16 >> results/p3a_run.log 2>&1)
+20:03:33 finished 3623308:  COMPLETED   00:06:49 
+20:03:33 submitted 3623324: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af_rate --seeds 0 --jobs 16 >> results/p3b_run.log 2>&1)
+20:15:03 finished 3623324:  COMPLETED   00:11:13 
+20:15:04 submitted 3623337: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af_rate --seeds 1 --jobs 16 >> results/p3b_run.log 2>&1)
+20:25:05 finished 3623337:  COMPLETED   00:09:39 
+20:25:05 submitted 3623346: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af_rate --seeds 2 --jobs 16 >> results/p3b_run.log 2>&1)
+20:32:38 finished 3623346:  COMPLETED   00:06:49 
+20:32:38 submitted 3623352: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af_rate --seeds 3 --jobs 16 >> results/p3b_run.log 2>&1)
+20:47:15 finished 3623352:  COMPLETED   00:12:39 
+20:47:15 submitted 3623371: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --match af_rate --seeds 4 --jobs 16 >> results/p3b_run.log 2>&1)
+21:00:21 finished 3623371:  COMPLETED   00:11:09 
+21:00:21 queue empty
+08:00:59 submitted 3624175: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.grid_p2 --chunk 0 --n-chunks 3 --jobs 16 >> calib_exvivo/results/logs/p2_run.log 2>&1)
+08:17:29 finished 3624175:  COMPLETED   00:16:26 
+08:17:29 submitted 3624292: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.grid_p2 --chunk 1 --n-chunks 3 --jobs 16 >> calib_exvivo/results/logs/p2_run.log 2>&1)
+08:32:02 finished 3624292:  COMPLETED   00:13:11 
+08:32:02 submitted 3624313: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.grid_p2 --chunk 2 --n-chunks 3 --jobs 16 >> calib_exvivo/results/logs/p2_run.log 2>&1)
+08:46:32 finished 3624313:  COMPLETED   00:13:33 
+08:46:32 submitted 3624341: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.grid_p2 --analyze > calib_exvivo/results/logs/p2_analyze.log 2>&1)
+08:47:33 finished 3624341:  COMPLETED   00:00:04 
+sbatch: error: Improperly formed environment variable (STEPS=(module load MATLAB/R2024b && timeout 300 matlab -batch "v=ver; disp({v.Name}'); disp(license('test','Optimization_Toolbox')); disp(license('test','GADS_Toolbox')); disp(license('test','Curve_Fitting_Toolbox'))" > /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.log 2>&1 || true))
+08:47:33 submitted 3624342: (module load MATLAB/R2024b && timeout 300 matlab -batch "v=ver; disp({v.Name}'); disp(license('test','Optimization_Toolbox')); disp(license('test','GADS_Toolbox')); disp(license('test','Curve_Fitting_Toolbox'))" > /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.log 2>&1 || true)
+08:48:03 finished 3624342:     FAILED   00:00:01 
+08:48:03 queue empty
+18:16:35 submitted 3625559: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.predict_gabazine_phasic --jobs 16 > calib_exvivo/results/logs/predict_phasic71.log 2>&1)
+18:25:05 finished 3625559:  COMPLETED   00:08:25 
+18:25:05 submitted 3625569: (bash /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.sh > /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.log 2>&1 || true)
+18:26:05 finished 3625569:  COMPLETED   00:00:35 
+18:26:05 queue empty

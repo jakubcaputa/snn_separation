@@ -15,7 +15,7 @@ ma za dużą wagę względem fazowego (B1), obok dekorelacji mierzyć R_w.
 |---|---|---|
 | kontrola: częstotliwość GC | 3.0 Hz | 2.99 Hz |
 | kontrola: R_w / R_b | 0.49 / 0.29 | 0.41 / 0.30 |
-| kontrola: FS | 8.4 Hz | 9.6 Hz, FS odpalają przed GC |
+| kontrola: FS | **brak danych w tym protokole** (dawne „8.4 Hz” — błąd przypisania plików, sek. „Druga poprawka odczytu”) | 9.6 Hz, FS odpalają przed GC |
 | gabazyna 100 nM: ×częstotliwość GC | ×1.6 [1.3–11] | ×1.77 [1.36–2.76] |
 | gabazyna: R_w / R_b | 0.80 / 0.55 | 0.71 / 0.54 |
 | bursty GC | rosną po gabazynie | **brak** — GC modelu nie dają burstów |
@@ -54,15 +54,15 @@ Model ex vivo jest używany w E3.6x (`run_dgtask.py --regime exvivo`).
 
 ## Cele z danych
 
-Pełna tabela: `results/madar_targets.md` (bin 10 ms, 10 powtórzeń).
+Pełna tabela: `results/madar_targets.md` (bin 10 ms, 10 powtórzeń). **Przeliczone 2026-12-09 po dwóch poprawkach odczytu** (jednostki, przypisanie plików); wiersze GC przed/po gabazynie bez zmian.
 
 | | częstotliwość [Hz] | R_w | R_b |
 |---|---|---|---|
-| GC, wszystkie (n = 110) | 6.25 [1.87–8.41] | 0.38 [0.35–0.43] | 0.24 [0.17–0.31] |
+| GC, wszystkie (n = 110) | 5.75 [3.70–8.14] | 0.42 [0.31–0.56] | 0.24 [0.15–0.39] |
 | GC przed gabazyną (n = 7, R_in 0.76) | 3.04 [1.13–4.56] | 0.49 [0.37–0.54] | 0.29 [0.14–0.32] |
 | GC po gabazynie 100 nM (te same 7) | 7.50 [4.29–8.98] | 0.80 [0.64–0.84] | 0.55 [0.32–0.58] |
-| FS (n = 20) | 8.41 [7.09–9.19] | 0.35 [0.34–0.38] | 0.20 [0.15–0.25] |
-| HMC (n = 18) | 8.42 [5.70–10.56] | 0.55 [0.36–0.69] | 0.23 [0.15–0.32] |
+| FS (n = 20; tylko protokoły VariablePatterns) | 17.71 [9.58–33.82] | 0.84 [0.55–0.89] | 0.46 [0.32–0.56] |
+| HMC (n = 18) | 8.09 [5.70–10.52] | 0.55 [0.38–0.69] | 0.23 [0.17–0.32] |
 
 5 vs 10 powtórzeń (pytanie prof. Błasiak): na poziomie populacji różnice ≤ 0.03 w R_w i R_b,
 więc 5 powtórzeń wystarcza do median; pojedyncze komórki — niesprawdzone.
@@ -182,3 +182,137 @@ Opisowo (nie dowód):
 **Wniosek dla artykułu biologicznego:** zdanie z E1′ trzeba zawęzić do reżimu z ciągłym tłem. W modelu skalibrowanym do skrawka (a) separacja czasowa zależy od hamowania fazowego
 (E1x, głównie przez rzetelność R_w), (b) przestrzennej separacji nie ma, a test przy wyrównanej częstotliwości jest zakłócony przez odsetek aktywnych. Czysty test wymagałby
 wyrównania odsetka aktywnych (jak w E1′) — nie liczone.
+
+---
+
+## Artykuł PLOS — analizy P1, P3 (kryteria zapisane 2026-12-09, PRZED uruchomieniem modelu)
+
+Plan: `article/PLAN_PUBLIKACJI.md` sek. 2.3. P1 zamyka zarzut „kalibracja na 7 komórkach — czy to w ogóle model separacji?”, P3 — „dwa reżimy, jedna historia” (nierozstrzygające E1xs2).
+
+### Poprawka odczytu danych przed P1 (2026-12-09)
+
+**Błąd:** 22 ze 110 nagrań `gc_all` (protokoły CorrelatedPoisson: R 0.05 ×3, 0.25 ×4, 0.5 ×4, 0.75 ×2, 0.95 ×1, 1.00 ×8) mają w nagłówku AxoGraph jednostkę „mV”, ale wartości
+są w woltach (percentyle: spoczynek ≈ −0.065, szczyty ≈ +0.04). `io_madar.read_sweeps` nie przeliczał ich, próg −20 mV nie był przekraczany i komórki liczyły się jako **nieme**
+(R_w = NaN). Po przeliczeniu ×1000 te nagrania mają 3.5–15 impulsów na sweep. **Poprawka:** jeśli największa wartość bezwzględna sweepów < 1, traktujemy zapis jako wolty.
+Zbiory FS, HMC i `gc_before_gzn` / `gc_after_gzn` (kalibracja i przewidywanie) **nie są dotknięte** (wszystkie nagrania w mV) — kalibracja v4 i `PREDICTION_gabazine.md` bez zmian.
+Zmienia się tabela „GC, wszystkie” (wyżej, sek. „Cele z danych”) i `results/madar_targets.*` — przeliczone po poprawce.
+
+**Co widziałem przed zapisaniem kryteriów:** mediany częstotliwości, R_w i R_b po protokołach dla nagrań w mV (sprzed poprawki), np. VariablePatterns: GC 6–10 Hz, R_w 0.33–0.43,
+R_b 0.15–0.27; CorrelatedPoisson R 0.5–0.975: R_w 0.40–0.66, R_b 0.18–0.54. Wyników modelu dla tych protokołów (poza R 0.5 / 0.75 / 0.95 z przewidywania, 3 sieci) nie widziałem.
+
+### Druga poprawka odczytu (2026-12-09, po pierwszym przebiegu analizy P1)
+
+**Błąd:** `io_madar.local_path` szukał pliku po samej nazwie, a 67 nazw powtarza się w różnych folderach (np. „R0.975 002.axgd” w `2011-8-10/GC1` i `2011-8-10/GC2`).
+Różne komórki dostawały ten sam plik: `gc_all` — 84/110 nagrań z kolizją nazwy, FS — 19/20, HMC — 4/18. **Kalibracja (`gc_before_gzn` / `gc_after_gzn`) bez kolizji**,
+więc GC-owe cele kalibracji i przewidywanie się nie zmieniają. **Zmienia się cel częstotliwości FS (8.4 Hz)**, używany w stracie kalibracji v2–v4 — sprawdzić po przeliczeniu.
+**Poprawka:** wybór kandydata z najdłuższym wspólnym końcem ścieżki (data / komórka / plik); po poprawce 110/110, 20/20, 18/18 nagrań wskazuje różne pliki.
+Ten sam błąd był w analizie P1 (grupowanie po nazwie pliku) — poprawiony.
+
+**Ujawnienie:** pierwszy przebieg analizy P1 (dane z błędnym przypisaniem plików, liczebności 2–7 komórek na protokół) widziałem — werdykt „nie odtwarza” (V1 ρ = 0.40, V2 2/4, V3 1/4, V4 3/3).
+Widziałem też mediany modelu dla wszystkich protokołów (przebiegi modelu są poprawne i nie są powtarzane). **Kryteria P1 zostają bez zmian.**
+
+### P1 — walidacja poza próbą na wszystkich nagraniach GC Madara (`validate_all_gc.py`)
+
+- **Model:** najlepszy punkt v4 (kontrola, bez gabazyny), **bez ponownego dopasowania**; sieci 0–2; 10 powtórzeń każdego pociągu; komórka modelu = GC z częstotliwością > 0.2 Hz
+  (jak w przewidywaniu). Mediana po komórkach wszystkich trzech sieci.
+- **Dane:** `gc_all` po poprawce, bin 10 ms, 10 powtórzeń; komórki ze zdefiniowanym R_b. Do testu wchodzą protokoły z co najmniej 5 takimi komórkami (z 12 protokołów).
+  Protokół R 0.75 to protokół kalibracji, ale komórki są inne (kalibracja: 7 komórek z `GC_yo_BeforeAfterGZN`) — w tabeli oznaczony.
+- **Miary:** R_b, R_w, separacja R_in − R_b; opisowo częstotliwość, odsetek komórek niemych, biny 20 i 50 ms, FS (model wobec 20 FS z protokołów VariablePatterns).
+- **H-V1 (kolejność):** korelacja Spearmana między medianą R_b modelu i danych po protokołach ≥ 0.7.
+- **H-V2 (poziom R_b):** |model − dane| (mediany R_b) ≤ 0.10 w co najmniej 2/3 protokołów. **H-V3 (poziom R_w):** to samo dla R_w.
+- **H-V4 (kierunek separacji):** w każdym protokole z R_in ≥ 0.5 znak mediany (R_in − R_b) w modelu taki sam jak w danych.
+- **Werdykt:** „model odtwarza zależność od wejścia”, jeśli przechodzą V1, V2 i V4; „częściowo”, jeśli V1 i V4 przechodzą, a V2 albo V3 nie; „nie odtwarza”, jeśli V1 albo V4 nie przechodzi.
+  Konsekwencja dla artykułu (zapisana z góry): przy „nie odtwarza” sekcja o skrawku ogranicza się do punktu kalibracji i przewidywania.
+- **Ograniczenie znane z góry:** komórki VariablePatterns (preparat `GCandFS_yo_P10Hz_1`) strzelają 6–10 Hz, około 2–3 razy częściej niż komórki kalibracyjne; model może
+  nie trafić częstotliwości. Raportujemy to opisowo; kryteria nie dotyczą częstotliwości. HMC nie są porównywane (`run_protocol` nie zwraca impulsów MC).
+
+### P3a — reżim skrawka, separacja przestrzenna przy wyrównanym ODSETKU AKTYWNYCH (`e1_regime_map/run_matched_slice_spatial.py --match af`)
+
+- Jak E1xs2 (model v4, W_PP_FS × 1/p_active, wzorce p_active 0.25, 4 wzorce × 2 powtórzenia, salwy Poissona 10 Hz, 2 s), ale bisekcja po K_GC trafia w **odsetek aktywnych GC**
+  (częstotliwość > 0.5 Hz, średnia po wzorcach 0 i 1), a nie w średnią częstotliwość.
+- Osie: R_in ∈ {0.5, 0.75, 0.9} × docelowy odsetek aktywnych ∈ {0.20, 0.30, 0.45} × W_FS_GC ∈ {0, 1, 2, 4, 8} × sieci 0–4 = 225 punktów. Trafienie: |odsetek − cel| ≤ 15% celu.
+  Zakres celów wybrany z odsetków osiąganych w E1xs2 (0.16–0.72).
+- **Kryterium identyczne jak w E1x / E1xs2** (`prereg_test`: 18 testów, Bonferroni, potwierdzenie z tym samym znakiem w sąsiednim R_in; równoważność ±0.10 na pełnym zakresie W).
+  Warunki ważności: średnia częstotliwość FS ≥ 5 Hz w punktach W > 0; co najmniej 80% punktów trafionych.
+- Opisowo: średnia częstotliwość GC przy wyrównanym odsetku (spodziewana zmiana z W — odwrotność problemu E1xs2).
+
+### P3b — wyrównane jednocześnie odsetek aktywnych i częstotliwość (drugorzędne, `--match af_rate`)
+
+- Dwa pokrętła: K_GC (bisekcja po odsetku aktywnych) wewnątrz bisekcji po amplitudzie salwy W_volley ∈ [5, 60] mV (cel: częstotliwość).
+- Jeden cel: odsetek 0.30 i częstotliwość 3 Hz (para osiągalna w E1xs2 przy W 0–2); R_in ∈ {0.5, 0.75, 0.9} × W_FS_GC ∈ {0, 1, 2, 4, 8} × sieci 0–4 = 75 punktów;
+  trafienie: oba cele w ±15%.
+- Ten sam test (6 komórek, Bonferroni po 6). Jeśli trafionych < 60% punktów — raportujemy jako niewykonalne, bez werdyktu.
+
+### Wynik P1 (2026-12-09, po obu poprawkach odczytu) — werdykt wg kryterium: **CZĘŚCIOWO**
+
+`results/p1_summary.md`, `results/p1_summary.json`. 10 protokołów w teście (≥ 5 komórek), 110 komórek, model: 3 sieci.
+
+| hipoteza | wynik | próg |
+|---|---|---|
+| H-V1 kolejność R_b (Spearman) | **ρ = 0.79** (p = 0.006) — przechodzi | ≥ 0.7 |
+| H-V2 poziom R_b | 6/10 protokołów w ±0.10 — **nie przechodzi** (o jeden protokół) | ≥ 2/3 |
+| H-V3 poziom R_w | 3/10 — **nie przechodzi** | ≥ 2/3 |
+| H-V4 kierunek separacji | **9/9** — przechodzi | wszystkie |
+
+Co z tego wynika:
+- **Model odtwarza jakościowo, nie ilościowo:** kolejność protokołów i to, że GC separują (R_b < R_in) przy każdym wejściu — tak; poziomy — nie.
+- **Główna rozbieżność to rzetelność R_w:** w modelu prawie stała między protokołami (0.33–0.49), w danych 0.29–0.58. Stąd R_b za niskie dla identycznych pociągów (R_in = 1: dane 0.59, model 0.34)
+  i za wysokie dla VariablePatterns o dużym nakładaniu (R_in 0.84–0.88: dane 0.26–0.27, model 0.31–0.40). Źródłem zmienności w modelu jest tylko zawodność włókien PP (p_rel 0.6), dobrana na jednym protokole.
+- **Częstotliwość GC:** model 3–4 Hz przy każdym protokole; dane 3–9 Hz, najwyżej w VariablePatterns (inny preparat, `GCandFS_yo_P10Hz_1`; salwy ~14.5 Hz).
+- **FS** (tylko VariablePatterns, n = 20): dane 17.7 Hz, model 14.5 Hz — każda FS modelu odpala dokładnie raz na salwę (R_w = 1.00 wobec 0.69–0.88 w danych).
+- **Cel FS w kalibracji v2–v4 (8.4 Hz) był błędny** (to były nagrania GC przypisane do FS przez błąd nazw plików). W protokole kalibracyjnym (10 Hz, R_in 0.75) FS nie nagrywano, więc częstotliwość FS
+  w punkcie kalibracji **nie jest ograniczona danymi**. Do sprawdzenia w P2: czy najlepszy punkt v4 zmienia się po usunięciu członu FS ze straty.
+- Konsekwencja dla artykułu: sekcja o skrawku zostaje, ale twierdzenia ograniczamy do kierunków i kolejności; rozbieżność R_w raportujemy jako ograniczenie modelu (źródło zmienności między powtórzeniami).
+
+### Wynik P3a i P3b (2026-12-10) — werdykt wg kryterium: **brak zależności, nierozstrzygające** (oba)
+
+`e1_regime_map/results/matched_slice_spatial_fs_af_summary.json`, `..._af_rate_summary.json`.
+
+**P3a (wyrównany odsetek aktywnych):** ważny — FS 9.8 Hz, 225/225 punktów trafionych. Żaden z 18 testów nieistotny (najmniejsze p = 0.077). Zmiany dec i disc na pełnym zakresie W 0 → 8:
+od −0.01 do +0.03, znaki mieszane. Równoważność ±0.10 w 16/18 komórkach; dwie komórki przy R_in 0.5 i odsetku 0.30 mają przedziały do ±0.12 — dlatego formalnie „nierozstrzygające”, a nie „brak efektu potwierdzony”.
+- **Porównanie z E1xs2 (wyrównana częstotliwość):** tam silniejsze hamowanie fazowe obniżało dec i disc we wszystkich 18 komórkach (−0.01…−0.10), ale podnosiło odsetek aktywnych.
+  Przy wyrównanym odsetku efekt znika. Spadek w E1xs2 był więc skutkiem zmiany odsetka aktywnych, nie hamowania — to samo co w reżimie z ciągłym tłem (E1′).
+- Lustrzany efekt: przy stałym odsetku silniejsze hamowanie fazowe obniża średnią częstotliwość (odsetek 0.45: 5.75 → 3.18 Hz; 0.30: 2.88 → 1.85 Hz).
+- Model skrawka nadal nie separuje przestrzennie: dec < 0 we wszystkich komórkach (−0.01 … −0.20), powtarzalność r_rep 0.98–1.00.
+
+**P3b (odsetek 0.30 i częstotliwość 3 Hz jednocześnie):** 59/75 trafionych (79% ≥ 60% — ważny). Żaden z 6 testów nieistotny; opisowo dec rośnie z W przy R_in 0.5 i 0.75
+(+0.065, +0.079; p = 0.31, 0.053), przy 0.9 bez zmian. Przy W = 8 trafione tylko 6/15 punktów (potrzebna salwa ~55 mV). Wniosek jak w P3a.
+
+**Dla artykułu:** zawężenie z E1xs2 („nierozstrzygające, zakłócone odsetkiem aktywnych”) zastępuje: przy wyrównanym odsetku hamowanie fazowe nie zmienia separacji przestrzennej w reżimie skrawka.
+Wkład nr 1 artykułu („to, co trzymamy stałe, decyduje”) dostaje drugi, niezależny przykład w reżimie skrawka.
+
+---
+
+## P2 — identyfikowalność wniosku o bloku tonicznym (kryteria zapisane 2026-12-10, PRZED uruchomieniem siatki)
+
+Zarzut recenzji: „więcej stopni swobody niż celów”. Pytanie: czy dane (7 par komórek przed/po gabazynie) **wymagają**, żeby gabazyna obniżała też hamowanie toniczne, czy da się to zastąpić silniejszym blokiem fazowym (Stell i Mody 2002: 200 nM → −71% fazowego, toniczne bez zmian).
+
+**Część A (bez nowych symulacji, zrobiona przed zapisaniem tej sekcji — ujawniam wynik):** strata kalibracji bez członu FS (cel 8.4 Hz był błędny). Najlepszy punkt v4 **bez zmian**
+(τ 8 ms, K_sd 2.5, blok toniczny 0.3, W_FS_GC 2; strata 0.025 zamiast 0.043), więc przewidywanie dla gabazyny stoi. Najlepszy punkt v4 z blokiem tonicznym 0: strata 0.190, ×FR 1.12.
+W siatce v3 bez członu FS punkty różniące się W_GC_FS i W_FS_FS mają prawie równą stratę (0.214–0.229) — te dwa parametry nie są ograniczone danymi GC (opisowo).
+
+**Część B (`grid_p2.py`):** siatka wokół punktu v4 (τ 8 ms, salwa 20 mV, PP→FS 0.5, GC→FS ≈ 0, FS→FS 1; sieć 0, 10 powtórzeń, protokół kalibracyjny):
+blok toniczny ∈ {0, 0.1, 0.2, 0.3, 0.4, 0.5} × blok fazowy ∈ {0.3, 0.71} × W_FS_GC ∈ {2, 4, 8, 12} × K_sd ∈ {2.5, 5} = 96 punktów. Strata jak w v4, **bez członu FS**.
+- **Profil:** dla każdego bloku tonicznego najmniejsza strata po pozostałych osiach.
+- **Bootstrap po komórkach:** 2000 losowań 7 par ze zwracaniem → cele (mediany FR, R_w, R_b przed i po, mediana ilorazów parami) → najlepszy punkt siatki dla każdego losowania.
+- **H-T1 (blok toniczny zidentyfikowany):** w ≥ 95% losowań najlepszy punkt ma blok toniczny > 0.
+- **H-T2 (alternatywa „tylko fazowy” wykluczona):** przy bloku tonicznym 0 żaden punkt (także blok fazowy 0.71 przy W_FS_GC do 12) nie daje mediany ×FR ≥ 1.43 (dolny kwartyl ilorazów w danych).
+- Konsekwencja zapisana z góry: jeśli H-T1 albo H-T2 nie przejdzie, artykuł mówi „dane nie rozstrzygają między blokiem tonicznym a silniejszym fazowym”, a przewidywanie podajemy dla obu wariantów.
+- Ograniczenie: jedna sieć (ziarno 0), jak w kalibracji; zmienność między sieciami nie jest w bootstrapie.
+
+### Wynik P2 (2026-12-10) — **H-T1 i H-T2 nie przechodzą: dane nie rozstrzygają między blokiem tonicznym a silniejszym blokiem fazowym**
+
+`results/p2_summary.json`, `results/logs/p2_analyze.log`. 96 punktów, strata bez członu FS.
+
+| blok toniczny | 0 | 0.1 | 0.2 | 0.3 | 0.4 | 0.5 |
+|---|---|---|---|---|---|---|
+| najmniejsza strata (profil) | 0.051 | 0.028 | **0.021** | 0.023 | 0.023 | 0.023 |
+| udział w bootstrapie (najlepszy punkt) | 11% | 22% | 11% | 31% | 19% | 6% |
+
+- **H-T1 nie przechodzi:** blok toniczny > 0 w 89% losowań (próg 95%). Profil jest płaski od 0.2 do 0.5; tylko 0 jest wyraźnie gorsze (strata 0.051 wobec 0.021), ale nie w 95% losowań.
+- **H-T2 nie przechodzi:** przy bloku tonicznym 0 i bloku fazowym 71% model daje ×1.59 (W_FS_GC 2, K_sd 2.5; strata 0.055) — tyle co dane (×1.6); przy W_FS_GC 12 nawet ×2.38.
+  Wcześniejsze zdanie „tylko fazowy daje najwyżej ×1.41” było prawdziwe **tylko przy założeniu, że gabazyna blokuje 30% fazowego** (jak w siatkach v1–v4).
+- Najlepszy punkt całej siatki: blok fazowy 0.71 + toniczny 0.2 (K_sd 5): ×1.57, strata 0.021 (wariant A z v4: 0.023–0.025).
+- **Zgodnie z konsekwencją zapisaną z góry:** artykuł mówi, że dane z 7 par nie rozstrzygają między (A) blokiem fazowym 30% + tonicznym 30% a (B) blokiem fazowym 71% bez tonicznego;
+  rozstrzygnąłby pomiar prądu tonicznego albo stopnia bloku IPSC przy 100 nM. Przewidywanie dla wariantu B: `predict_gabazine_phasic.py` → `results/prediction_gabazine_phasic71.json`
+  (liczone 2026-12-10, nadal przed jakimkolwiek kontaktem z danymi Oli i Kingi; wariant A zarejestrowany 2026-10-27 bez zmian).

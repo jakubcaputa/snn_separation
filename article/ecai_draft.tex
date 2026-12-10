@@ -69,7 +69,12 @@
         mode switch), its spiking recall, and the controlled evidence on what does \emph{not} help. Related work must
         be precise about this.
   \item \textbf{Approximations} still missing: forgetting factor for non-stationary streams, synaptic noise.
-  \item \textbf{MNIST without expansion:} equivalence holds only to $2\cdot10^{-3}$; conditioning suspected, not checked.
+  \item \textbf{Resolved 2026-12-09:} the $\leq2\cdot10^{-3}$ ``differences'' between circuit and ridge (MNIST, CUB-200,
+        ImageNet-R) were not numerical: predictions agree on every test sample (scores to $3\cdot10^{-15}$, condition
+        number 219 on MNIST); the circuit's final accuracy was averaged over tasks, ridge accuracy over all samples,
+        and these differ when classes have unequal test sizes.
+  \item \textbf{RanPAC numbers} for the variant without first-session adaptation are from a summary of the RanPAC
+        paper and must be checked against its Table~1 and Table~A4 before submission.
   \item \textbf{Venue.} ECAI 2027: abstract 26 April, paper 30 April 2027 (checked 2026-12-09); 7 pages + 2 pages of
         references; double-blind (anonymise authors, repository URL, self-citations in third person); template not
         yet published. ICML (late January, date not yet official) only with event-based results
@@ -114,7 +119,9 @@ active. \emph{Decorrelation} removes what patterns share and requires inhibition
 co-active. We show that the second ingredient, implemented by feedback inhibition with Hebbian plasticity, is exactly
 the matrix inverse of analytic continual learning, provided plasticity and recall use the circuit in different modes
 --- a separation long proposed for the hippocampus, where acetylcholine suppresses feedback during
-encoding~\cite{hasselmo2006}.
+encoding~\cite{hasselmo2006}. The algebra is that of recursive least squares~\cite{zhuang2022}; what is new is that no
+step of the learner computes an inverse, every plasticity rule is local and Hebbian, and the inversion is carried
+out by the dynamics of a spiking layer.
 
 \paragraph{Contributions.}
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
@@ -142,8 +149,11 @@ encoding~\cite{hasselmo2006}.
 \paragraph{Analytic continual learning.} With a frozen backbone, recursive least squares reproduces joint training
 exactly~\cite{zhuang2022}; streaming LDA keeps class means and a shared covariance~\cite{hayes2020}; RanPAC adds a
 random nonlinear projection and decorrelates prototypes with the Gram matrix~\cite{mcdonnell2023}; Fly-CL uses a
-sparse projection, top-$k$ and a streaming ridge classifier~\cite{zou2026}. Our circuit computes the same solution;
-the contribution is how.
+sparse projection, top-$k$ and a streaming ridge classifier~\cite{zou2026}. Our circuit computes the same solution,
+and we do not claim a more accurate learner. What these methods leave open is whether the operation they all rely on
+--- inverting a covariance or Gram matrix --- has a plausible neural implementation. Our answer is that it does not
+need to be stored or computed explicitly: two Hebbian rules store $X^\top X$ and $X^\top T$, and recurrent
+inhibition performs the inversion at recall, with spikes and a local firing rule.
 
 \paragraph{Inhibition and least squares.} Lateral inhibition with weights given by overlaps solves sparse
 approximation~\cite{rozell2008}; balanced spiking networks with fast recurrent inhibition track least-squares
@@ -222,7 +232,8 @@ $\|y_k-y^\ast\|\le\big(\tfrac{\kappa-1}{\kappa+1}\big)^k\|y^\ast\|$, where $y^\a
 $y_{k+1}-y^\ast=(I-\omega A)(y_k-y^\ast)$, and the eigenvalues of $I-\omega A$ lie in
 $[-\tfrac{\kappa-1}{\kappa+1},\tfrac{\kappa-1}{\kappa+1}]$ for this $\omega$.
 \end{proof}
-\noindent Since $A$ is symmetric positive definite with $\mu_{\min}\ge1$, recall always converges, and
+\noindent This is the standard bound for Richardson iteration on a symmetric positive definite system; we state it
+because it ties recall time to the regulariser. Since $\mu_{\min}\ge1$, recall always converges, and
 $\kappa\le1+\|X\|^2/\lambda$: the regulariser sets the recall time. On Split-CIFAR-100 (5 seeds, $N=2000$ and $10\,000$, $\kappa\approx1100$ and
 $6000$) the measured error stayed below the bound in all 50 cells, as it must. Accuracy converges much faster than
 the state: at $N=10\,000$ after 3000 steps the relative state error is still 0.23 but accuracy is 0.700 against
@@ -268,8 +279,10 @@ were written to a version-controlled file before the runs; we report the ones th
 
 \paragraph{Exactness.} Over 20 runs (10 seeds $\times$ 2 class orders) and $N\in\{0, 2000, 5000, 10\,000\}$, the
 circuit and closed-form ridge regression agree in accuracy to $3\cdot10^{-16}$ on Split-CIFAR-100, and the two class
-orders give identical results. The same holds on CIFAR-10 and Fashion-MNIST; on MNIST without expansion the
-difference reaches $2\cdot10^{-3}$ \todo{conditioning; check}.
+orders give identical results. The same holds on every other dataset: predictions coincide on every test sample
+(on MNIST without expansion, scores agree to $3\cdot10^{-15}$). Reported accuracies can still differ by up to 0.002
+on datasets with unequal class sizes (MNIST, CUB-200, ImageNet-R), only because final accuracy in the
+class-incremental protocol is averaged over tasks while ridge accuracy is computed over all test samples.
 
 \paragraph{Level.} Table~\ref{tab:main}: with $N=10\,000$ the circuit reaches 0.703, above joint training of the
 two-layer network, streaming LDA and every replay baseline. A sparse binary code with Hebbian prototypes --- the
@@ -280,7 +293,8 @@ sparsification-only route --- stays at the level of prototypes on raw features.
   \small
   \caption{\textbf{Split-CIFAR-100, class-incremental, final accuracy.} ResNet-18 features. Gradient-trained
   methods: 5 network seeds, 10 tasks. Analytic methods and ours do not depend on task order. Circuit rows: 10
-  projection seeds for $N\geq5000$, 20 runs otherwise.}
+  projection seeds for $N\geq5000$, 20 runs otherwise. $^\dagger$Output $S^\top x$; independent of $\lambda$, since
+  $S=X^\top T$.}
   \label{tab:main}
   \begin{tabular}{@{}lcc@{}}
     \toprule
@@ -300,7 +314,7 @@ sparsification-only route --- stays at the level of prototypes on raw features.
     \midrule
     \textbf{encode/recall circuit, $N=10\,000$} & none & \textbf{0.703} \\
     \quad $N=5000$ / $2000$ / no expansion & none & 0.685 / 0.658 / 0.622 \\
-    \quad no inhibition at recall ($N=10\,000$) & none & 0.346 \\
+    \quad no inhibition at recall$^\dagger$ ($N=10\,000$) & none & 0.346 \\
     online variant with learning rate, no expansion & none & 0.631 \\
     \bottomrule
   \end{tabular}
@@ -352,33 +366,28 @@ With a fixed firing probability, tuned at $N=2000$, the spiking network matches 
 (0.622 against 0.622 without expansion; 0.652 against 0.658 at $N=2000$; 10 seeds) but not at $N=10\,000$ (0.44
 against 0.706; two seeds): larger layers are more strongly coupled and too many units fire at once. Setting $p=c/\rho$, where
 $\rho$ is the largest eigenvalue of the normalised coupling matrix $D^{-1/2}(I+L)D^{-1/2}$, removes the problem
-(Table~\ref{tab:spike}): with $c$, the quantum and $\lambda$ tuned at $N=2000$ only, the spiking network is within
+: with $c$, the quantum and $\lambda$ tuned at $N=2000$ only, the spiking network is within
 0.003 of the exact solution at every size and reaches 0.701 at $N=10\,000$. $\rho$ grows linearly with $N$, so
 larger layers fire more sparsely: 27, 14 and 8 spikes per unit and image at $N=2000$, 5000 and 10\,000. All
 pre-registered criteria of both experiments were met. One further condition is necessary. Units must subtract their
 own mean drive (a homeostatic threshold): without it the expanded code has a strong common mode, the problem is
 poorly conditioned, and the spiking network reaches only 0.314 at $N=2000$ (difference 0.339, 10 of 10 seeds).
 
-\begin{table}[t]
+\begin{figure}[t]
   \centering
-  \small
-  \caption{\textbf{Spiking recall on Split-CIFAR-100,} $p=c/\rho$. Final accuracy after $T$ steps; 5 seeds.}
-  \label{tab:spike}
-  \begin{tabular}{@{}lccccc@{}}
-    \toprule
-    $N$ & exact & $T=300$ & $T=1000$ & $T=3000$ & spikes/unit \\
-    \midrule
-    2000 & 0.658 & 0.636 & 0.655 & 0.658 & 27 \\
-    5000 & 0.687 & 0.649 & 0.676 & 0.685 & 14 \\
-    10\,000 & 0.704 & 0.655 & 0.686 & 0.701 & 8 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
+  \includegraphics[width=\columnwidth]{figures/ecai-fig2-convergence.pdf}
+  \caption{\textbf{Convergence of recall on Split-CIFAR-100.} (a) Spiking network with the local firing rule
+  $p_i=c/r_i$ ($c$ tuned at $N=2000$); mean and range over 5 seeds; dotted: exact recall on the same seeds; legend:
+  spikes per unit and image at $T=3000$. (b) Rate dynamics: relative state error (solid), the bound of
+  Proposition~\ref{prop:conv} (dotted) and absolute loss of final accuracy (dashed), 5 seeds. Accuracy converges
+  long before the state.}
+  \label{fig:conv}
+\end{figure}
 
 \paragraph{A local firing rule.} $\rho$ is a global quantity. Each unit can instead use the sum of its own normalised
 inhibitory weights, $r_i=\sum_j |A_{ij}|/\sqrt{A_{ii}A_{jj}}$ with $A=I+L$, which stays at about $1.5\,\rho$ across
 sizes, and fire with probability $p_i=c/r_i$. With $c$ tuned at $N=2000$, the spiking network is within 0.001, 0.002
-and 0.005 of the exact solution at $N=2000$, 5000 and 10\,000 (pre-registered bound: 0.01).
+and 0.005 of the exact solution at $N=2000$, 5000 and 10\,000 (pre-registered bound: 0.01; Fig.~\ref{fig:conv}a).
 
 \paragraph{Transfer without re-tuning.} With the same two constants, tuned on CIFAR-100 with ResNet-18 features at
 $N=2000$, the spiking network at $N=10\,000$ and $T=3000$ is within 0.004 of the exact solution on the event-based
@@ -417,7 +426,10 @@ interneurons this loses 0.013 at $N=10\,000$ (0.691 against 0.704) and 0.033 at 
 Hebbian step on all data closes most of the gap (0.701) but needs a second pass; learning it on the first task only
 --- the version compatible with continual learning --- is no better than random weights (0.692; 0.673 against 0.675
 at 10\%), so that pre-registered prediction failed. A local rule that reaches the principal subspace in one pass
-remains open.
+remains open. In circuit terms, $K^{-1}$ is the same operation one level down: interneurons that inhibit each other
+with weights $K$ settle to $K^{-1}B^\top y$, so the inverse is again computed by recurrent inhibition, now among
+$k$ interneurons instead of $N$ units. We have not simulated this two-population recall with spikes; unlike
+Proposition~\ref{prop:conv}, its fixed point is a saddle point, so convergence is not guaranteed by the same argument.
 
 \subsection{Other datasets, backbones, and event-based input}
 \label{sec:more}
@@ -427,8 +439,11 @@ CIFAR-100, CUB-200 and ImageNet-R, of ViT-B/16 with ImageNet-21k weights, and on
 the input is spike counts in 70 channel groups and 20 time windows. The circuit improves on prototypes on every row, by 0.26 on the event-based data; the pre-registered margin of 0.05
 was met on the ImageNet-1k and event-based rows, for which it was registered. With ImageNet-21k features the average
 incremental accuracy is 0.936 on CIFAR-100 and 0.907 on CUB-200 (pre-registered: at least 0.90 and 0.87), against
-0.942 and 0.927 reported for RanPAC, which additionally adapts the backbone on the first task; we have not
-investigated the remaining gap. On CUB-200 these features leave little to gain over prototypes (0.907 against
+0.942 and 0.927 reported for RanPAC, which additionally adapts the backbone on the first task. Without that step
+RanPAC reports final accuracies of 0.890 (CIFAR-100), 0.887 (CUB-200) and 0.718 (ImageNet-R)~\cite{mcdonnell2023}
+\todo{verify against RanPAC Table~1 / Table~A4}; the circuit reaches 0.900, 0.885 and 0.691. The gap to published
+average accuracy is therefore the backbone adaptation, which a frozen-feature circuit does not attempt; ImageNet-R
+remains 0.027 lower, which we have not explained. On CUB-200 these features leave little to gain over prototypes (0.907 against
 0.896).
 
 A first version of this experiment taught us how to choose the regulariser. Selected for final accuracy,
@@ -437,8 +452,7 @@ outside the range published for the equivalent analytic learner ($0.827\pm0.04$)
 samples equals $N$, and accuracy after the second task collapsed to 0.17. Selecting $\lambda$ for the average over
 stages instead (a pre-registered re-run) leaves final accuracy unchanged within 0.004 in 15 of 16 cells --- the
 exception improved by 0.015 --- removes the collapse everywhere, and gives 0.813. All numbers in
-Table~\ref{tab:more} use this rule. With $N$ larger than the number of training samples (CUB-200, ImageNet-R) the
-circuit and closed-form ridge regression differ by up to 0.002 in accuracy \todo{conditioning; verify}.
+Table~\ref{tab:more} use this rule.
 
 \begin{table}[t]
   \centering
@@ -549,9 +563,9 @@ mode-switch criterion we pre-registered failed on two of three secondary dataset
 \bibitem{shen2024} Shen, J. et al. (2024). Efficient spiking neural networks with sparse selective activation for continual learning. \emph{AAAI}. \todo{authors}
 \bibitem{xu2026} \todo{authors} (2026). PS-SNN: pattern separation learning for expandable spiking neural networks in class-incremental learning. \emph{Sci. Rep.} doi:10.1038/s41598-026-42970-6.
 \bibitem{hayes2020} Hayes, T. L. \& Kanan, C. (2020). Lifelong machine learning with deep streaming linear discriminant analysis. \emph{CVPR Workshops}.
-\bibitem{zhuang2022} Zhuang, H. et al. (2022). ACIL: analytic class-incremental learning with absolute memorization and privacy protection. \emph{NeurIPS}. arXiv:2205.14922. \todo{authors}
+\bibitem{zhuang2022} Zhuang, H., Weng, Z., Wei, H., Xie, R., Toh, K.-A. \& Lin, Z. (2022). ACIL: analytic class-incremental learning with absolute memorization and privacy protection. \emph{NeurIPS}. arXiv:2205.14922.
 \bibitem{mcdonnell2023} McDonnell, M. D., Gong, D., Parvaneh, A., Abbasnejad, E. \& van den Hengel, A. (2023). RanPAC: random projections and pre-trained models for continual learning. \emph{NeurIPS}.
-\bibitem{hajizada2025} \todo{authors} (2025). Online continual learning on Intel Loihi 2 via a co-designed spiking neural network. arXiv:2511.01553.
+\bibitem{hajizada2025} Hajizada, E., Rager, D., Shea, T., Campos-Macias, L., Wild, A., H\"ullermeier, E., Sandamirskaya, Y. \& Davies, M. (2025). Online continual learning on Intel Loihi 2 via a co-designed spiking neural network. arXiv:2511.01553.
 \bibitem{hasselmo2006} Hasselmo, M. E. (2006). The role of acetylcholine in learning and memory. \emph{Curr. Opin. Neurobiol.} 16, 710--715.
 \bibitem{rozell2008} Rozell, C. J., Johnson, D. H., Baraniuk, R. G. \& Olshausen, B. A. (2008). Sparse coding via thresholding and local competition in neural circuits. \emph{Neural Computation} 20, 2526--2563.
 \bibitem{boerlin2013} Boerlin, M., Machens, C. K. \& Den\`eve, S. (2013). Predictive coding of dynamical variables in balanced spiking networks. \emph{PLOS Comput. Biol.} 9, e1003258.

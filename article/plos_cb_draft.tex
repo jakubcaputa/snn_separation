@@ -50,7 +50,11 @@ pattern separation in a slice-calibrated spiking model of the dentate gyrus}}
 % =============================================================================
 \section*{Open issues before submission (living list --- remove before submission)}
 {\small
-\noindent\textit{Last updated: 2026-11-15 (no new biological results since 2026-11-12; analyses P1--P8 not started;
+\noindent\textit{Last updated: 2026-12-10: P2 done --- the tonic-block conclusion is NOT identified (a 71\% phasic
+block alone reproduces gabazine); text revised, prediction computed for both variants. P3 done (matched active fraction: no dependence; Results updated); P8
+draft in \texttt{article/P8\_tabela\_testow.md}. 2026-12-09: P1 done (verdict: partial); two errors in reading the Madar recordings
+fixed (units in 22 GC files; files matched by name only, which mixed up 84 GC, 19 FS and 4 HMC recordings --- the seven
+calibration cells were not affected); the FS rate target used in calibration (8.4 Hz) was wrong. Earlier: 2026-11-15 (no new biological results since 2026-11-12; analyses P1--P8 not started;
 Discussion paragraph on structured inhibition now refers to the companion ML manuscript). Full plan with costs and order: \texttt{article/PLAN\_PUBLIKACJI.md}, Section 2.}
 
 \paragraph{Decisions.}
@@ -335,20 +339,40 @@ synaptic weights around the interneurons and three candidate explanations of the
 30\% did not change GC rates, because interneurons fired after GCs (10.4 against 8--9\,ms after the
 volley): phasic inhibition arrived too late. Stronger PP$\to$FS drive made interneurons fire first,
 as feedforward inhibition does in slices, and with weak GC$\to$FS and FS$\to$FS coupling the control
-condition matched the data in every measure. The gabazine effect, however, was matched only if the
-drug also reduced tonic inhibition by 30\%: with phasic inhibition blocked alone, the largest
-effect anywhere in the final grid was $\times1.41$ (best-fitting point $\times1.12$). Either
-\SI{100}{\nano\molar} gabazine also reduces tonic current in these slices, or --- since
-\SI{200}{\nano\molar} reduced phasic inhibition of dentate GCs by 71\% without affecting tonic
-inhibition \cite{stell2002} --- phasic inhibition in the model is too weak relative to tonic
+condition matched the data in every measure. With the drug modelled as a 30\% block of phasic inhibition, the
+gabazine effect was matched only if tonic inhibition was also reduced by 30\%: a phasic block alone gave at most
+$\times1.41$ (best-fitting point $\times1.12$). A stronger phasic block, as reported for \SI{200}{\nano\molar}
+\cite{stell2002} (71\%, tonic inhibition unaffected), reproduces the effect without any tonic block (see
+Identifiability below). Either \SI{100}{\nano\molar} gabazine also reduces tonic current in these slices, or it
+blocks phasic inhibition more strongly than 30\%, or phasic inhibition in the model is too weak relative to tonic
 inhibition. Heterogeneous excitability across GCs reproduced the cell-to-cell spread of the effect.
 Model GCs do not burst, so the increase in bursting after gabazine is not reproduced.
 
-\paragraph{Validation on recordings not used for calibration.} \todo{P1: $R_w$ and $R_b$ of the calibrated model
-against all 110 GCs across input sets and bin widths, and against FS and HMC recordings, without refitting.}
+\paragraph{Validation on recordings not used for calibration.} Without refitting, we ran the calibrated model on all
+twelve input protocols under which GCs were recorded \cite{madar2019} (110 cells, 3--13 per protocol) and compared
+medians over cells (\SI{10}{\milli\second} bins, 10 repeats) against criteria fixed before the run (S1 Table). The
+model reproduced the ordering of protocols by between-pattern similarity $R_b$ (Spearman $\rho=0.79$ over the 10
+protocols with at least five cells; criterion $\geq0.7$) and the sign of separation $R_{in}-R_b$ in all nine protocols
+with $R_{in}\geq0.5$, but not its level: $R_b$ was within 0.10 of the data in 6 of 10 protocols (criterion two thirds)
+and reliability $R_w$ in 3 of 10. The main discrepancy is reliability, which in the model varies little across
+protocols (0.33--0.49) and in the data ranges from 0.29 to 0.58; as a result the model underestimates $R_b$ for
+identical input trains ($R_{in}=1$: 0.34 against 0.59) and overestimates it for strongly overlapping variable patterns.
+The only source of trial-to-trial variability in the model, failure of perforant-path fibres, was set on one protocol.
+Model GCs fire 3--\SI{4}{\hertz} under every protocol; recorded GCs fire 3--\SI{9}{\hertz}, most under the
+variable-pattern protocols, which come from a different set of slices. FS cells (variable-pattern protocols only,
+$n=20$) fire at \SI{17.7}{\hertz} against \SI{14.5}{\hertz} in the model, where each FS cell fires exactly once per
+volley ($R_w=1.00$ against 0.69--0.88). By the pre-specified rule the model reproduces the input dependence of
+separation qualitatively but not quantitatively, and we restrict claims about the slice regime to directions.
+\todo{bins 20/50 ms and HMC: descriptive; add to S1 Table}
 
-\paragraph{Identifiability.} \todo{P2: loss profile over the tonic block fraction with the remaining parameters
-re-optimised; phasic-only alternative with stronger FS$\to$GC inhibition; bootstrap over the seven cells.}
+\paragraph{Identifiability.} The seven cell pairs do not decide between these explanations. Over a grid of tonic
+block fractions (0--0.5), phasic block fractions (0.3, 0.71), FS$\to$GC weights and GC heterogeneity, the loss
+profile was flat from a tonic block of 0.2 to 0.5 and higher, but not decisively so, at 0 (0.051 against 0.021). A
+71\% phasic block without any tonic block gave $\times1.59$ (data: $\times1.6$). Re-fitting to 2000 bootstrap
+resamples of the seven pairs selected a tonic block above zero in 89\% of resamples; our pre-registered criterion
+for identifiability was 95\%, and the criterion that the phasic-only alternative falls short of the data failed as
+well. We therefore report the prediction for both variants (S2 Text); a measurement of tonic current, or of the
+fraction of phasic IPSCs blocked, at the concentration used would decide between them.
 
 \begin{table}[htbp]
   \centering
@@ -356,7 +380,9 @@ re-optimised; phasic-only alternative with stronger FS$\to$GC inhibition; bootst
   \caption{\textbf{Slice regime: data and model.} Data: GCs before and after
   \SI{100}{\nano\molar} gabazine ($n=7$, $R_{in}=0.76$) and FS cells ($n=20$) \cite{madar2019};
   medians, \SI{10}{\milli\second} bins; rate change is the paired median ratio. Model: best calibrated
-  point, gabazine reducing phasic and tonic inhibition by 30\%.}
+  point, gabazine reducing phasic and tonic inhibition by 30\%. $^\ast$FS cells were recorded only under the
+  variable-pattern protocols; FS rate in the calibration protocol is not constrained by data, and the model value is for
+  the same variable-pattern protocols.}
   \label{tab:slice}
   \begin{tabular}{lcc}
     \toprule
@@ -364,7 +390,7 @@ re-optimised; phasic-only alternative with stronger FS$\to$GC inhibition; bootst
     \midrule
     GC rate, control [Hz]          & 3.0 & 3.0 \\
     GC $R_w$ / $R_b$, control      & 0.49 / 0.29 & 0.41 / 0.30 \\
-    FS rate [Hz]                   & 8.4 & 9.6 \\
+    FS rate [Hz]$^\ast$            & 17.7 & 14.5 \\
     GC rate change, gabazine       & $\times1.6$ (1.3--11) & $\times1.77$ (1.36--2.76) \\
     GC $R_w$ / $R_b$, gabazine     & 0.80 / 0.55 & 0.71 / 0.54 \\
     bursting after gabazine        & increases & no bursts \\
@@ -420,8 +446,17 @@ but it also raised the fraction of active GCs (e.g.\ 0.46 to 0.65 at \SI{6}{\her
 Fig.~\ref{fig:sliceSep}d), so the change cannot be attributed to inhibition; the pre-registered
 criterion was not met (inconclusive). A first version of this test was invalid because FS cells were
 silent under spatially restricted input; scaling the PP$\to$FS drive to its full-volley value
-restored FS rates (\SI{9.8}{\hertz}, Methods). \todo{P3: repeat at matched active fraction and with fraction
-and rate matched jointly}
+restored FS rates (\SI{9.8}{\hertz}, Methods).
+
+Matching the fraction of active GCs instead (0.20, 0.30 or 0.45; all 225 points matched) removed the effect: changes
+in dec and in repeat-referenced discriminability over the full range of $\Wfsgc$ were between $-0.01$ and $+0.03$,
+with mixed signs and no significant test (pre-registered criterion: no dependence; equivalence within $\pm0.10$
+was shown in 16 of 18 cells, so formally inconclusive). At a matched active fraction, stronger phasic inhibition
+instead lowered the mean rate (e.g.\ 5.8 to \SI{3.2}{\hertz} at a fraction of 0.45), the mirror image of the
+matched-rate test. Matching fraction and rate jointly, with volley amplitude as a second control (59 of 75 points
+matched; at $\Wfsgc=8$ only 6 of 15), gave the same answer (no dependence, inconclusive). Which quantity is held
+constant thus decides whether phasic inhibition appears to lower spatial separation in the slice regime, as it did
+in the background regime.
 
 \begin{figure}[htbp]
   \centering
@@ -454,13 +489,12 @@ cells and matching their mean rate are different constraints, and in the slice r
 inhibition changes one while the other is held fixed. Claims that inhibition ``improves
 separation'' should state which was matched.
 
-\paragraph{Tonic versus phasic inhibition.} Two independent lines point to tonic inhibition as the
-lever that matters: at matched activity, phasic inhibition did not change rate-based separation
-(consistent with \cite{engin2015}), and in the slice calibration the effect of low-dose gabazine
-could only be reproduced if tonic inhibition was also reduced. The latter is either a statement about
-the pharmacology of these slices or about the balance of inhibition in the model; the registered
-prediction and a measurement of tonic current under the same gabazine concentration can tell them
-apart.
+\paragraph{Tonic versus phasic inhibition.} At matched activity, phasic inhibition did not change rate-based
+separation in either regime (consistent with \cite{engin2015}), so in these measures the lever is the overall level
+of inhibition rather than its phasic component. In the slice calibration the effect of low-dose gabazine is
+reproduced either by an additional reduction of tonic inhibition or by a stronger phasic block than we first assumed;
+the seven recorded pairs do not decide between them. A measurement of tonic current and of the blocked fraction of
+phasic IPSCs under the same gabazine concentration would.
 
 \paragraph{Limitations.} The network is small (200 GCs) and uses point neurons without HIPP cells,
 dendrites or mossy fibre detonator synapses; most experiments ran in a background-driven regime that

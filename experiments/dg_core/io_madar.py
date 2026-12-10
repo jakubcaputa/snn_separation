@@ -62,8 +62,34 @@ def _index() -> dict:
     return idx
 
 
+@lru_cache(maxsize=1)
+def _by_name() -> dict:
+    out = {}
+    for p in glob.glob(os.path.join(DATA_DIR, '**', '*.ax*'), recursive=True):
+        out.setdefault(os.path.basename(p), []).append(p)
+    return out
+
+
 def local_path(original: str) -> str | None:
-    return _index().get(os.path.basename(original.replace('\\', '/')))
+    """Plik lokalny dla ścieżki z NameFiles.
+    2026-12-09: wcześniej szukano po samej nazwie pliku, a 67 nazw powtarza się w różnych folderach (np. „R0.975 002.axgd”
+    w GC1 i GC2 tego samego dnia) — różne komórki dostawały ten sam plik (gc_all: 84/110 nagrań z kolizją nazwy, FS 19/20, HMC 4/18;
+    kalibracja gc_before/after_gzn bez kolizji). Teraz wybieramy kandydata z najdłuższym wspólnym końcem ścieżki (data/komórka/plik);
+    remis albo zgodna tylko nazwa przy wielu kandydatach → None (nagranie zgłaszane jako brakujące)."""
+    parts = [x for x in original.replace('\\', '/').split('/') if x]
+    cands = _by_name().get(parts[-1], [])
+    if len(cands) <= 1:
+        return cands[0] if cands else None
+    def tail(p):
+        q = os.path.relpath(p, DATA_DIR).split(os.sep)
+        n = 0
+        while n < min(len(q), len(parts)) and q[-1 - n] == parts[-1 - n]:
+            n += 1
+        return n
+    score = sorted(((tail(p), p) for p in cands), reverse=True)
+    if score[0][0] >= 2 and score[0][0] > score[1][0]:
+        return score[0][1]
+    return None
 
 
 def parse_namefile(key_or_path: str) -> list[dict]:
@@ -113,7 +139,9 @@ def read_sweeps(path: str) -> tuple[np.ndarray, float]:
     n = min(len(v) for v in sw)
     V = np.stack([v[:n] for v in sw])
     units = str(r.header['signal_channels'][0]['units'])
-    if units.strip().lower() == 'v':
+    # 2026-12-09: 22 nagrania GC mają w nagłówku „mV”, a wartości w woltach (spoczynek ≈ −0.065) —
+    # wcześniej liczone jako komórki nieme. Napięcie błony nigdy nie mieści się w ±1 mV, więc to bezpieczny test.
+    if units.strip().lower() == 'v' or np.nanmax(np.abs(V)) < 1.0:
         V = V * 1e3
     return V, 1.0 / fs
 

@@ -63,7 +63,7 @@ i co z nią zrobiliśmy:
 | pytanie | odpowiedź | co zrobiliśmy |
 |---|---|---|
 | **B1** udział hamowania tonicznego (w modelu 74% hamowania GC) | za duży: −30% FS→GC ma dawać ~2× częstotliwość GC | kalibracja v1–v4: efekt gabazyny odtwarzamy tylko z blokiem tonicznym — model potwierdza uwagę, pytanie C1 niżej |
-| **B2** częstotliwość FS (~46 Hz) | 10–28 Hz; FS→FS w porządku | w reżimie salw FS 9.6 Hz (dane 8.4 Hz), FS→FS 1 |
+| **B2** częstotliwość FS (~46 Hz) | 10–28 Hz; FS→FS w porządku | w reżimie salw FS 9.6 Hz (dane FS tylko z innego protokołu: 17.7 Hz, model 14.5 Hz; dawne „8.4 Hz” — błąd odczytu, 2026-12-09), FS→FS 1 |
 | **B3** reżim kalibracji | **ex vivo**: wejście = salwy z protokołu; 50% AP u Madara dotyczy zsumowanego EPSC salwy | `dg_core/io_madar.py`, `dg_core/exvivo.py`, kalibracja v1–v4 |
 | nowe: R_w | mierzyć rzetelność odpowiedzi obok dekorelacji | R_w / R_b liczone jak u Madara, w kalibracji i przewidywaniu |
 

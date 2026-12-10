@@ -28,10 +28,35 @@ konferencja stacjonarna, Ateny 2–7.10.2027; powiadomienie 16.07.2027.
 | marzec | ostatnie poprawki; materiały dodatkowe (dodatek A, B) | P7 (licencja, DOI) — wymaga decyzji o upublicznieniu repo; pełny tekst | |
 | kwiecień | **abstrakt do 26.04, artykuł do 30.04** | wysyłka (kwiecień–maj; poślizg ok. 1–2 miesięcy względem planu z sek. 2.4) | |
 
+**Stan PLOS 2026-12-10:** P1 zrobione (werdykt „częściowo”: kolejność i kierunek separacji tak, poziom R_w nie), P3a/P3b zrobione (przy wyrównanym odsetku aktywnych brak efektu hamowania fazowego — efekt z E1xs2 znika),
+P8 w szkicu (`article/P8_tabela_testow.md`). Po drodze dwa błędy odczytu danych Madara (jednostki; przypisanie plików po samej nazwie) — poprawione; **cel FS 8.4 Hz w kalibracji był błędny** (prawdziwe FS: 17.7 Hz w innym protokole).
+Wyniki w `experiments/calib_exvivo/README.md` (sekcje „Druga poprawka odczytu”, „Wynik P1”, „Wynik P3a i P3b”) i w `plos_cb_draft.tex`. Następne: P2 (z usunięciem członu FS ze straty kalibracji), P4.
+
 **Decyzje dla użytkownika i promotora (nowe):**
 1. ICML 2027 (koniec stycznia): rekomenduję **rezygnację** — materiał jest solidny, ale nie „bardzo dobry” w sensie ICML (przełącznik trybu nie przeszedł kryterium, interneuronów nie umiemy uczyć w jednym przejściu), a termin zjadłby grudzień–styczeń potrzebny na PLOS.
 2. Mail do prof. Błasiak: nowy szkic z akapitem o kierunku z części ML i prośbą o spotkanie; czy ujawniać ten kierunek przed wysłaniem do ECAI (recenzja podwójnie ślepa — prywatny mail jej nie narusza, ale to decyzja promotora).
 3. Trzeci artykuł: plan zakłada dwa (PLOS + ECAI). Jeśli potrzebny trzeci, naturalny kandydat to wyniki negatywne o rzadkości i cztery kontrole (dziś dodatek A draftu ECAI) jako artykuł warsztatowy — nie planowany.
+
+### Recenzja draftu ECAI „w stylu recenzenta” (wklejona przez użytkownika 2026-12-09) — ocena krytyczna
+
+Ogólnie trafna; zgadza się z naszą recenzją wewnętrzną (dodatek R). Rozstrzygnięcia:
+
+| punkt recenzji | ocena | co robimy | koszt | kiedy |
+|---|---|---|---|---|
+| „RLS/ACIL w biologicznym opakowaniu” | **trafne, główne ryzyko** | przepisać wstęp i Related Work: wkład = realizacja bez odwracania macierzy, lokalna reguła impulsowa z progiem homeostatycznym, testy hipotez (tryby vs rzadkość); Prop. 2 jako uwaga, nie „wynik” (to podręcznikowe oszacowanie) | 1–2 dni tekstu | styczeń |
+| „Spiking Layer” w tytule obiecuje za dużo | trafne | zmiana tytułu na np. „…in a Dentate-Gyrus-Like Layer with Spiking Recall” — **decyzja użytkownika** | — | styczeń |
+| K⁻¹ w interneuronach niewyjaśnione | trafne | akapit: K⁻¹ liczy rekurencyjne hamowanie między interneuronami (k × k zamiast N × N), uczciwie: to wciąż odwracanie, tylko mniejsze | pół dnia | styczeń |
+| rozbieżności 2·10⁻³ (MNIST, CUB, ImageNet-R) | trafne, tanie | uwarunkowanie A i porównanie dwóch rozwiązań zamkniętych (Cholesky vs rozkład własny); jeśli różnica tego samego rzędu — jedno zdanie | pół dnia | styczeń |
+| wiersz „bez hamowania” w tab. 1 ze starego λ | **nietrafne** | czytnik S = XᵀT nie zależy od λ (`run_e52.py:83`, `Hte @ S`), więc ten wiersz nie zależy od reguły wyboru λ — dopisać przypis | minuty | styczeń |
+| 0.703 (10 ziaren) vs 0.704 (5 ziaren) | trafne, drobne | jasne oznaczenie „dokładne rozwiązanie na tych samych ziarnach” w tabelach impulsowych | minuty | styczeń |
+| luka do RanPAC na IN-21k | **trafne i tanie do zamknięcia** | RanPAC podaje ablację „bez fazy 1” (bez adaptacji sieci). Wg streszczenia artykułu (**liczby niezweryfikowane — sprawdzić Tabelę 1 i A4 w PDF**): ACC końcowa CIFAR-100 0.890, ImageNet-R 0.718, CUB 0.887 (albo 0.899 w A4); bez projekcji: 0.870 / 0.676 / 0.868. Nasze (E5.2f, N = 10 000 / bez ekspansji): 0.900 / 0.691 / 0.885 i 0.881 / 0.655 / 0.866. Jeśli się potwierdzi: na CIFAR-100 i CUB jesteśmy na poziomie RanPAC bez fazy 1, luka w Ā to adaptacja sieci; ImageNet-R 0.02–0.03 niżej (do wyjaśnienia: przetwarzanie obrazów, wybór λ po zadaniu). Uruchamianie kodu RanPAC niepotrzebne, a zgodność „do trzeciego miejsca” jest nierealna (inne przetwarzanie obrazów) | godzina | styczeń |
+| za mało wykresów | trafne, ale **limit 7 stron** | jeden wykres zbieżności (ACC i błąd stanu vs T, ograniczenie z Prop. 2, impulsy na jednostkę) **zamiast** tabeli impulsowej, nie obok niej; dane już są (E5.4b, E5.7) | 1 dzień | luty, po kompilacji i pomiarze długości |
+| higiena formalna, anonimizacja | trafne | było w planie | — | luty–marzec |
+| odporność: szum w L, opóźnienie hamowania o 1 krok | rozsądne, drugorzędne | mały eksperyment z prereg, jeśli zostanie czas | 1–2 dni | luty |
+| odtwarzanie impulsowe z interneuronami | **ostrożnie** | układ jednostki + interneurony z K⁻¹ to układ siodłowy, nie dodatnio określony — lokalna reguła strzelania nie ma gwarancji zbieżności; to problem badawczy z niepewnym wynikiem | kilka dni, ryzyko | tylko jeśli luty–marzec pozwolą |
+| współczynnik zapominania | poza zakresem | zostaje w ograniczeniach | — | — |
+
+Recenzja pomija dwie rzeczy: **limit 7 stron** (draft po dodaniu rysunku jest raczej dłuższy — trzeba zmierzyć po kompilacji, zanim dodamy cokolwiek) i to, że **wszystkie poprawki ECAI mieszczą się w styczniu–lutym**, więc nie kolidują z P1–P3 do artykułu PLOS (grudzień).
 
 ---
 
