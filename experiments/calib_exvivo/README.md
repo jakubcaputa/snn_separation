@@ -316,3 +316,27 @@ blok toniczny ∈ {0, 0.1, 0.2, 0.3, 0.4, 0.5} × blok fazowy ∈ {0.3, 0.71} ×
 - **Zgodnie z konsekwencją zapisaną z góry:** artykuł mówi, że dane z 7 par nie rozstrzygają między (A) blokiem fazowym 30% + tonicznym 30% a (B) blokiem fazowym 71% bez tonicznego;
   rozstrzygnąłby pomiar prądu tonicznego albo stopnia bloku IPSC przy 100 nM. Przewidywanie dla wariantu B: `predict_gabazine_phasic.py` → `results/prediction_gabazine_phasic71.json`
   (liczone 2026-12-10, nadal przed jakimkolwiek kontaktem z danymi Oli i Kingi; wariant A zarejestrowany 2026-10-27 bez zmian).
+
+---
+
+## P4 — miary informacyjne (kryteria zapisane 2026-12-18, PRZED symulacjami)
+
+Zarzut recenzji: „wyniki opierają się na jednej rodzinie miar (korelacji)”. Pytanie: czy „separacja przez szum” (E1x) znika w miarach informacyjnych Birda, Cuntza i Jedlicki (2024)?
+
+**Implementacja własna** (`p4_info.py`), wg definicji z artykułu, a nie oryginalny toolbox w Matlabie. Różnice, do podania w Methods: kod tylko „przestrzenny” (słowo = 5 pociągów w jednym przedziale);
+informacja w bit/s, maksimum po przedziałach {10, 20, 50, 100 ms} i opóźnieniach {0, 5, 10, 15 ms}; odjęte obciążenie (5 losowych przesunięć cyklicznych); redundancja **ze znakiem** R_X − R_Y
+(w trybie dokładnym toolboxa `RR_function.m` zwraca wartość bezwzględną, więc wzrost redundancji wygląda jak jej spadek). Sprawdzone na danych o znanej odpowiedzi (`--selftest`): wyjście niezależne I ≈ 0, przerzedzanie obniża I monotonicznie.
+*Niesprawdzone podejrzenie (tylko z czytania kodu, nieuruchomione):* estymator Kozachenki–Leonenki w `estimate_MI.m` mnoży wektor n×1 przez 1×n, co w Matlabie ≥ R2016b daje macierz n×n. Nie używamy go i nic o nim nie twierdzimy w artykule.
+
+- **Model:** te same wyrównane punkty co w E1x (K_GC z `matched_slice`, R_in 0.75), częstotliwość {1.5, 3, 6} Hz × W_FS_GC {0, 8} × sieci 0–4 = 30 warunków.
+  Wejście: 5 skorelowanych pociągów 10 Hz po 60 s (30 niezależnych odcinków po 2 s), 5 powtórzeń; 20 losowych GC (> 0.2 Hz) na warunek; mediana po komórkach.
+- **H-B1 (separacja przez szum):** przy 1.5 Hz, W 0 → 8: indeks R_in − R_b rośnie w ≥ 4/5 sieci, a I maleje w ≥ 4/5 sieci.
+- **H-B2:** przy 6 Hz I rośnie w ≥ 4/5 sieci (zgodnie z R_w w E1x).
+- **H-B3 (kontrola z tasowaniem czasów impulsów):** w każdym warunku indeks R_in − R_b wyższy niż dla prawdziwej odpowiedzi, a I < 10% prawdziwej.
+- Opisowo: Y_M = rzadkość · I, Y_R = (R_X − R_Y) · I, 3 Hz, czy Y_M i Y_R same nagradzają ciszę.
+- Konsekwencja: jeśli H-B1 nie przejdzie, „separację przez szum” ograniczamy w artykule do miar korelacyjnych.
+
+**Poprawka P4 (2026-12-18, po obejrzeniu sieci 0 i części 1, PRZED nowymi przebiegami).** Wartości K_GC wzięte z E1x nie wyrównują częstotliwości na nowym bodźcu (5 pociągów × 60 s): przy celu 1.5 Hz wyszło
+0.99 / 1.70 Hz (W 0 / 8, sieć 0) i 1.04 / 1.66 Hz (sieć 1). Porównanie mierzyłoby aktywność, więc te przebiegi (`results/p4/`) są **nieważne**. Widziałem ich wyniki: I przy W = 8 wyższe przy 1.5 Hz (7.3 → 14.3 bit/s),
+co przy wyższej częstotliwości nic nie mówi o hamowaniu. Zmiana: bisekcja K_GC na tym samym bodźcu (±4%), wyniki w `results/p4b/`. Warunek ważności: częstotliwości W 0 i W 8 różnią się ≤ 10% (pary niespełniające odpadają z liczenia;
+przy < 4 ważnych sieciach test nierozstrzygający). **Hipotezy H-B1–H-B3 i progi bez zmian.**

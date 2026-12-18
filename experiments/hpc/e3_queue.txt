@@ -1,0 +1,5 @@
+(cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 0 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+(cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 1 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+(cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 2 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+(cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 3 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+(cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 4 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)

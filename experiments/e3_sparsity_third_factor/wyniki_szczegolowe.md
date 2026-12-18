@@ -1122,3 +1122,21 @@ Ograniczenie zachodzi wszędzie. Dokładność zbiega znacznie szybciej niż sta
 | 10 000 | 0.703 (0.0019; 0.700–0.706) | 0.792 | 0.704 |
 
 W artykule: tabela 1 i streszczenie podają 0.703 (10 ziaren); porównania „impulsowa wobec dokładnej” zostają przy 0.704, bo liczono je na ziarnach 0–4.
+
+### 16. Seria E6 — piloty do artykułu ECAI (2026-12-18; eksploracyjne, walidacja, bez prereg)
+
+**Pilot E6.1 — λ jako wzmocnienie przy odtwarzaniu** (`pilots/pilot_e61_gain.py`, `results/pilot_e61/`; 11 zestawów cech × N ∈ {0, 2000}, 10 etapów). Średnia (najgorsza) strata Ā wobec λ strojonego na zestawie:
+jedno λ = 316 dla wszystkich **0.0013 (0.0087)**; dof/n = 0.17 0.0023 (0.0123), z innych zbiorów 0.0026; GCV 0.0037 (0.0102); tr(C)/(Nλ) 0.0051; dof/N 0.0080; moc |y|²/|x|² 0.0124. Wyrocznia (najlepsze λ na każdym etapie): zysk tylko 0.0029.
+**Wniosek: reguła homeostatyczna nic nie daje** — stałe λ jest lepsze od każdej z nich, a dobór λ na etapach ma mały pułap. Pomysł na wynik główny odpada. Zostaje użyteczna obserwacja: cechy standaryzowane → jedno λ bez strojenia na zbiór.
+
+**Pilot E6.2 — LIF** (`pilots/pilot_e62_lif.py`; cifar100f, jedno ziarno, T = 3000, średnia z drugiej połowy okna; a = przeciek na krok):
+
+| | dokładne | a = 0 | 1e-4 | 1e-3 | 1e-2 | a = 1e-3 i opóźnienie 1 / 2 / 5 kroków |
+|---|---|---|---|---|---|---|
+| N = 2000 | 0.640 | 0.640 | 0.638 | 0.635 | 0.599 | 0.634 / 0.627 / 0.618 |
+| N = 10 000 | 0.684 | 0.675 | 0.670 | 0.658 | 0.607 | 0.661 / 0.656 / 0.637 |
+
+Błąd wag L (N = 2000, a = 1e-3), dokładne rozwiązanie na zaburzonej macierzy → sieć impulsowa: szum 5% **0.042 → 0.622**; 10% 0.029 → 0.557; 20% 0.015 → 0.423; 8 bitów 0.629 → 0.639; 6 bitów **0.010 → 0.533**; 4 bity 0.016 → 0.301.
+Nie wiadomo jeszcze, czy odporność daje próg i impulsy, czy samo przerwanie dynamiki, przeciek albo brak dodatkowej regularyzacji — kontrole w `pilots/pilot_e63_robust.py` (w kolejce).
+
+To samo przy N = 10 000 (dokładne bez zaburzeń 0.684; sieć impulsowa a = 1e-3: 0.658): szum 20% 0.013 → **0.629**; 8 bitów 0.019 → **0.660**; 6 bitów 0.006 → **0.652**; 4 bity 0.033 → 0.543. Odporność jest większa niż przy N = 2000.

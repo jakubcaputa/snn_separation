@@ -60,8 +60,8 @@
   \item \textbf{Title} changed on 2026-11-15 to centre on the equivalence (alternatives in a comment above
         \texttt{\textbackslash title}). Negative results on sparsity shortened to one paragraph and one table;
         details in Appendix~A.
-  \item \textbf{Benchmarks.} ImageNet-21k ViT features added (E5.2f): 0.006 below RanPAC on CIFAR-100, 0.02--0.03
-        below on CUB-200; the gap is not explained. No reference number recorded for ImageNet-R.
+  \item \textbf{Benchmarks.} ImageNet-21k ViT features added (E5.2f): average accuracy 0.006 below RanPAC on
+        CIFAR-100, 0.02--0.03 below on CUB-200 (other split in the RanPAC paper); not explained.
   \item \textbf{Convergence bound} (Proposition 2) confirmed on test seeds (E5.7); it is loose for accuracy, and we
         have no bound on accuracy itself.
   \item \textbf{Novelty.} The algebra is recursive least squares~\cite{zhuang2022}; an inhibition-matrix reading of the
@@ -73,8 +73,11 @@
         ImageNet-R) were not numerical: predictions agree on every test sample (scores to $3\cdot10^{-15}$, condition
         number 219 on MNIST); the circuit's final accuracy was averaged over tasks, ridge accuracy over all samples,
         and these differ when classes have unequal test sizes.
-  \item \textbf{RanPAC numbers} for the variant without first-session adaptation are from a summary of the RanPAC
-        paper and must be checked against its Table~1 and Table~A4 before submission.
+  \item \textbf{RanPAC numbers} checked against the paper (2026-12-18). Caveats kept in the text: different CUB-200
+        split, lower prototype accuracy of our ImageNet-R features. Table~A4 of that paper gives 0.899 instead of 0.887
+        for CUB-200. The 0.942 / 0.927 averages come from the Fly-CL paper; check there whether they include first-task
+        adaptation before explaining the 0.006 and 0.02 gaps. RanPAC's ResNet-50
+        numbers use other weights (IMAGENET1K\_V2; ours: V1) and are not compared.
   \item \textbf{Venue.} ECAI 2027: abstract 26 April, paper 30 April 2027 (checked 2026-12-09); 7 pages + 2 pages of
         references; double-blind (anonymise authors, repository URL, self-citations in third person); template not
         yet published. ICML (late January, date not yet official) only with event-based results
@@ -150,7 +153,9 @@ out by the dynamics of a spiking layer.
 exactly~\cite{zhuang2022}; streaming LDA keeps class means and a shared covariance~\cite{hayes2020}; RanPAC adds a
 random nonlinear projection and decorrelates prototypes with the Gram matrix~\cite{mcdonnell2023}; Fly-CL uses a
 sparse projection, top-$k$ and a streaming ridge classifier~\cite{zou2026}. Our circuit computes the same solution,
-and we do not claim a more accurate learner. What these methods leave open is whether the operation they all rely on
+and we do not claim a more accurate learner. RanPAC already stores the same two sums, $X^\top X$ and $X^\top T$,
+notes that they do not depend on task order, and describes the inverse as decorrelating the prototypes; it then
+inverts the matrix numerically after every task. What these methods leave open is whether the operation they all rely on
 --- inverting a covariance or Gram matrix --- has a plausible neural implementation. Our answer is that it does not
 need to be stored or computed explicitly: two Hebbian rules store $X^\top X$ and $X^\top T$, and recurrent
 inhibition performs the inversion at recall, with spikes and a local firing rule.
@@ -439,11 +444,15 @@ CIFAR-100, CUB-200 and ImageNet-R, of ViT-B/16 with ImageNet-21k weights, and on
 the input is spike counts in 70 channel groups and 20 time windows. The circuit improves on prototypes on every row, by 0.26 on the event-based data; the pre-registered margin of 0.05
 was met on the ImageNet-1k and event-based rows, for which it was registered. With ImageNet-21k features the average
 incremental accuracy is 0.936 on CIFAR-100 and 0.907 on CUB-200 (pre-registered: at least 0.90 and 0.87), against
-0.942 and 0.927 reported for RanPAC, which additionally adapts the backbone on the first task. Without that step
-RanPAC reports final accuracies of 0.890 (CIFAR-100), 0.887 (CUB-200) and 0.718 (ImageNet-R)~\cite{mcdonnell2023}
-\todo{verify against RanPAC Table~1 / Table~A4}; the circuit reaches 0.900, 0.885 and 0.691. The gap to published
-average accuracy is therefore the backbone adaptation, which a frozen-feature circuit does not attempt; ImageNet-R
-remains 0.027 lower, which we have not explained. On CUB-200 these features leave little to gain over prototypes (0.907 against
+0.942 and 0.927 reported for RanPAC in~\cite{zou2026}. RanPAC can also adapt the backbone on the
+first task; its authors report final accuracy without that step (Table~1 of~\cite{mcdonnell2023}; ten tasks,
+projection size 10\,000): 0.890 on CIFAR-100, 0.718 on ImageNet-R and 0.887 on CUB-200, against 0.922, 0.779 and
+0.903 with it. The circuit reaches 0.900, 0.691 and 0.885. On CIFAR-100 the circuit is thus at the level of RanPAC
+without adaptation, and below the method with adaptation, which a frozen-feature circuit does not attempt. On
+ImageNet-R it
+is 0.027 lower; plain prototypes on our features are also lower there (0.563 against 0.612), so features or
+preprocessing differ before any learning. CUB-200 is not a like-for-like comparison: we use the standard split (5994
+training images), RanPAC one with 9430. On CUB-200 these features leave little to gain over prototypes (0.907 against
 0.896).
 
 A first version of this experiment taught us how to choose the regulariser. Selected for final accuracy,
@@ -541,7 +550,7 @@ fall back on weak inhibition.
 
 \paragraph{Limitations.} Features come from a frozen pretrained backbone, or from spike counts in fixed windows for
 the event-based data. The solution is that of existing analytic learners, not better; with ImageNet-21k features it
-is 0.006--0.02 below the best published numbers, which use steps we do not have. Inhibition is all-to-all, or routed
+is on average over stages 0.006--0.03 below the best published numbers on CIFAR-100 and CUB-200. Inhibition is all-to-all, or routed
 through interneurons that are either obtained by eigendecomposition or have random input weights at a cost of about
 0.013; we found no one-pass local rule that does better. Recall needs thousands of steps at $N=10\,000$, and our
 bound concerns the state of the layer, not accuracy. Spiking recall uses signed neuron pairs and instantaneous

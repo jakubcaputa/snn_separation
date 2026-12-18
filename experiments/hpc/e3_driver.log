@@ -628,3 +628,14 @@ sbatch: error: Improperly formed environment variable (STEPS=(module load MATLAB
 18:25:05 submitted 3625569: (bash /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.sh > /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/calib_exvivo/results/logs/matlab_test.log 2>&1 || true)
 18:26:05 finished 3625569:  COMPLETED   00:00:35 
 18:26:05 queue empty
+16:23:13 submitted 3645833: python pilots/pilot_e61_gain.py --N 0 2000 > results/logs/pilot_e61.log 2>&1
+16:26:43 finished 3645833:  COMPLETED   00:00:31 
+16:26:43 submitted 3645838: python pilots/pilot_e62_lif.py > results/logs/pilot_e62.log 2>&1
+16:44:16 finished 3645838:  COMPLETED   00:17:18 
+16:44:16 submitted 3645860: python pilots/pilot_e61_gain.py --N 10000 > results/logs/pilot_e61b.log 2>&1
+16:49:16 finished 3645860:  COMPLETED   00:03:52 
+16:49:16 submitted 3645871: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 0 --jobs 16 >> calib_exvivo/results/logs/p4_run.log 2>&1)
+17:26:18 finished 3645871:  COMPLETED   00:30:15 
+17:26:18 submitted 3646071: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 1 --jobs 16 >> calib_exvivo/results/logs/p4_run.log 2>&1)
+17:50:50 finished 3646071: CANCELLED+   00:22:33 
+17:50:50 submitted 3646107: python pilots/pilot_e63_robust.py > results/logs/pilot_e63.log 2>&1

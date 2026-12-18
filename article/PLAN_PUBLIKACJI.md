@@ -37,6 +37,43 @@ Wyniki w `experiments/calib_exvivo/README.md` (sekcje „Druga poprawka odczytu�
 2. Mail do prof. Błasiak: nowy szkic z akapitem o kierunku z części ML i prośbą o spotkanie; czy ujawniać ten kierunek przed wysłaniem do ECAI (recenzja podwójnie ślepa — prywatny mail jej nie narusza, ale to decyzja promotora).
 3. Trzeci artykuł: plan zakłada dwa (PLOS + ECAI). Jeśli potrzebny trzeci, naturalny kandydat to wyniki negatywne o rzadkości i cztery kontrole (dziś dodatek A draftu ECAI) jako artykuł warsztatowy — nie planowany.
 
+### Plan podniesienia wartości artykułu ECAI — seria E6 (2026-12-18; decyzja użytkownika: ECAI i PLOS równolegle)
+
+**Cel:** odpowiedzieć na „to jest RLS z historią”. Nie da się tego zrobić lepszą dokładnością (rozwiązanie jest to samo), więc szukamy własności, których postać z zapisaną odwrotnością (RLS/ACIL) nie ma,
+i realizmu, o który zapyta recenzent SNN. Zasada jak dotąd: pilot na walidacji → kryteria w `prereg.md` → przebieg potwierdzający; wynik negatywny też raportujemy.
+
+| # | eksperyment | co daje artykułowi | koszt | status |
+|---|---|---|---|---|
+| **E6.1** | **λ jako wzmocnienie hamowania przy odtwarzaniu.** L = C/λ, więc regularyzację można zmieniać bez ponownego uczenia (RLS ma λ wbudowane w odwrotność). Czy jedna homeostatyczna nastawa (bez etykiet) zastępuje strojenie λ na każdym zbiorze, N i etapie? Odniesienia: λ strojone, jedno λ dla wszystkich, GCV | kandydat na **nowy wynik główny**: trzeci czynnik jako wzmocnienie, brak strojenia na zbiór, brak załamania przy n ≈ N | 1–2 dni | pilot w kolejce |
+| **E6.2** | **Neurony LIF** (przeciek) przy odtwarzaniu + opóźnienie hamowania, szum wag, kwantyzacja do 8/6/4 bitów | zamyka „to nie są neurony LIF” i „zbyt sterylny model”; kwantyzacja = argument sprzętowy | 1–2 dni | pilot w kolejce |
+| **E6.3** | Kodowanie impulsami symulowanych LIF zamiast liczb Poissona; całość LIF od początku do końca (CIFAR-100, SHD) | „spiking” w tytule obronione w całości | 1 dzień | po E6.2 |
+| **E6.4** | Rachunek kosztu: operacje synaptyczne i pamięć wobec RLS/RanPAC | recenzent o to zapyta; **wynik jest dla nas niekorzystny przy odtwarzaniu** i trzeba go podać samemu | pół dnia | szacunek niżej |
+| **E6.5** | Weryfikacja liczb RanPAC bez fazy 1 w Tabeli 1 / A4 | zamienia lukę w argument | godzina | **zrobione 2026-12-18** (tekst od użytkownika), niżej |
+
+**E6.4, szacunek (N = 10 000, C = 100, z istniejących wyników):** odtworzenie jednego obrazu to ok. 12 impulsów × 10⁴ jednostek × 10⁴ synaps ≈ 1.2·10⁹ operacji; gotowy klasyfikator ridge: N·C = 10⁶ mnożeń.
+Uczenie na jednej próbce: N² = 10⁸ (tyle samo rzędu co aktualizacja RLS), bez odwracania macierzy (N³ = 10¹²). Obwód jest więc ok. 1000× droższy przy odtwarzaniu niż zapisany klasyfikator;
+zysk to lokalność i brak odwrotności, nie energia. **Nie wolno pisać o „energooszczędności”.** Interneurony (k = 1000) zmniejszają liczbę synaps 5 razy.
+
+**E6.5, wynik (Tabela 1 RanPAC, ACC końcowa, T = 10, M = 10 000; nasze: ViT IN-21k, N = 10 000):**
+
+| | RanPAC pełny | RanPAC bez fazy 1 | nasz obwód | RanPAC bez projekcji i fazy 1 | nasz, N = 0 | NCM RanPAC / nasz |
+|---|---|---|---|---|---|---|
+| CIFAR-100 | 0.922 | 0.890 | **0.900** | 0.870 | 0.881 | 0.834 / 0.862 |
+| ImageNet-R | 0.779 | 0.718 | 0.691 | 0.676 | 0.655 | 0.612 / 0.563 |
+| CUB-200 (**inny podział**: 9430 / 2358 wobec naszych 5994 / 5794) | 0.903 | 0.887 (A4: 0.899) | 0.885 | 0.868 | 0.866 | 0.851 / 0.865 |
+
+Luka na ImageNet-R jest już w samych cechach (NCM niżej o 0.05), nie w obwodzie. **Trzy rzeczy z tego artykułu osłabiają nasze roszczenia i są teraz w tekście:** RanPAC przechowuje te same sumy (G, C),
+sam zauważa niezależność od kolejności i sam nazywa odwrotność dekorelacją prototypów. Dodatkowo: stałe λ = 100 daje u nich 0.888 (Tabela A5) wobec 0.890 ze strojeniem, więc „jedno λ wystarcza” (pilot E6.1) nie jest nową obserwacją;
+a ponieważ RanPAC trzyma G, a nie odwrotność, λ może zmieniać przy odtwarzaniu — argument „λ bez ponownego uczenia” działa tylko wobec ACIL/RLS.
+
+**Czego nie robimy i dlaczego:** odtwarzanie impulsowe z interneuronami (układ siodłowy, niepewna zbieżność); współczynnik zapominania (zmienia tezę); nowe zbiory DVS (wymagają wytrenowania sieci SNN jako ekstraktora; wrócić, jeśli E6.1 nie wyjdzie).
+
+**Po pilotach (2026-12-18, `wyniki_szczegolowe.md` sek. 16):** E6.1 **odpada jako wynik główny** (jedno stałe λ = 316 lepsze od każdej reguły homeostatycznej; strata 0.0013 Ā do strojonego).
+**Nowy kandydat, E6.6 — odporność odtwarzania impulsowego na błąd wag hamujących:** przy wagach 8-bitowych i N = 10 000 dokładne rozwiązanie spada do 0.02, sieć LIF ma 0.66; przy szumie 20% 0.01 wobec 0.63.
+Warunek użycia: kontrole w `pilots/pilot_e63_robust.py` (dodatkowa przekątna, dynamika liniowa z przerwaniem i przeciekiem, zaszumiona odwrotność RLS, zaszumiony klasyfikator W). Potem prereg i potwierdzenie na zbiorze testowym.
+
+**Bramka (pierwotna, rozstrzygnięta: E6.1 nie przechodzi):** po pilotach. Jeśli jedna nastawa traci ≤ 0.01 Ā do λ strojonego na zbiorach, na których jej nie dobierano → E6.1 do tekstu głównego i streszczenia. Jeśli nie → E6.1 w dodatku, a ciężar na E6.2–E6.3.
+
 ### Recenzja draftu ECAI „w stylu recenzenta” (wklejona przez użytkownika 2026-12-09) — ocena krytyczna
 
 Ogólnie trafna; zgadza się z naszą recenzją wewnętrzną (dodatek R). Rozstrzygnięcia:
