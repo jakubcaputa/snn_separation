@@ -99,6 +99,9 @@ class DGConfig:
     # raportowałaby częstotliwości policzone dla innego neuronu niż ten,
     # dla którego wyliczyła próg.
     b_gc: float = B_GC
+    # P6 (2026-12-18): drugi model neuronu GC. 'izh' = domyślnie, bez zmian; 'lif' = całkująco-przeciekowy
+    # (τ_m 3 ms wg adnotacji Madara, E_L −70, próg −50, reset −65 mV; K_GC przesuwa spoczynek o ~1 mV na jednostkę, jak w izh).
+    gc_model: str = 'izh'
 
     # Kalibracja ex vivo (2026-10-27): stała czasowa IPSC na GC (domyślnie TAU_IN_GC = 8 ms,
     # jak dotąd) i zróżnicowanie pobudliwości GC — K per neuron ~ N(K_GC, K_GC_sd²) z ziarnem

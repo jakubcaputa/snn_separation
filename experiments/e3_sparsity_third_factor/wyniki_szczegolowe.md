@@ -1140,3 +1140,76 @@ Błąd wag L (N = 2000, a = 1e-3), dokładne rozwiązanie na zaburzonej macierzy
 Nie wiadomo jeszcze, czy odporność daje próg i impulsy, czy samo przerwanie dynamiki, przeciek albo brak dodatkowej regularyzacji — kontrole w `pilots/pilot_e63_robust.py` (w kolejce).
 
 To samo przy N = 10 000 (dokładne bez zaburzeń 0.684; sieć impulsowa a = 1e-3: 0.658): szum 20% 0.013 → **0.629**; 8 bitów 0.019 → **0.660**; 6 bitów 0.006 → **0.652**; 4 bity 0.033 → 0.543. Odporność jest większa niż przy N = 2000.
+
+**Pilot E6.1 przy N = 10 000 (33 zestawy razem):** jedno λ = 562 traci średnio 0.0024 (najgorzej 0.0108); z λ = 316 ImageNet-R × IN-21k traci 0.020. Reguły homeostatyczne nadal gorsze (najlepsza 0.0037). RanPAC (Tabela A5) pokazał już, że stałe λ prawie wystarcza — nie jest to nowa obserwacja.
+
+**Pilot kontrolny E6.3 (`pilots/pilot_e63_robust.py`) — odporność NIE jest zasługą impulsów.** Walidacja, jedno ziarno, ta sama zaburzona macierz. N = 2000 (bez zaburzeń 0.640):
+
+| zaburzenie L | dokładne | dokładne + najlepsza przekątna | liniowa, 300 kroków | liniowa, 3000 | LIF (a = 1e-3), 3000 | zapisana odwrotność (RLS) | gotowy klasyfikator W |
+|---|---|---|---|---|---|---|---|
+| szum 5% | 0.042 | 0.615 | **0.621** | 0.321 | 0.622 | 0.601 | 0.639 |
+| szum 10% | 0.029 | 0.601 | **0.611** | 0.015 | 0.557 | 0.440 | 0.639 |
+| 8 bitów | 0.629 | 0.636 | 0.632 | 0.633 | 0.639 | 0.440 | 0.640 |
+| 6 bitów | 0.009 | 0.611 | **0.625** | 0.026 | 0.533 | 0.298 | 0.641 |
+
+Wyjaśnienie: błąd wag daje ujemne wartości własne; dokładne rozwiązanie i długa dynamika liniowa się rozbiegają, a krótka dynamika do nich nie dochodzi (przerwanie = regularyzacja). Impulsy są odporniejsze niż dynamika liniowa **przy tej samej długości** (3000), ale nie lepsze od przerwania po 300 krokach.
+**Wniosek: kandydat E6.6 odpada jako wynik główny.** Zostaje węższe zdanie: stan obwodu (suma C) znosi błąd zapisu lepiej niż zapisana odwrotność typu RLS/ACIL — do potwierdzenia jako H-L3 (prereg 8.14).
+
+### 17. E6.2 — neurony LIF przy kodowaniu i odtwarzaniu; błąd zapisu (2026-12-19; prereg.md sek. 8.14; zbiór testowy, 5 ziaren, N = 10 000)
+
+`results/e62/summary_e62.json`.
+
+| | dokładne, analogowe | odtwarzanie LIF (przeciek, opóźnienie 1 krok) | kodowanie LIF, odtwarzanie dokładne | **całość LIF** | impulsy na jednostkę (odtwarzanie) |
+|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-18 | 0.704 | 0.682 | 0.687 | **0.666** | 15 |
+| SHD | 0.841 | 0.811 | 0.821 | **0.800** | 18 |
+
+| błąd zapisu | dokładne | + przekątna 100 | liniowa, 300 kroków | LIF | zapisana odwrotność (RLS) | gotowy klasyfikator W |
+|---|---|---|---|---|---|---|
+| CIFAR-100, szum 10% | 0.017 | 0.630 | 0.672 | 0.671 | 0.239 | 0.703 |
+| CIFAR-100, 8 bitów | 0.019 | 0.631 | 0.673 | 0.681 | 0.233 | 0.704 |
+| SHD, szum 10% | 0.066 | 0.734 | 0.811 | 0.808 | 0.383 | 0.839 |
+| SHD, 8 bitów | 0.062 | 0.734 | 0.812 | 0.807 | 0.209 | 0.841 |
+
+Wszystkie trzy hipotezy przechodzą (H-L1 na SHD ledwo: 0.0297 przy progu 0.03). Do artykułu: obwód działa z neuronami LIF w obu trybach kosztem ok. 0.04; stan potrzebny do dalszego uczenia (suma C) znosi zapis 8-bitowy przy odtwarzaniu w skończonym czasie,
+a zapisana odwrotność nie. Zastrzeżenia: gotowy klasyfikator W znosi błąd najlepiej (ale nie pozwala uczyć się dalej); sama dynamika liniowa jest równie odporna co impulsy; kodowanie LIF liczone wzorem dla stałego prądu, bez szumu.
+
+**Korekta do sek. 17 (2026-12-19, E6.2b w toku, SHD ziarna 0–3 z 5):** przewaga przy **8 bitach była artefaktem nierównej kwantyzacji**. Gdy przekątna odwrotności R jest zapisana osobno, tak jak w A, RLS przy 8 bitach ma na SHD ok. 0.83, a obwód (300 kroków) ok. 0.80. Liczb 0.67 / 0.23 i 0.81 / 0.21 **nie wolno użyć w artykule**.
+Wynik dla szumu mnożnego 10% tej wady nie ma. Druga kontrola wypada dobrze: kwant liczony lokalnie (8 · 0.1 · std(x_i)/A_ii, bez dokładnego rozwiązania) daje na walidacji 0.663 wobec 0.661, a na SHD nie gorzej niż poprzedni. Pełny wynik po zakończeniu przebiegów.
+
+### 18. E6.7 — przyspieszone odtwarzanie (2026-12-19; prereg.md sek. 8.17; zbiory testowe, N = 10 000, 5 ziaren) — **nowy główny wynik ECAI**
+
+`results/e67/`, piloty `pilots/pilot_e67*.py`. ACC końcowa; „stopniowane” = impulsy z wartością, kwant 0.01·std(x_i)/A_ii, ok. 6–7 bitów. Bez strojenia na żadnym zbiorze.
+
+| zbiór | dokładne | zwykła dynamika, 100 kroków | bezwładność, 30 / 100 kroków | **stopniowane, 30 / 100 kroków** | zdarzeń na jednostkę (100) |
+|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-18 | 0.704 | 0.649 | 0.687 / 0.704 | 0.687 / **0.704** | 81 |
+| CIFAR-100 × ViT IN-21k | 0.900 | 0.891 | 0.899 / 0.900 | 0.899 / **0.900** | 76 |
+| CUB-200 × ViT IN-21k | 0.885 | 0.879 | 0.885 / 0.885 | 0.885 / **0.885** | 52 |
+| ImageNet-R × ViT IN-21k | 0.693 | 0.680 | 0.692 / 0.693 | 0.692 / **0.693** | 70 |
+| SHD | 0.841 | 0.784 | 0.819 / 0.841 | 0.818 / **0.841** | 66 |
+
+- **H-A1 przechodzi** (5/5 zbiorów, strata ≤ 0.001). **H-A2 przechodzi** (0 naruszeń; μ₁ oszacowane z góry w każdym przebiegu, na ViT CIFAR-100 z zapasem tylko 0.1%). **H-A3 nie przechodzi:** na SHD po 30 krokach strata 0.021 przy progu 0.02; pozostałe cztery zbiory tak.
+- Wcześniejsza wersja impulsowa (±1, 3000 kroków): CIFAR-100 0.694–0.701, LIF 0.682; SHD 0.837, LIF 0.811. Nowa jest dokładniejsza i 30 razy krótsza.
+- **Ograniczenia do tekstu:** (1) impulsy ±1 z bezwładnością nie działają, wymagane są impulsy z wartością ok. 6 bitów (ma je Loihi 2); (2) zysk dotyczy **czasu**, nie liczby operacji: ok. 80 zdarzeń na jednostkę wobec 12 w wersji ±1; (3) szum wag 10% psuje wynik po ok. 100 krokach;
+  (4) jednostka nie jest neuronem LIF, tylko sigma-delta z dwiema zmiennymi; (5) sama metoda (stacjonarna iteracja drugiego rzędu) jest klasyczna.
+- **Twierdzenie (wersja z mniejszym pierwszym krokiem, prereg 8.18):** ‖z_k − y*‖ ≤ ρ^k(1 + k(1−ρ²)/(1+ρ²))‖y*‖, ρ = (√μ₁−1)/(√μ₁+1). Sprawdzone numerycznie na gęstej siatce widma (μ₁ = 10², 9.5·10³, 10⁵; 1000 kroków): iloraz błędu do ograniczenia ≤ 1 i równy 1 dla μ = 1, czyli ograniczenie jest dokładne.
+
+### 19. E6.7h i E6.8 (2026-12-20; prereg.md sek. 8.18 i 8.16)
+
+**E6.7h** (mniejszy pierwszy krok; wersja główna w artykule; `results/e67h/`): impulsy stopniowane T = 30 / 100: CIFAR-100 0.687 / 0.704, CIFAR-100 × ViT 0.899 / 0.900, CUB-200 0.885 / 0.885, ImageNet-R 0.691 / 0.693, SHD 0.818 / 0.842 (dokładne 0.704, 0.900, 0.885, 0.693, 0.841). Zdarzeń na jednostkę przy T = 100: 81, 76, 52, 70, 64.
+
+**E6.8 — metody uczone lokalnie** (jedno przejście, bez bufora, te same cechy; 5 ziaren; krok strojony na każdym zbiorze; `results/e68/`). ACC końcowa, lepsze z N = 0 i N = 10 000:
+
+| zbiór | prototypy | 5 prototypów | delta | delta, maska | softmax | softmax, maska | **obwód** | przewaga |
+|---|---|---|---|---|---|---|---|---|
+| CIFAR-100 × ResNet-18 | 0.561 | 0.547 | 0.452 | 0.590 | 0.451 | 0.588 | **0.704** | +0.114 |
+| CIFAR-100 × ViT IN-21k | 0.862 | 0.838 | 0.836 | 0.870 | 0.837 | 0.871 | **0.900** | +0.029 |
+| CUB-200 × ViT IN-21k | 0.865 | 0.855 | 0.800 | 0.819 | 0.813 | 0.843 | **0.885** | +0.020 |
+| ImageNet-R × ViT IN-21k | 0.563 | 0.483 | 0.509 | 0.601 | 0.531 | 0.634 | **0.691** | +0.057 |
+| SHD | 0.579 | 0.629 | 0.366 | 0.567 | 0.393 | 0.382 | **0.837** | +0.209 |
+
+Najlepszą metodę lokalną wybieramy na zbiorze testowym, co działa na jej korzyść. **H-B1 nie przechodzi** (dwa zbiory z mocnymi cechami ViT poniżej 0.03); do artykułu: „najlepszy na każdym zbiorze, o 0.02–0.21”.
+
+**Krzywe do rys. 2** (`run_e67_curves.py`, `results/e67c/`; opisowe; SHD 5 ziaren, CIFAR-100 2 z 5 w chwili zapisu). Dokładność po 30 / 50 / 100 krokach: CIFAR-100 — stopniowane 0.688 / 0.701 / 0.705, gradienty sprzężone 0.691 / 0.702 / 0.704, zwykła 0.615 / 0.630 / 0.648; SHD — 0.817 / 0.838 / 0.842, 0.827 / 0.840 / 0.840, 0.737 / 0.764 / 0.784.
+Impulsy ±1: 0.700 i 0.837 po 3000 krokach. Przez pierwsze 5–10 kroków wersja stopniowana jest gorsza od zwykłej.

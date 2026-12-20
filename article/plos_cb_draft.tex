@@ -1,6 +1,6 @@
 % =============================================================================
 % plos_cb_draft.tex — artykuł biologiczny pod PLOS Computational Biology
-% Wersja z 2026-11-12 (poprzednia: 2026-11-08). Stary draft (article_draft.tex) zostaje bez zmian.
+% Wersja z 2026-12-20: nowa teza po P1–P6 (poprzednie: 2026-11-12, 2026-11-08; w gicie). Stary draft (article_draft.tex) zostaje bez zmian.
 % 2026-11-12: nowa teza i streszczenie (to, co nowe, na pierwszym planie), plan P1–P8 w otwartych kwestiach,
 % zapłon przeniesiony do Supporting information, miejsca na wyniki P1–P6. Plan: article/PLAN_PUBLIKACJI.md sek. 2.
 %
@@ -35,8 +35,8 @@
 \newcommand{\Kgc}{K_{\mathrm{GC}}}
 \newcommand{\Wfsgc}{W_{\mathrm{FS}\to\mathrm{GC}}}
 
-\title{\textbf{What is held constant decides what inhibition does: activity-controlled analysis of
-pattern separation in a slice-calibrated spiking model of the dentate gyrus}}
+\title{\textbf{What pattern separation scores measure: activity, reliability and uneven inhibition in a
+spiking model of the dentate gyrus}}
 
 \author{Jakub Caputa\thanks{\todo{affiliation, e-mail}} \and \todo{co-authors; experimental collaborators for the gabazine prediction}}
 
@@ -50,45 +50,17 @@ pattern separation in a slice-calibrated spiking model of the dentate gyrus}}
 % =============================================================================
 \section*{Open issues before submission (living list --- remove before submission)}
 {\small
-\noindent\textit{Last updated: 2026-12-10: P2 done --- the tonic-block conclusion is NOT identified (a 71\% phasic
-block alone reproduces gabazine); text revised, prediction computed for both variants. P3 done (matched active fraction: no dependence; Results updated); P8
-draft in \texttt{article/P8\_tabela\_testow.md}. 2026-12-09: P1 done (verdict: partial); two errors in reading the Madar recordings
-fixed (units in 22 GC files; files matched by name only, which mixed up 84 GC, 19 FS and 4 HMC recordings --- the seven
-calibration cells were not affected); the FS rate target used in calibration (8.4 Hz) was wrong. Earlier: 2026-11-15 (no new biological results since 2026-11-12; analyses P1--P8 not started;
-Discussion paragraph on structured inhibition now refers to the companion ML manuscript). Full plan with costs and order: \texttt{article/PLAN\_PUBLIKACJI.md}, Section 2.}
+\noindent\textit{Last updated: 2026-12-20. Rewritten around the results of P1--P6. Details: \texttt{experiments/calib\_exvivo/README.md}; plan:
+\texttt{article/PLAN\_PUBLIKACJI.md}.}
 
-\paragraph{Decisions.}
+\paragraph{Open.}
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{Article type: Research Article (recommended).} Checked against the journal's criteria: a Software
-        article is limited to 3{,}500 words and requires software that is ``widely adopted or likely to be'', which we
-        cannot claim; a Research Article has no length limit (abstract $\leq$300 words, author summary 150--200). The
-        tool stays one of the contributions. \emph{Confirm with the supervisor.}
-  \item \textbf{Do not wait for the gabazine recordings.} The paper is written so that it stands without them: the
-        prediction is presented as registered, with a falsification criterion. If the data arrive before submission,
-        the comparison is added. \emph{The e-mail with the prediction to Prof. Błasiak is still to be sent; it has
-        value only before those data are analysed.}
-  \item \textbf{Make the repository public} under an OSI licence before submission (required for code availability).
-\end{enumerate}
-
-\paragraph{Analyses still to run (each closes a concern of the internal review, Appendix R).}
-\begin{enumerate}[leftmargin=*]
-  \item[\textbf{P1}] \textbf{Out-of-sample validation} on all recordings of Madar et al.\ (110 GCs, 20 FS, 18 HMC):
-        the model calibrated on seven cells predicts $R_w$ and $R_b$ for the other input sets and for 10, 20 and
-        \SI{50}{\milli\second} bins, without refitting. \emph{Closes: ``is the slice model a model of separation at
-        all?'', ``seven cells''.}
-  \item[\textbf{P2}] \textbf{Identifiability of the tonic-block conclusion:} loss profile over the tonic block fraction
-        with the other parameters re-optimised; alternative ``strong phasic inhibition, phasic-only block''; bootstrap
-        over cells. \emph{Closes: ``more parameters than targets''.}
-  \item[\textbf{P3}] \textbf{Slice regime at matched active fraction}, and with fraction and rate matched jointly.
-        \emph{Closes: ``two regimes, one story''; replaces the inconclusive spatial test.}
-  \item[\textbf{P4}] \textbf{Information-theoretic measures} of Bird et al.\ \cite{bird2024} for the matched
-        experiments, the nulls and the slice regime. \emph{Closes: ``the null result rests on one measure''.}
-  \item[\textbf{P5}] \textbf{Scale:} the matched comparison and the two nulls at $N_{GC}=2000$ with realistic cell ratios.
-  \item[\textbf{P6}] \textbf{A second neuron model} (LIF or AdEx GCs) for the three methodological results.
-  \item[\textbf{P7}] \textbf{Software:} licence, installation and usage instructions, one command to regenerate all
-        figures, container, archived release with DOI, a short tutorial.
-  \item[\textbf{P8}] \textbf{One table of all pre-specified tests} (criterion, outcome), including the invalid first
-        spatial test. Ignition result moved to Supporting information (done in this version).
+  \item \textbf{Gabazine prediction.} Both variants are recorded. Waiting for Prof. Błasiak's reply; add the comparison if recordings arrive. The paper does
+        not depend on them. The prediction was computed with 200 GCs and has not been repeated with 2000.
+  \item \textbf{P7, software:} a separate public repository with this model only, licence, one command for all figures, DOI. Decision of the author.
+  \item \textbf{Mechanism of the size effect:} we infer that the same cells respond to many patterns because equalising inhibition removes the effect;
+        we did not measure cell identity across patterns directly.
+  \item \textbf{Fig.~\ref{fig:slice}c} shows only a 30\% phasic block; add the 71\% variant.
 \end{enumerate}
 
 \paragraph{Known gaps that stay as limitations.} Mossy cell to granule cell strength is not anchored in data
@@ -103,36 +75,30 @@ public recordings), cover letter.}
 % =============================================================================
 \begin{abstract}
 \noindent
-Pattern separation in the dentate gyrus (DG) is usually quantified as the drop in correlation from input to output
-activity patterns, and inhibition is often credited with it. Because this score rises whenever a network fires less,
-comparisons must hold activity fixed --- but what exactly is held fixed, and against which control code the circuit is
-compared, are rarely examined. We built an open spiking model of the DG microcircuit (granule cells, fast-spiking
-interneurons, mossy cells) with an interactive browser interface and a batch layer that sets activity by calibration,
-and constrained it with whole-cell recordings. Three results concern measurement. First, matching the fraction of
-active cells and matching their firing rate are different controls: in a background-driven regime phasic inhibition
-does not change separation at a matched active fraction, whereas in a slice-calibrated regime it changes the active
-fraction at a matched rate. Second, in temporal measures the separation index rises when responses become unreliable
---- separation through noise. Third, the two natural control codes bracket the circuit instead of giving a chance
-level, and one of them cannot change motif attributions at all. A fourth result concerns the circuit: calibrated to
-slice recordings driven by the original stimulation protocols, the model matches control rates, reliability and
-between-pattern similarity, but reproduces the effect of gabazine only if the drug also lowers tonic inhibition; we
-registered a quantitative prediction for new gabazine experiments before their analysis. Separation scores should
-therefore be reported with activity and reliability, and with a statement of which variable was matched.
+Pattern separation in the dentate gyrus (DG) is usually quantified as the drop in correlation from input to output activity patterns, and
+inhibition is often credited with it. This score also rises when a network fires less or less reliably. We ask how much of it can be attributed to
+inhibition once activity is controlled. We built an open spiking model of the DG microcircuit, with an interactive browser interface, constrained it with
+whole-cell recordings from slices, and set activity by calibration before varying phasic inhibition. At a matched fraction of active cells, phasic
+inhibition delivered through random connections did not improve separation. In a network of 200 granule cells it had no detectable
+effect; with 2000 granule cells it lowered separation, because sparse random wiring inhibits some cells less than others. When inhibition was made
+nearly equal across cells, the effect disappeared. Apparent improvements had other sources. The score rose as the network fell silent, so that apparent optima followed
+the analyst's activity threshold. At low firing rates, it rose while responses to the same input became less repeatable. Shuffling spike times
+raised it in every condition while removing almost all information about the input. The two natural control codes did not give a chance level but bracketed the circuit. Driven by the original
+stimulation protocols, the model reproduced the order of input conditions and the direction of separation in recordings not used for calibration,
+but not the level of reliability. It accounts for the effect of gabazine in two ways that the available recordings cannot distinguish, and we recorded
+predictions for both before new experiments were analysed. Separation scores should be reported together with activity, reliability and the variable
+that was matched.
 \end{abstract}
 
 \section*{Author summary}
-The dentate gyrus, a region of the hippocampus, is thought to make similar experiences
-distinguishable before they are stored as memories. Researchers measure this ``pattern
-separation'' by asking how much less similar two neural responses are than the inputs that caused
-them. We show, with a computer model of the dentate gyrus constrained by recordings from brain
-slices, that this measure can be fooled in several ways. A network that fires less, or less
-reliably, looks like a better separator even when it carries less information. Standard control
-comparisons can be too lenient or too strict. And whether inhibition seems to matter depends on
-which aspect of activity --- how many cells fire or how often --- is held constant. The model also
-suggests that the drug gabazine, used experimentally to reduce inhibition, may act on the slow,
-tonic component of inhibition and not only on fast synaptic inhibition; we registered this as a
-prediction before new experiments were analysed. The model and an interactive browser tool are
-openly available so that experimenters can test such questions themselves.
+The dentate gyrus, a region of the hippocampus, is thought to make similar experiences distinguishable before they are stored as memories. Researchers
+measure this ``pattern separation'' by asking how much less similar two neural responses are than the inputs that caused them. Inhibition, which keeps
+most cells in this region silent, is often given the credit. We tested this in a computer model constrained by recordings from brain slices. When we kept the number of
+active cells constant, fast inhibition did not improve separation. In a larger network it made separation worse, because randomly wired
+inhibition reaches some cells less than others. We also show how the usual score can mislead: a network that fires less, or less
+reliably, looks like a better separator, even when its responses carry no information about the input. Finally, the model shows that the effect of gabazine, a drug used
+to reduce inhibition, can be explained in two ways, and which measurement would tell them apart. The model and a browser tool
+let experimenters test such questions themselves.
 
 % =============================================================================
 \section*{Introduction}
@@ -170,12 +136,11 @@ reliability and the choice of control, rather than from the circuit?} Our main m
 is to treat activity as a controlled variable: the fraction of active GCs (or their rate) is set by
 calibration, and only then is a motif varied.
 
-That separation scores reward sparsity is established \cite{myers2009,chavlis2017review,bird2024}; we take it as the
-starting point. The contributions here are (i) the distinction between matching the active fraction and matching the
-rate, which give different answers about phasic inhibition; (ii) separation through noise in temporal measures and a
-repeat-referenced measure that is immune to it; (iii) the behaviour of the two natural control codes, including the
-fact that the permutation control leaves Shapley attributions unchanged; (iv) a slice calibration that constrains the
-balance of tonic and phasic inhibition and yields a registered prediction; and (v) the open model and tool.
+That separation scores reward sparsity is established \cite{myers2009,chavlis2017review,bird2024}; we take it as the starting point. The contributions here
+are (i) a test of phasic inhibition at matched activity, in two network sizes and two neuron models, which shows no benefit and, in the larger network, a
+cost caused by uneven inhibition; (ii) the finding that temporal separation scores can rise when responses become unreliable, and a comparison with
+information; (iii) the behaviour of the two natural control codes; (iv) a slice calibration tested on recordings not used for fitting, with predictions for gabazine;
+and (v) the open model and tool.
 
 % =============================================================================
 \section*{Results}
@@ -184,7 +149,7 @@ balance of tonic and phasic inhibition and yields a registered prediction; and (
 \subsection*{A data-constrained, interactive model of the DG microcircuit}
 \label{sec:model}
 
-The model contains 200 GCs, 20 FS interneurons and 10 hilar mossy cells (HMC), all Izhikevich
+Unless stated otherwise, the model contains 200 GCs, 20 FS interneurons and 10 hilar mossy cells (HMC), all Izhikevich
 neurons \cite{izhikevich2003} simulated in Brian2 \cite{stimberg2019}
 (Fig.~\ref{fig:circuit}; Methods). Two kinds of inhibition are kept separate: \emph{tonic}
 inhibition $\Kgc$, a constant hyperpolarising term in the voltage equation, and \emph{phasic}
@@ -255,7 +220,7 @@ no distinguished point. A maximum that follows the analyst's threshold belongs t
   \label{fig:findings}
 \end{figure}
 
-\subsection*{With activity held fixed, phasic inhibition does not change separation}
+\subsection*{With activity held fixed, phasic inhibition does not improve separation}
 \label{sec:matched}
 
 To remove the confound we set the fraction of active GCs by bisection on $\Kgc$ (six levels, 2--30\%)
@@ -266,14 +231,27 @@ none survives correction for six comparisons (smallest $p=0.033$, threshold 0.00
 slope is $-0.003$ ($p=0.60$). A wider sweep with a criterion fixed before the run (input similarity
 0.5--0.95, mossy cells silent or active, $\Wfsgc$ up to 12, a repeat-based timing measure; 1267
 points, 40 tests, Bonferroni and confirmation at an adjacent input similarity required) found no
-dependency on phasic inhibition for either measure. In this regime, the effect of inhibition seen
-in the unmatched sweep was an effect of activity, consistent with the behavioural dissociation of
-tonic and phasic inhibition \cite{engin2015} and with equal separation across dendritic morphologies
-at matched sparsity \cite{chavlis2017}. Whether this holds in a slice-calibrated regime is addressed
-below.
-\todo{P4: the same comparison with the information-theoretic measures of \cite{bird2024}.}
-\todo{P5: the same comparison at $N_{GC}=2000$ with realistic cell ratios.}
-\todo{P6: the same comparison with LIF/AdEx granule cells.}
+dependency on phasic inhibition for either measure. In this network, the effect of inhibition seen in the unmatched sweep was an effect of activity,
+in line with equal separation across dendritic morphologies at matched sparsity \cite{chavlis2017}.
+
+\paragraph{A larger network and a second neuron model.} We repeated the test with 2000 GCs, 200 FS and 100 HMC, keeping the number of inputs per cell, and with
+leaky integrate-and-fire GCs. With 2000 GCs, phasic inhibition \emph{lowered} separation at every matched fraction: by 0.10, 0.18 and 0.15 at 5, 10 and 20\% active cells over the range
+$\Wfsgc=0$--5 ($p<10^{-5}$ each; Fig.~\ref{fig:scale}). The effect at 10\% lies outside the confidence interval for 200 GCs ($\pm0.09$), so it is not only a matter of precision. With
+integrate-and-fire GCs (200 cells) we found no effect at 5 and 10\%; at 20\% the interval was too wide to decide, as it was for the original network. Our criterion for absence of an effect
+therefore failed, and we conclude only that phasic inhibition did not improve separation in any of the three networks.
+
+\paragraph{The cost comes from uneven inhibition.} In the small network each GC receives input from about half of all FS cells, so inhibition is nearly the same for every cell. In the large
+network it receives input from about 5\% of them, and some GCs end up less inhibited than others whatever the input. We tested this explanation, with the criterion fixed in advance, by
+giving each GC ten times more FS synapses of one tenth the weight. The effect at 10\% active cells fell from $-0.18$ to $-0.02$ (95\% CI $-0.06$ to 0.01). Giving every GC exactly ten synapses, without
+evening out which FS cells they came from, left $-0.06$. The likely mechanism is that the less inhibited cells respond to many patterns and make the outputs more alike.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig9-scale.png}
+  \caption{\textbf{Phasic inhibition at a matched fraction of active GCs.} Separation against FS$\to$GC weight for the network of 200 GCs, the network of 2000 GCs, and the
+  large network with nearly equal inhibition of all cells. Mean and SD over five networks.}
+  \label{fig:scale}
+\end{figure}
 
 \subsection*{The two natural control codes bracket the circuit}
 \label{sec:nulls}
@@ -288,7 +266,7 @@ projection preserves inner products and barely decorrelates. At $r_{in}=0.748$ o
 0.001 for the permutation null, 0.580 for the random projection and 0.390 for DG: the nulls bracket
 the circuit. Of DG's margin over the random projection, about 60\% ($+0.094$ of $+0.152$) is
 already present without any inhibitory motif, i.e. it comes from the spiking threshold
-(Fig.~\ref{fig:nulls}b).
+(Fig.~\ref{fig:nulls}b). The nulls bracketed the circuit in the same way with 2000 GCs and with integrate-and-fire GCs.
 
 \begin{figure}[htbp]
   \centering
@@ -322,7 +300,7 @@ inhibition with 0.935 and from a random projection of equal sparsity with 0.885
 (Fig.~\ref{fig:findings}d). In this model, DG output is not more useful to a linear reader than its
 input.
 
-\subsection*{Calibration to slice recordings constrains the balance of tonic and phasic inhibition}
+\subsection*{Calibration to slice recordings}
 \label{sec:slice}
 
 The recordings of Madar et al.\ were made in slices, where input is a train of stimulation volleys
@@ -363,7 +341,6 @@ variable-pattern protocols, which come from a different set of slices. FS cells 
 $n=20$) fire at \SI{17.7}{\hertz} against \SI{14.5}{\hertz} in the model, where each FS cell fires exactly once per
 volley ($R_w=1.00$ against 0.69--0.88). By the pre-specified rule the model reproduces the input dependence of
 separation qualitatively but not quantitatively, and we restrict claims about the slice regime to directions.
-\todo{bins 20/50 ms and HMC: descriptive; add to S1 Table}
 
 \paragraph{Identifiability.} The seven cell pairs do not decide between these explanations. Over a grid of tonic
 block fractions (0--0.5), phasic block fractions (0.3, 0.71), FS$\to$GC weights and GC heterogeneity, the loss
@@ -371,8 +348,7 @@ profile was flat from a tonic block of 0.2 to 0.5 and higher, but not decisively
 71\% phasic block without any tonic block gave $\times1.59$ (data: $\times1.6$). Re-fitting to 2000 bootstrap
 resamples of the seven pairs selected a tonic block above zero in 89\% of resamples; our pre-registered criterion
 for identifiability was 95\%, and the criterion that the phasic-only alternative falls short of the data failed as
-well. We therefore report the prediction for both variants (S2 Text); a measurement of tonic current, or of the
-fraction of phasic IPSCs blocked, at the concentration used would decide between them.
+well. We therefore keep both variants.
 
 \begin{table}[htbp]
   \centering
@@ -380,20 +356,20 @@ fraction of phasic IPSCs blocked, at the concentration used would decide between
   \caption{\textbf{Slice regime: data and model.} Data: GCs before and after
   \SI{100}{\nano\molar} gabazine ($n=7$, $R_{in}=0.76$) and FS cells ($n=20$) \cite{madar2019};
   medians, \SI{10}{\milli\second} bins; rate change is the paired median ratio. Model: best calibrated
-  point, gabazine reducing phasic and tonic inhibition by 30\%. $^\ast$FS cells were recorded only under the
+  point, with gabazine modelled as (A) a 30\% block of phasic and of tonic inhibition or (B) a 71\% block of phasic inhibition only. $^\ast$FS cells were recorded only under the
   variable-pattern protocols; FS rate in the calibration protocol is not constrained by data, and the model value is for
   the same variable-pattern protocols.}
   \label{tab:slice}
-  \begin{tabular}{lcc}
+  \begin{tabular}{lccc}
     \toprule
-    & \textbf{data} & \textbf{model} \\
+    & \textbf{data} & \textbf{model, A} & \textbf{model, B} \\
     \midrule
-    GC rate, control [Hz]          & 3.0 & 3.0 \\
-    GC $R_w$ / $R_b$, control      & 0.49 / 0.29 & 0.41 / 0.30 \\
-    FS rate [Hz]$^\ast$            & 17.7 & 14.5 \\
-    GC rate change, gabazine       & $\times1.6$ (1.3--11) & $\times1.77$ (1.36--2.76) \\
-    GC $R_w$ / $R_b$, gabazine     & 0.80 / 0.55 & 0.71 / 0.54 \\
-    bursting after gabazine        & increases & no bursts \\
+    GC rate, control [Hz]          & 3.0 & \multicolumn{2}{c}{3.0} \\
+    GC $R_w$ / $R_b$, control      & 0.49 / 0.29 & \multicolumn{2}{c}{0.41 / 0.30} \\
+    FS rate [Hz]$^\ast$            & 17.7 & \multicolumn{2}{c}{14.5} \\
+    GC rate change, gabazine       & $\times1.6$ (1.3--11) & $\times1.77$ (1.36--2.76) & $\times1.59$ \\
+    GC $R_w$ / $R_b$, gabazine     & 0.80 / 0.55 & 0.71 / 0.54 & 0.60 / 0.46 \\
+    bursting after gabazine        & increases & \multicolumn{2}{c}{no bursts} \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -403,21 +379,15 @@ fraction of phasic IPSCs blocked, at the concentration used would decide between
   \includegraphics[width=\textwidth]{fig7-slice.png}
   \caption{\textbf{Calibration to slice recordings.} (a) GC rates before and after gabazine:
   recorded cells (thin lines; thick, median, $n=7$) and the model. (b) $R_w$ and $R_b$ (data: median
-  and IQR). (c) Rate ratio at every point of the final grid, by whether gabazine also reduces tonic
-  inhibition; band: IQR of the recorded cells.}
+  and IQR). (c) Rate ratio at every point of the final grid for a 30\% phasic block, by whether gabazine also reduces tonic
+  inhibition; band: IQR of the recorded cells. A 71\% phasic block alone also reaches the band (Table~\ref{tab:slice}).}
   \label{fig:slice}
 \end{figure}
 
-\paragraph{A prospective prediction.} Before new gabazine recordings by \todo{collaborators} were
-analysed, we recorded the model's prediction (2026-10-27, version-controlled, commit
-\texttt{75ccd60}) for three input similarities and 5 and 10 repeats. For $R_{in}=0.75$ and five
-repeats, gabazine is predicted to raise GC rates $\times1.82$, raise $R_w$ from 0.42 to 0.75 and
-$R_b$ from 0.32 to 0.57, so that separation $R_{in}-R_b$ falls from 0.44 to 0.19.
-The registered statements are directional --- rate, $R_w$ and $R_b$ rise and separation falls in the paired
-medians --- and each comes with a predicted value and an interquartile range across model cells (rate change
-$+2.3$\,Hz, IQR 1.75--2.72; $R_b$ change $+0.21$, IQR 0.12--0.25). The prediction fails if any of the four directions is
-reversed; quantitative agreement is judged against the registered ranges. No prediction is made for bursting.
-\todo{add the comparison if the recordings are available before submission}
+\paragraph{Predictions for gabazine.} Before new gabazine recordings by \todo{collaborators} were analysed, we recorded the predictions of the model in version control: variant A on 2026-10-27
+(commit \texttt{75ccd60}) and variant B on 2026-12-10 (commit \texttt{80be143}). Both predict higher GC rates, higher $R_w$ and $R_b$, and lower separation. They differ in size: for $R_{in}=0.75$ and five repeats,
+A predicts a rate change of $\times1.8$, $R_w$ rising from 0.42 to 0.75 and $R_b$ from 0.32 to 0.57; B predicts $\times1.6$, $R_w$ to 0.61 and $R_b$ to 0.47 (all conditions in S2 Text). The predictions fail if
+any of the four directions is reversed. New recordings, or a measurement of tonic current or of the blocked fraction of phasic IPSCs, can favour one variant. No prediction is made for bursting.
 
 \subsection*{In the slice regime, separation measures disagree}
 \label{sec:sliceSep}
@@ -434,35 +404,31 @@ $R_w$ fell from 0.71--0.79 to 0.23--0.24, and the repeat-referenced discriminabi
 fell by up to 0.28: responses became less similar to each other because they became less similar
 to themselves --- \emph{separation through noise}, the temporal counterpart of separation through
 silence. At \SI{6}{\hertz} the effects reversed: phasic inhibition increased reliability (to
-0.85--0.88) and discriminability, and lowered $R_{in}-R_b$. The near-zero effect of phasic
-inhibition in the background regime therefore does not carry over to temporal measures in the
-slice regime.
+0.85--0.88) and discriminability, and lowered $R_{in}-R_b$. The rise of the index and the fall of reliability at \SI{1.5}{\hertz} were also present with 2000 GCs (3 of 3 networks) and with
+integrate-and-fire GCs (5 of 5).
+
+\paragraph{Comparison with information.} We computed information-theoretic measures following Bird et al.\ \cite{bird2024} (Methods) for two sets of one-minute input trains, with GC rates matched on those trains.
+Shuffling the spike times of each response raised the separation index in all 60 conditions and left less than 1\% of the information about the input: the index rewards a destroyed code. For phasic inhibition,
+the two kinds of measure agreed only in part. At \SI{3}{\hertz}, replacing tonic by phasic inhibition lowered information in 5 of 5 networks on both input sets (from 35 to 27 and from 26 to 18 bits/s). On the input set
+with the irregular, sometimes very short intervals of the recorded protocols, the index rose at the same time. At \SI{1.5}{\hertz}, information did not fall (15 to 16 and 9 to 15 bits/s) although reliability did; at
+\SI{6}{\hertz}, reliability rose and information did not. Two of our three main hypotheses on information, a loss at \SI{1.5}{\hertz} and a gain at \SI{6}{\hertz}, therefore failed. A lower correlation between
+responses is not evidence of a better code, and lower repeatability is not proof of a worse one.
 
 \paragraph{Spatial separation.} When patterns instead select which GCs receive volleys, the
 slice-calibrated model does not decorrelate them: $\mathrm{dec}<0$ almost everywhere, i.e. output
 patterns are more correlated than input patterns (Fig.~\ref{fig:sliceSep}c), with response
-reliability close to 1. At matched rate, stronger phasic inhibition lowered dec in all 18 cells,
-but it also raised the fraction of active GCs (e.g.\ 0.46 to 0.65 at \SI{6}{\hertz};
-Fig.~\ref{fig:sliceSep}d), so the change cannot be attributed to inhibition; the pre-registered
-criterion was not met (inconclusive). A first version of this test was invalid because FS cells were
-silent under spatially restricted input; scaling the PP$\to$FS drive to its full-volley value
-restored FS rates (\SI{9.8}{\hertz}, Methods).
+reliability close to 1. We varied phasic inhibition at a matched mean rate or at a matched fraction of active GCs (225 points each; FS cells fired at about \SI{10}{\hertz}).
 
-Matching the fraction of active GCs instead (0.20, 0.30 or 0.45; all 225 points matched) removed the effect: changes
-in dec and in repeat-referenced discriminability over the full range of $\Wfsgc$ were between $-0.01$ and $+0.03$,
-with mixed signs and no significant test (pre-registered criterion: no dependence; equivalence within $\pm0.10$
-was shown in 16 of 18 cells, so formally inconclusive). At a matched active fraction, stronger phasic inhibition
-instead lowered the mean rate (e.g.\ 5.8 to \SI{3.2}{\hertz} at a fraction of 0.45), the mirror image of the
-matched-rate test. Matching fraction and rate jointly, with volley amplitude as a second control (59 of 75 points
-matched; at $\Wfsgc=8$ only 6 of 15), gave the same answer (no dependence, inconclusive). Which quantity is held
-constant thus decides whether phasic inhibition appears to lower spatial separation in the slice regime, as it did
-in the background regime.
+With 2000 GCs, phasic inhibition lowered separation under both controls. At matched rate the decrease was present in all nine conditions ($-0.01$ to $-0.15$; 12 of 18 tests confirmed), partly
+because more GCs became active. At a matched fraction it was smaller and confirmed only at the lowest fraction, 0.20 ($-0.05$ and $-0.03$; 2 of 18 tests); at 0.30 and 0.45 the changes were
+between $-0.02$ and 0. With 200 GCs the direction was the same at matched rate, and there was no detectable change at a matched fraction; neither test was conclusive. The matched variable thus
+determined the size of the effect but not its direction. A first version of this test was invalid because FS cells were silent under spatially restricted input (Methods).
 
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\textwidth]{fig8-slice-separation.png}
   \caption{\textbf{Separation in the slice-calibrated model at matched GC rate.} Mean over input
-  similarities and five networks. (a) Reliability $R_w$. (b) Separation index $R_{in}-R_b$ (solid)
+  similarities and five networks (200 GCs). (a) Reliability $R_w$. (b) Separation index $R_{in}-R_b$ (solid)
   and discriminability $R_w-R_b$ (dashed). (c) Spatial decorrelation dec. (d) Fraction of active GCs
   at matched rate.}
   \label{fig:sliceSep}
@@ -472,35 +438,29 @@ in the background regime.
 \section*{Discussion}
 % =============================================================================
 
-\paragraph{What the circuit does and what the measure does.} Across regimes, most of what a
-separation score reports in this model can be traced to how many cells fire, how often, and how
-reliably. Apparent optima follow analysis thresholds; at matched activity phasic inhibition leaves
-rate-based separation unchanged; motif attributions track activity; and in the slice regime the
-temporal separation index rises when responses become unreliable. None of these effects is new in
-isolation --- the dependence of separation scores on sparsity is known
-\cite{myers2009,chavlis2017review,bird2024,caycogajic2019} --- but together they suggest a reporting standard:
-separation should be shown together with activity, reliability ($R_w$ or an equivalent
-repeat-referenced measure), and a control code whose behaviour is understood.
+\paragraph{Inhibition and separation.} In this model, phasic inhibition through random connections did not separate patterns. At a matched fraction of active cells it left separation unchanged or lowered it. Where
+a score improved, the improvement could be traced to fewer active cells or to less repeatable responses. This agrees with the behavioural finding that reducing fast inhibition of GCs, unlike reducing tonic
+inhibition, does not increase memory interference \cite{engin2015}. It does not contradict studies in which inhibition improves separation by lowering activity \cite{myers2009,chavlis2017}: that route exists, but it is the route of sparsity.
 
-\paragraph{The choice of control and of the matched variable.} Both natural nulls fail, in opposite
-directions; the permutation null is degenerate by construction and cannot serve as a control for
-motif attribution. Matching activity is necessary but not unique: matching the fraction of active
-cells and matching their mean rate are different constraints, and in the slice regime phasic
-inhibition changes one while the other is held fixed. Claims that inhibition ``improves
-separation'' should state which was matched.
+\paragraph{Uneven inhibition.} The cost of phasic inhibition in the larger network depends on wiring. If every cell receives similar inhibition, the cost disappears; if connections are sparse and random, some cells are
+persistently favoured. Small models hide this effect, because a few interneurons contact most cells. How evenly basket cells inhibit GCs in the tissue is therefore a relevant measurement. Inhibition whose strength is
+learned from which cells are active together is a different case, which we did not study.
 
-\paragraph{Tonic versus phasic inhibition.} At matched activity, phasic inhibition did not change rate-based
-separation in either regime (consistent with \cite{engin2015}), so in these measures the lever is the overall level
-of inhibition rather than its phasic component. In the slice calibration the effect of low-dose gabazine is
-reproduced either by an additional reduction of tonic inhibition or by a stronger phasic block than we first assumed;
-the seven recorded pairs do not decide between them. A measurement of tonic current and of the blocked fraction of
-phasic IPSCs under the same gabazine concentration would.
+\paragraph{What to report.} The dependence of separation scores on sparsity is known \cite{myers2009,chavlis2017review,bird2024,caycogajic2019}. Our results suggest five points for studies that compare circuits by such scores:
+\begin{enumerate}[leftmargin=*]
+  \item report both the fraction of active cells and their mean rate;
+  \item state which of the two was matched;
+  \item in temporal measures, report reliability ($R_w$) next to $R_{in}-R_b$;
+  \item add a measure of information, since correlation and information can disagree;
+  \item do not use shuffled output as a chance level or as a control for motif attribution, and check the main result in a larger network.
+\end{enumerate}
 
-\paragraph{Limitations.} The network is small (200 GCs) and uses point neurons without HIPP cells,
-dendrites or mossy fibre detonator synapses; most experiments ran in a background-driven regime that
-is not the experimental slice regime; the slice calibration rests on seven paired cells; the mossy
-cell loop strength is not anchored in data; and model GCs do not burst. \todo{expand; relate to
-Guzman et al.\ \cite{guzman2021} and Braganza et al.\ \cite{braganza2020}}
+\paragraph{Gabazine.} The effect of low-dose gabazine can be reproduced by a partial block of both tonic and phasic inhibition or by a stronger block of phasic inhibition alone. Seven recorded pairs do not decide between
+them. The model thus turns an ambiguity of the recordings into two sets of numbers, and points to the measurement that separates them.
+
+\paragraph{Limitations.} The model uses point neurons without HIPP cells, dendrites or mossy fibre synapses. Even the larger network is far smaller than the DG, and it keeps the cell ratios of the small one. Motif attribution, the
+downstream reader and the gabazine predictions were computed with 200 GCs only. The calibrated slice model does not decorrelate spatial patterns, so it is a model of the temporal measures obtained in slices, not of spatial
+separation in vivo. Calibration rests on seven paired cells, reliability varies less across protocols than in the recordings, the strength of the mossy cell loop is not anchored in data, and model GCs do not burst.
 
 \paragraph{The tool.} Several DG models are openly available
 \cite{santhakumar2005,tejada2014,yim2015,schneider2012,braganza2020,guzman2021,chavlis2017,danielson2017},
@@ -508,16 +468,6 @@ mostly in ModelDB \cite{mcdougal2017} and as research code driven by scripts, an
 \cite{spreizer2021,wheeler2024}. We did not find a DG model constrained by recordings, interactive
 enough for an experimentalist and sharing its implementation with a batch layer that fixes activity
 by calibration. \todo{verify with a systematic search}
-
-\paragraph{Unstructured and structured inhibition.} Inhibition in this model is unstructured: tonic inhibition is
-a constant, and phasic inhibition is delivered through fixed random connections. Our null result at matched activity
-is a statement about inhibition of this kind. Inhibition whose strength depends on which cells are co-active ---
-through plastic interneuron synapses --- can remove shared components of activity patterns and is a different
-operation. In a companion study on abstract layers \todo{cite the ECAI manuscript or preprint when available}, feedback
-inhibition with Hebbian weights computed the matrix inverse that makes Hebbian storage equivalent to ridge
-regression, and it was this decorrelation, not the number of active units, that improved classification. That
-result concerns what such inhibition could compute; whether the DG uses it is outside the scope of this paper, and
-the present model contains no inhibitory plasticity. \todo{decide whether to keep}
 
 % =============================================================================
 \section*{Methods}
@@ -534,6 +484,10 @@ with reset $v\leftarrow c$, $u\leftarrow u+d$. Synaptic terms decay exponentiall
 Table~\ref{tab:params}. For the Izhikevich GC the firing threshold for a constant drive is
 $G_{crit}=4+K$ (confirmed by simulation to \SI{0.1}{\milli\volt}); the resting potential follows from
 the fixed point of the same equations.
+
+\paragraph{Larger network and second neuron model.} The network of 2000 GCs has ten times more cells of each type; connection probabilities are divided by ten, so that the mean number of inputs per cell and all weights stay
+the same. In the variant with nearly equal inhibition, the FS$\to$GC connection probability is again 0.50 and the weight is divided by ten. Integrate-and-fire GCs have a membrane time constant of
+\SI{3}{\milli\second}, as annotated in the recordings, resting potential $-70$, threshold $-50$ and reset $-65$\,mV, and no adaptation; synapses and all other cells are unchanged.
 
 \begin{table}[htbp]
   \centering
@@ -583,13 +537,18 @@ number of active GCs. $R_w$, $R_b$ and $R_{in}$: per cell, binned spike trains (
 computed with a re-implementation of the original analysis code \cite{madar2019} that we validated on
 the recordings. Spatial reliability: correlation of rate vectors between two repeats of the same pattern.
 
+\paragraph{Information.} We follow the definitions of Bird et al.\ \cite{bird2024} in our own implementation. A word is the binary activity of the five input trains, or of the five responses of one GC, in one time bin. Information is the
+mutual information between input and response words, in bits per second, maximised over bins (10--\SI{100}{\milli\second}) and response lags (0--\SI{15}{\milli\second}), minus its mean after random circular shifts of the responses. Redundancy
+is computed in the same way between one train and the other four, and its change is reported with its sign. On synthetic data, independent responses gave zero and thinning the input lowered information monotonically. Inputs were five
+correlated \SI{10}{\hertz} trains of \SI{60}{\second}; one set had intervals of at least about \SI{12}{\milli\second}, the other was Poisson without this restriction. Each condition used five networks, 20 GCs per network and five repeats; at \SI{1.5}{\hertz} one network pair of
+the second set differed in rate by 11\% and is not counted as matched.
+
 \subsection*{Calibration and statistics}
 Activity is set by bisection on $\Kgc$ (fraction of active GCs within $\pm$0.02, or mean rate within
 $\pm$15\%). Slopes against $\Wfsgc$ are estimated by linear regression over networks and tested with
 Bonferroni correction; a dependency counts only if confirmed with the same sign at an adjacent input
 similarity, and absence of effect requires the 95\% CI of the change over the full range to lie within
-$\pm$0.10. Criteria for E1$''$, E1$'''$ and the slice tests were fixed in code before the runs.
-\todo{seeds, number of networks per test, software versions}
+$\pm$0.10. Tests whose criteria were written before the runs are listed in S1 Table with their outcomes. \todo{software versions}
 
 \subsection*{Software}
 Model, application (Streamlit) and experiment scripts are written in Python with Brian2; regression
@@ -598,7 +557,7 @@ tests (20) check that default behaviour stays bit-for-bit identical as features 
 
 \section*{Data and code availability}
 Recordings: Madar et al.\ \cite{madar2019}, BioStudies \texttt{S-BSST219} (not redistributed).
-Code: \todo{URL, DOI}.
+Code: \todo{URL, DOI}. While preparing the validation we found and corrected two errors in our reading of the recordings (units of 22 files; files identified by name only); the seven pairs used for calibration were not affected.
 
 \section*{Supporting information}
 \paragraph{S1 Text. Mossy cells can ignite the network (exploratory).}
@@ -625,8 +584,55 @@ in data.
   \label{fig:runaway}
 \end{figure}
 
-\paragraph{S1 Table. Pre-specified tests.} \todo{P8: every test with its criterion fixed before the run, the
-number of points, the threshold and the outcome, including the invalid first spatial test in the slice regime.}
+\paragraph{S1 Table. Tests with criteria fixed before the run.}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{p{0.33\textwidth}p{0.33\textwidth}p{0.26\textwidth}}
+  \toprule
+  \textbf{question} & \textbf{criterion} & \textbf{outcome} \\
+  \midrule
+  Phasic inhibition at matched fraction, wide sweep (200 GCs) & slope significant (40 tests, Bonferroni) and confirmed at adjacent $R_{in}$ & no dependence \\
+  Mossy cells and ignition & more ignition at $\Wfsgc=0$ than 2, for two loop strengths & failed (S1 Text) \\
+  Slice, temporal, matched rate & as above, 18 tests & dependence, 10 of 18 \\
+  Slice, spatial, matched rate, first version & as above & invalid: FS cells silent \\
+  Slice, spatial, matched rate (200 GCs) & as above; equivalence $\pm0.10$ & no dependence, inconclusive \\
+  Slice, spatial, matched fraction (200 GCs) & as above & no dependence, inconclusive \\
+  Slice, spatial, fraction and rate matched (200 GCs) & as above, 6 tests & no dependence, inconclusive \\
+  Slice, spatial, matched rate (2000 GCs) & as above, 18 tests & dependence, 12 of 18 \\
+  Slice, spatial, matched fraction (2000 GCs) & as above, 18 tests & dependence, 2 of 18 \\
+  Validation on 110 recorded GCs & order of protocols; level of $R_b$; level of $R_w$; sign of separation & passed; failed (6/10); failed (3/10); passed (9/9) \\
+  Is a tonic block needed to explain gabazine? & tonic block $>0$ in $\geq95$\% of bootstraps; phasic block alone falls short & both failed (89\%; $\times1.59$) \\
+  Background regime, 2000 GCs and integrate-and-fire GCs & no effect of phasic inhibition within $\pm0.10$ & failed: effect at 2000 GCs; undecided for integrate-and-fire \\
+  \quad same networks & nulls bracket the circuit & passed in both \\
+  \quad same networks & index rises and $R_w$ falls at \SI{1.5}{\hertz} & passed in both \\
+  Cause of the size effect & equal inhibition removes more than half of it & passed \\
+  Information, two input sets & loss at \SI{1.5}{\hertz}; gain at \SI{6}{\hertz}; shuffling raises the index and removes information & failed; failed; passed (both sets) \\
+  \quad second input set & larger fall of $R_w$ than in the first set at \SI{1.5}{\hertz} & passed (5/5) \\
+  Gabazine predictions & four directions & waiting for data \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent All other analyses (the regime map, the first matched sweep, motif attribution, the downstream reader) are exploratory.
+
+\paragraph{S2 Text. Predictions for gabazine.} Medians over responding model GCs, five repeats, \SI{10}{\milli\second} bins. A: 30\% block of phasic and of tonic inhibition. B: 71\% block of phasic inhibition.
+
+\begin{center}
+\small
+\begin{tabular}{llcccc}
+  \toprule
+  $R_{in}$ & variant & rate change & $R_w$ & $R_b$ & $R_{in}-R_b$ \\
+  \midrule
+  0.50 & A & $\times1.89$ & $0.45\to0.69$ & $0.18\to0.29$ & $0.30\to0.20$ \\
+       & B & $\times1.67$ & $0.45\to0.60$ & $0.18\to0.26$ & $0.30\to0.23$ \\
+  0.75 & A & $\times1.82$ & $0.42\to0.75$ & $0.32\to0.57$ & $0.44\to0.19$ \\
+       & B & $\times1.62$ & $0.42\to0.61$ & $0.32\to0.47$ & $0.44\to0.29$ \\
+  0.95 & A & $\times1.87$ & $0.41\to0.76$ & $0.37\to0.71$ & $0.58\to0.24$ \\
+       & B & $\times1.69$ & $0.41\to0.66$ & $0.37\to0.61$ & $0.58\to0.34$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
 
 \section*{Acknowledgements}
 \todo{funding; PLGrid / ACK Cyfronet AGH computational grant; collaborators}
@@ -803,9 +809,9 @@ the authors themselves show is not the experimental one.
         spatial test.
 \end{enumerate}
 
-\paragraph{Status of the major concerns (2026-11-12).} (1) addressed in this version: abstract, introduction and
-title lead with the new points; P4 pending. (2) P3. (3) P1. (4) P5. (5) P2. (6) prediction now stated with a
-falsification criterion; recordings pending. (7) done: moved to Supporting information. (8) P8.
+\paragraph{Status of the major concerns (2026-12-20).} The review above refers to the November version. (1) Information measures added; they support the argument only in part. (2) Key comparisons repeated in the slice regime at
+matched fraction. (3) Compared with all recorded GCs: order and direction match, reliability does not; the absence of spatial separation is stated as a limitation. (4) 2000 GCs done; it changed the main conclusion. Cell ratios are still
+those of the small network. (5) Done: the tonic block is not identified. (6) Two predictions recorded; data pending. (7) Moved. (8) Done: S1 Table.
 
 \paragraph{Minor points.} Retention is a binary, population-pooled measure and is maximal when output
 sparsity equals input sparsity --- say so where it is used; the PP weight is chosen, not measured, so

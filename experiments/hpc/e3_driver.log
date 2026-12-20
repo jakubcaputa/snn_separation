@@ -639,3 +639,146 @@ sbatch: error: Improperly formed environment variable (STEPS=(module load MATLAB
 17:26:18 submitted 3646071: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 1 --jobs 16 >> calib_exvivo/results/logs/p4_run.log 2>&1)
 17:50:50 finished 3646071: CANCELLED+   00:22:33 
 17:50:50 submitted 3646107: python pilots/pilot_e63_robust.py > results/logs/pilot_e63.log 2>&1
+18:32:01 finished 3646107:  COMPLETED   00:40:52 
+18:32:01 submitted 3646290: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 0 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+19:17:48 finished 3646290:  COMPLETED   00:44:21 
+19:17:48 submitted 3646367: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 1 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+20:01:19 finished 3646367:  COMPLETED   00:43:06 
+20:01:19 submitted 3646430: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 2 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+20:47:43 finished 3646430:  COMPLETED   00:44:14 
+20:47:43 submitted 3646550: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 3 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+21:57:52 finished 3646550:  COMPLETED   00:48:32 
+21:57:52 submitted 3646626: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --net 4 --jobs 16 >> calib_exvivo/results/logs/p4b_run.log 2>&1)
+22:45:48 finished 3646626:  COMPLETED   00:47:52 
+22:45:48 submitted 3646688: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant ref --part bg --jobs 16 >> results/p5_p6_run.log 2>&1)
+22:48:18 finished 3646688:  COMPLETED   00:02:13 
+22:48:18 submitted 3646690: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant ref --part slice --jobs 16 >> results/p5_p6_run.log 2>&1)
+23:01:48 finished 3646690:  COMPLETED   00:13:16 
+23:01:49 submitted 3646707: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant lif --part bg --jobs 16 >> results/p5_p6_run.log 2>&1)
+23:03:49 finished 3646707:    RUNNING   00:01:59 
+23:03:49 submitted 3646708: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant lif --part slice --jobs 16 >> results/p5_p6_run.log 2>&1)
+23:15:19 finished 3646708:  COMPLETED   00:11:10 
+23:15:19 submitted 3646716: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant n2000 --part bg --jobs 16 >> results/p5_p6_run.log 2>&1)
+23:42:20 finished 3646716:  COMPLETED   00:02:41 
+23:42:20 submitted 3646738: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant n2000 --part slice --jobs 16 >> results/p5_p6_run.log 2>&1)
+00:17:04 finished 3646738:  COMPLETED   00:32:30 
+00:17:04 submitted 3646768: python run_e62.py --name shd_counts --seed 0 >> results/logs/e62_run.log 2>&1;python run_e62.py --name shd_counts --seed 1 >> results/logs/e62_run.log 2>&1;python run_e62.py --name shd_counts --seed 2 >> results/logs/e62_run.log 2>&1
+00:36:42 finished 3646768:  COMPLETED   00:18:41 
+00:36:42 submitted 3646788: python run_e62.py --name shd_counts --seed 3 >> results/logs/e62_run.log 2>&1;python run_e62.py --name shd_counts --seed 4 >> results/logs/e62_run.log 2>&1
+00:51:48 finished 3646788:  COMPLETED   00:12:41 
+00:51:49 submitted 3646807: python run_e62.py --name cifar100f --seed 0 >> results/logs/e62_run.log 2>&1
+01:19:32 finished 3646807:  COMPLETED   00:26:42 
+01:19:32 submitted 3646834: python run_e62.py --name cifar100f --seed 1 >> results/logs/e62_run.log 2>&1
+01:47:13 finished 3646834:  COMPLETED   00:26:33 
+01:47:13 submitted 3646865: python run_e62.py --name cifar100f --seed 2 >> results/logs/e62_run.log 2>&1
+02:17:48 finished 3646865:  COMPLETED   00:26:38 
+02:17:48 submitted 3647086: python run_e62.py --name cifar100f --seed 3 >> results/logs/e62_run.log 2>&1
+02:44:49 finished 3647086:  COMPLETED   00:26:35 
+02:44:49 submitted 3647108: python run_e62.py --name cifar100f --seed 4 >> results/logs/e62_run.log 2>&1
+03:16:20 finished 3647108:  COMPLETED   00:26:36 
+03:16:20 queue empty
+08:44:32 submitted 3647387: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant n2000dense --part bg --jobs 16 >> results/p5b_run.log 2>&1)
+09:15:33 finished 3647387:  COMPLETED   00:02:49 
+09:15:33 submitted 3647405: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_p5_p6.py --variant n2000fixin --part bg --jobs 16 >> results/p5b_run.log 2>&1)
+09:40:36 finished 3647405:  COMPLETED   00:02:47 
+09:40:36 submitted 3647411: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 0 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+10:25:55 finished 3647411:  COMPLETED   00:42:15 
+10:25:55 submitted 3647493: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 1 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+11:37:58 finished 3647493:  COMPLETED   00:43:11 
+11:37:58 submitted 3647529: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 2 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+11:39:29 finished 3647529:     FAILED   00:00:21 
+11:39:29 submitted 3647533: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 3 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+12:25:46 finished 3647533:  COMPLETED   00:42:36 
+12:25:46 submitted 3647582: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 4 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+13:20:43 finished 3647582:  COMPLETED   00:40:28 
+13:20:44 submitted 3647631: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match af --seeds 0 --jobs 16 >> results/p3c_run.log 2>&1)
+13:35:22 finished 3647631:  COMPLETED   00:10:37 
+13:35:22 submitted 3647641: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match af --seeds 1 --jobs 16 >> results/p3c_run.log 2>&1)
+13:46:27 finished 3647641:  COMPLETED   00:10:20 
+13:46:27 submitted 3647663: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match af --seeds 2 --jobs 16 >> results/p3c_run.log 2>&1)
+14:00:02 finished 3647663:  COMPLETED   00:11:08 
+14:00:02 submitted 3647673: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match af --seeds 3 --jobs 16 >> results/p3c_run.log 2>&1)
+14:09:36 finished 3647673:  COMPLETED   00:08:51 
+14:09:36 submitted 3647681: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match af --seeds 4 --jobs 16 >> results/p3c_run.log 2>&1)
+14:19:10 finished 3647681:  COMPLETED   00:08:40 
+14:19:10 submitted 3647687: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match rate --seeds 0 --jobs 16 >> results/p3c_run.log 2>&1)
+14:32:14 finished 3647687:  COMPLETED   00:10:32 
+14:32:15 submitted 3647712: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match rate --seeds 1 --jobs 16 >> results/p3c_run.log 2>&1)
+14:42:49 finished 3647712:  COMPLETED   00:09:03 
+14:42:49 submitted 3647720: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match rate --seeds 2 --jobs 16 >> results/p3c_run.log 2>&1)
+14:54:26 finished 3647720:  COMPLETED   00:11:23 
+14:54:26 submitted 3647722: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match rate --seeds 3 --jobs 16 >> results/p3c_run.log 2>&1)
+15:03:59 finished 3647722:  COMPLETED   00:09:12 
+15:03:59 submitted 3647724: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments/e1_regime_map && python run_matched_slice_spatial.py --fs-scale --n-gc 2000 --match rate --seeds 4 --jobs 16 >> results/p3c_run.log 2>&1)
+15:17:35 finished 3647724:  COMPLETED   00:08:23 
+15:17:35 queue empty
+17:32:23 submitted 3647961: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 2 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+17:35:54 finished 3647961:     FAILED   00:00:32 
+17:35:54 submitted 3647965: python run_e62b.py --tune > results/logs/e62b_tune.log 2>&1;python run_e62b.py --name shd_counts --seed 0 >> results/logs/e62b.log 2>&1;python run_e62b.py --name shd_counts --seed 1 >> results/logs/e62b.log 2>&1;python run_e62b.py --name shd_counts --seed 2 >> results/logs/e62b.log 2>&1;python run_e62b.py --name shd_counts --seed 3 >> results/logs/e62b.log 2>&1;python run_e62b.py --name shd_counts --seed 4 >> results/logs/e62b.log 2>&1
+18:01:25 finished 3647965:  COMPLETED   00:23:21 
+18:01:25 submitted 3647987: python run_e62b.py --name cifar100f --seed 0 >> results/logs/e62b.log 2>&1;python run_e62b.py --name cifar100f --seed 1 >> results/logs/e62b.log 2>&1
+18:28:26 finished 3647987:  COMPLETED   00:26:59 
+18:28:26 submitted 3647996: python run_e62b.py --name cifar100f --seed 2 >> results/logs/e62b.log 2>&1;python run_e62b.py --name cifar100f --seed 3 >> results/logs/e62b.log 2>&1
+18:55:30 finished 3647996:  COMPLETED   00:27:00 
+18:55:31 submitted 3648029: python run_e62b.py --name cifar100f --seed 4 >> results/logs/e62b.log 2>&1
+19:12:40 finished 3648029:  COMPLETED   00:13:37 
+19:12:40 submitted 3648033: python pilots/pilot_e67_accel.py > results/logs/pilot_e67.log 2>&1
+19:24:45 finished 3648033:  COMPLETED   00:11:07 
+19:24:45 submitted 3648079: python pilots/pilot_e67b_graded.py > results/logs/pilot_e67b.log 2>&1
+19:30:45 finished 3648079:  COMPLETED   00:02:03 
+19:30:45 submitted 3648084: python run_e67_local.py --name shd_counts --tune > results/logs/e68_tune_shd_counts.log 2>&1
+19:33:45 finished 3648084:     FAILED   00:00:14 
+19:33:45 submitted 3648089: python pilots/pilot_e67c_bits.py > results/logs/pilot_e67c.log 2>&1
+19:36:15 finished 3648089:  COMPLETED   00:01:51 
+19:36:16 submitted 3648092: python run_e67_local.py --name shd_counts --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 4 >> results/logs/e68.log 2>&1
+19:38:16 finished 3648092:     FAILED   00:00:07 
+19:38:16 submitted 3648093: python run_e67.py --name cifar100f --seed 0 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100f --seed 1 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100f --seed 2 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100f --seed 3 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100f --seed 4 >> results/logs/e67.log 2>&1
+19:44:16 finished 3648093:  COMPLETED   00:05:57 
+19:44:16 submitted 3648099: python run_e67.py --name shd_counts --seed 0 >> results/logs/e67.log 2>&1;python run_e67.py --name shd_counts --seed 1 >> results/logs/e67.log 2>&1;python run_e67.py --name shd_counts --seed 2 >> results/logs/e67.log 2>&1;python run_e67.py --name shd_counts --seed 3 >> results/logs/e67.log 2>&1;python run_e67.py --name shd_counts --seed 4 >> results/logs/e67.log 2>&1
+19:48:16 finished 3648099:  COMPLETED   00:02:24 
+19:48:16 submitted 3648104: python run_e67.py --name cub200_vit_b_16_in21k --seed 0 >> results/logs/e67.log 2>&1;python run_e67.py --name cub200_vit_b_16_in21k --seed 1 >> results/logs/e67.log 2>&1;python run_e67.py --name cub200_vit_b_16_in21k --seed 2 >> results/logs/e67.log 2>&1;python run_e67.py --name cub200_vit_b_16_in21k --seed 3 >> results/logs/e67.log 2>&1;python run_e67.py --name cub200_vit_b_16_in21k --seed 4 >> results/logs/e67.log 2>&1
+19:52:16 finished 3648104:  COMPLETED   00:03:45 
+19:52:17 submitted 3648108: python run_e67.py --name imagenet_r_vit_b_16_in21k --seed 0 >> results/logs/e67.log 2>&1;python run_e67.py --name imagenet_r_vit_b_16_in21k --seed 1 >> results/logs/e67.log 2>&1;python run_e67.py --name imagenet_r_vit_b_16_in21k --seed 2 >> results/logs/e67.log 2>&1;python run_e67.py --name imagenet_r_vit_b_16_in21k --seed 3 >> results/logs/e67.log 2>&1;python run_e67.py --name imagenet_r_vit_b_16_in21k --seed 4 >> results/logs/e67.log 2>&1
+19:58:17 finished 3648108:  COMPLETED   00:03:53 
+19:58:17 submitted 3648113: python run_e67.py --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100_vit_b_16_in21k --seed 2 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100_vit_b_16_in21k --seed 3 >> results/logs/e67.log 2>&1;python run_e67.py --name cifar100_vit_b_16_in21k --seed 4 >> results/logs/e67.log 2>&1
+20:09:49 finished 3648113:  COMPLETED   00:06:26 
+20:09:49 submitted 3648125: python run_e67.py --first --name cifar100f --seed 0 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100f --seed 1 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100f --seed 2 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100f --seed 3 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100f --seed 4 >> results/logs/e67h.log 2>&1
+20:31:25 finished 3648125:  COMPLETED   00:06:35 
+20:31:25 submitted 3648129: python run_e67.py --first --name shd_counts --seed 0 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name shd_counts --seed 1 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name shd_counts --seed 2 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name shd_counts --seed 3 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name shd_counts --seed 4 >> results/logs/e67h.log 2>&1
+20:36:25 finished 3648129:  COMPLETED   00:02:23 
+20:36:25 submitted 3648130: python run_e67.py --first --name cub200_vit_b_16_in21k --seed 0 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cub200_vit_b_16_in21k --seed 1 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cub200_vit_b_16_in21k --seed 2 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cub200_vit_b_16_in21k --seed 3 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cub200_vit_b_16_in21k --seed 4 >> results/logs/e67h.log 2>&1
+20:40:55 finished 3648130:  COMPLETED   00:04:11 
+20:40:56 submitted 3648134: python run_e67.py --first --name imagenet_r_vit_b_16_in21k --seed 0 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name imagenet_r_vit_b_16_in21k --seed 1 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name imagenet_r_vit_b_16_in21k --seed 2 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name imagenet_r_vit_b_16_in21k --seed 3 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name imagenet_r_vit_b_16_in21k --seed 4 >> results/logs/e67h.log 2>&1
+20:48:26 finished 3648134:  COMPLETED   00:04:20 
+20:48:26 submitted 3648137: python run_e67.py --first --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100_vit_b_16_in21k --seed 2 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100_vit_b_16_in21k --seed 3 >> results/logs/e67h.log 2>&1;python run_e67.py --first --name cifar100_vit_b_16_in21k --seed 4 >> results/logs/e67h.log 2>&1
+20:55:56 finished 3648137:  COMPLETED   00:05:57 
+20:55:56 submitted 3648141: python run_e67_local.py --name shd_counts --tune > results/logs/e68_tune_shd_counts.log 2>&1
+20:58:56 finished 3648141:  COMPLETED   00:00:14 
+20:58:57 submitted 3648142: python run_e67_local.py --name shd_counts --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name shd_counts --seed 4 >> results/logs/e68.log 2>&1
+20:59:57 finished 3648142:  COMPLETED   00:00:36 
+20:59:57 submitted 3648144: python run_e67_local.py --name cub200_vit_b_16_in21k --tune > results/logs/e68_tune_cub200_vit_b_16_in21k.log 2>&1
+21:03:27 finished 3648144:  COMPLETED   00:00:14 
+21:03:27 submitted 3648149: python run_e67_local.py --name cub200_vit_b_16_in21k --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cub200_vit_b_16_in21k --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cub200_vit_b_16_in21k --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cub200_vit_b_16_in21k --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cub200_vit_b_16_in21k --seed 4 >> results/logs/e68.log 2>&1
+21:04:27 finished 3648149:  COMPLETED   00:00:35 
+21:04:27 submitted 3648150: python run_e67_local.py --name imagenet_r_vit_b_16_in21k --tune > results/logs/e68_tune_imagenet_r_vit_b_16_in21k.log 2>&1
+21:04:57 finished 3648150:  COMPLETED   00:00:29 
+21:04:57 submitted 3648152: python run_e67_local.py --name imagenet_r_vit_b_16_in21k --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name imagenet_r_vit_b_16_in21k --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name imagenet_r_vit_b_16_in21k --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name imagenet_r_vit_b_16_in21k --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name imagenet_r_vit_b_16_in21k --seed 4 >> results/logs/e68.log 2>&1
+21:07:58 finished 3648152:  COMPLETED   00:01:27 
+21:07:58 submitted 3648155: python run_e67_local.py --name cifar100f --tune > results/logs/e68_tune_cifar100f.log 2>&1
+21:11:00 finished 3648155:  COMPLETED   00:01:02 
+21:11:00 submitted 3648159: python run_e67_local.py --name cifar100f --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100f --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100f --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100f --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100f --seed 4 >> results/logs/e68.log 2>&1
+21:15:33 finished 3648159:  COMPLETED   00:02:21 
+21:15:33 submitted 3648166: python run_e67_local.py --name cifar100_vit_b_16_in21k --tune > results/logs/e68_tune_cifar100_vit_b_16_in21k.log 2>&1
+21:19:05 finished 3648166:  COMPLETED   00:01:05 
+21:19:05 submitted 3648169: python run_e67_local.py --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100_vit_b_16_in21k --seed 2 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100_vit_b_16_in21k --seed 3 >> results/logs/e68.log 2>&1;python run_e67_local.py --name cifar100_vit_b_16_in21k --seed 4 >> results/logs/e68.log 2>&1
+21:27:11 finished 3648169:  COMPLETED   00:02:42 
+21:27:11 submitted 3648173: (cd /net/tscratch/people/plgjakubcaputa/snn_separation/experiments && python -m calib_exvivo.p4_info --sim --poisson --net 2 --jobs 16 >> calib_exvivo/results/logs/p4c_run.log 2>&1)
+22:11:56 finished 3648173:  COMPLETED   00:42:04 
+22:11:56 queue empty
+11:24:38 submitted 3649377: python run_e67_curves.py --name shd_counts --seed 0 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name shd_counts --seed 1 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name shd_counts --seed 2 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name shd_counts --seed 3 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name shd_counts --seed 4 >> results/logs/e67c.log 2>&1
+11:40:08 finished 3649377:  COMPLETED   00:09:54 
+11:40:08 submitted 3649411: python run_e67_curves.py --name cifar100f --seed 0 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name cifar100f --seed 1 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name cifar100f --seed 2 >> results/logs/e67c.log 2>&1
+12:06:58 finished 3649411:  COMPLETED   00:25:25 
+12:06:58 submitted 3649477: python run_e67_curves.py --name cifar100f --seed 3 >> results/logs/e67c.log 2>&1;python run_e67_curves.py --name cifar100f --seed 4 >> results/logs/e67c.log 2>&1
+12:26:50 finished 3649477:  COMPLETED   00:16:55 
+12:26:50 submitted 3649521: python run_e69_noise.py --name shd_counts --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name shd_counts --seed 1 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name shd_counts --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name shd_counts --seed 3 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name shd_counts --seed 4 >> results/logs/e69.log 2>&1

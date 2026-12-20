@@ -846,3 +846,75 @@ z lokalną regułą strzelania (c, q z E5.3; skala kwantu liczona z odpowiedzi n
 **Dopisek do sek. 8.6 (2026-11-15, PRZED przebiegiem) — E5.2g, uzupełnienie opisowe.** Tabela 1 artykułu podaje dla N ≥ 5000 pięć ziaren przy λ wybranym po Ā. Dla spójności z resztą tabeli (20 przebiegów = 10 ziaren × 2 kolejności, a wynik nie zależy od kolejności)
 dopisujemy ziarna 5–9 dla N = 5000 i 10 000 (`run_e52g.py`), z λ z E5.2c bez ponownego wyboru. Bez hipotezy; raportujemy średnią z 10 ziaren niezależnie od wyniku.
 **Wynik E5.2g (2026-11-15):** 10 ziaren: N = 5000 ACC 0.685, N = 10 000 ACC 0.703 (ziarna 0–4: 0.684 i 0.704). wyniki_szczegolowe.md sek. 15o.
+
+### 8.14 E6.2 — neurony LIF przy odtwarzaniu i kodowaniu; błąd wag (zapisane 2026-12-18, PRZED przebiegami na zbiorze testowym)
+
+**Widziane wcześniej** (walidacja, cifar100f, jedno ziarno; wyniki_szczegolowe.md sek. 16): LIF a = 1e-3, opóźnienie 1 krok, N = 10 000: 0.661 wobec 0.684. Pilot kontrolny `pilot_e63_robust.py` **obalił** pomysł, że odporność na błąd wag to zasługa impulsów:
+liniowa dynamika przerwana po 300 krokach i dokładne rozwiązanie z dodatkową przekątną są tak samo odporne, a gotowy klasyfikator W prawie nic nie traci. Nie będzie to teza artykułu.
+
+**Przebieg** (`run_e62.py`): `cifar100f`, `shd_counts`, zbiór testowy, N = 10 000, ziarna 0–4, λ z E5.2c, c = 4, q = 0.1, T = 3000, bez strojenia. Odtwarzanie: przeciek 1e-3 na krok, hamowanie od innych jednostek opóźnione o 1 krok, odczyt = średnia z drugiej połowy okna.
+Kodowanie LIF: stały prąd ∝ pobudzeniu, τ 20 ms, refrakcja 2 ms, okno 100 ms, losowa faza początkowa, wzmocnienie ustawione na średnio 10 impulsów (wzór zamknięty dla stałego prądu). Tak samo dla danych testowych.
+- **H-L1:** odtwarzanie LIF z pobudzeniem analogowym: średnia strata do dokładnego ≤ 0.03 na obu zbiorach.
+- **H-L2:** LIF w kodowaniu i odtwarzaniu: średnia strata do analogowego dokładnego ≤ 0.05 na obu zbiorach.
+- **H-L3:** przy błędzie zapisanego stanu (szum mnożny 10%; 8 bitów) liniowe odtwarzanie przerwane po 300 krokach z zaburzonej macierzy A jest lepsze niż zaburzona zapisana odwrotność (RLS) w ≥ 4/5 ziaren, na obu zbiorach.
+  Opisowo: dokładne, dokładne + przekątna 100, sieć LIF, zaburzony klasyfikator W.
+
+**Wynik E6.2 (2026-12-19):** **H-L1, H-L2, H-L3 przechodzą.** Strata odtwarzania LIF 0.023 (CIFAR-100) i 0.030 (SHD, tuż przy progu 0.03: 0.0297); całość LIF 0.038 i 0.041 (próg 0.05); H-L3 5/5 ziaren w każdej komórce. wyniki_szczegolowe.md sek. 17.
+
+### 8.15 E6.2b — dwie kontrole do E6.2 (zapisane 2026-12-19, PRZED przebiegiem, PO wynikach E6.2; powód: ocena repozytorium, sek. 7.3)
+
+1. **Nierówna kwantyzacja.** W E6.2 macierz A miała przekątną zapisaną osobno, a odwrotność R (RLS) kwantyzowano jedną skalą razem z przekątną. To mogło zaniżyć wynik R przy 8 bitach. Teraz obie macierze tak samo: (a) przekątna osobno, (b) przekątna osobno i skala osobna dla każdego wiersza.
+   **H-L3b:** przy 8 bitach liniowe odtwarzanie (300 kroków) z A lepsze niż z R w ≥ 4/5 ziaren na obu zbiorach, w obu wariantach. Jeśli nie — zdanie o 8 bitach ograniczamy albo usuwamy (wynik dla szumu 10% zostaje).
+2. **Skala kwantu z dokładnej odwrotności.** We wszystkich dotychczasowych przebiegach impulsowych (E5.4–E6.2) kwant d_i = q·σ_i, a σ_i liczono z dokładnego rozwiązania A⁻¹x na 5000 próbek uczących. To wielkość nielokalna. Teraz σ_i = k · std(x_i)/A_ii (tylko własne pobudzenie i własna waga);
+   k ∈ {0.5, 1, 2, 4, 8} wybrane na walidacji cifar100f (ziarno 99), bez strojenia na SHD.
+   **H-L4:** LIF (jak H-L1) z lokalnym kwantem traci ≤ 0.02 do LIF z kwantem z dokładnego rozwiązania na obu zbiorach. Jeśli nie — artykuł mówi wprost, że skala kwantu wymaga kalibracji dokładnym rozwiązaniem.
+
+### 8.16 E6.8 — obwód wobec metod uczonych lokalnie (zapisane 2026-12-19, PRZED strojeniem i przebiegami)
+
+Dotąd porównywaliśmy się z metodami analitycznymi (to samo rozwiązanie) i gradientowymi na małej sieci. Brakuje właściwej grupy odniesienia: reguły **lokalne** (zmiana wagi zależy od aktywności przed/po i sygnału danej jednostki klasy), jedno przejście, bez bufora, te same cechy i ta sama ekspansja.
+- **Metody** (`run_e67_local.py`): prototypy (1 i 5 na klasę), reguła delta i softmax + entropia krzyżowa, obie na wszystkich widzianych klasach albo tylko na klasach bieżącego zadania (maska — najmocniejsza prosta obrona przed zapominaniem). Każda bez ekspansji i z N = 10 000; odjęta średnia bieżąca; batch 32.
+  Krok uczenia strojony osobno dla każdego zbioru, N i metody po Ā na walidacji (ziarno 99, siatka 6 wartości).
+- **Zbiory:** cifar100f, cifar100 × ViT IN-21k, cub200 × ViT IN-21k, imagenet_r × ViT IN-21k, shd_counts; 10 zadań, ziarna 0–4 (ziarno = projekcja, kolejność klas i kolejność próbek).
+- Wynik obwodu: z E5.2c (N = 10 000, bez nowych przebiegów; nie zależy od kolejności).
+- **H-B1:** na każdym zbiorze ACC końcowa obwodu ≥ najlepsza metoda lokalna (po wszystkich wariantach i obu N) **+ 0.03**. Oczekiwanie: na CUB-200 z cechami IN-21k niepewne (prototypy 0.865, obwód 0.885).
+- Zastrzeżenie do tekstu: wersja LIF obwodu traci ok. 0.04 (E6.2), więc porównujemy też z nią tam, gdzie ją mamy (cifar100f, shd_counts).
+
+**Wynik E6.2b (2026-12-19):** **H-L3b nie przechodzi: 0/5 na obu zbiorach, w obu wariantach** (CIFAR-100: obwód 0.673, RLS 0.689 / 0.701; SHD: 0.812, 0.835 / 0.839; CIFAR-100 bez ziarna 4 przy zapisie tej notatki). Zdanie o 8 bitach usuwamy; H-L3 w części 8-bitowej było artefaktem. **H-L4 przechodzi:** w pełni lokalny kwant traci 0.004 (CIFAR-100) i 0.001 (SHD).
+
+**Poprawka 8.16 (2026-12-19, przed przebiegami testowymi; widziana tylko walidacja SHD bez ekspansji):** skrypt padał na typie danych; maski miały najlepszy krok na brzegu siatki, więc siatki rozszerzone (delta do 1.8, granica stabilności; softmax do 100). Kryterium bez zmian.
+
+### 8.17 E6.7 — przyspieszone odtwarzanie (zapisane 2026-12-19, PRZED przebiegami na zbiorach testowych)
+
+**Dynamika:** z_{k+1} = z_k + ω(x − A h_k) + β(z_k − z_{k−1}), h = stan przekazywany sąsiadom; ω = 4/(1+√μ₁)², β = ((√μ₁−1)/(√μ₁+1))². Dolna granica widma 1 wynika z A = I + L, L ⪰ 0; μ₁ = 1.05 × iteracja potęgowa (20 kroków). Każda jednostka potrzebuje jednej dodatkowej zmiennej lokalnej (poprzedni stan).
+Impulsy stopniowane: jednostka wysyła całkowitą wielokrotność kwantu 0.01·std(x_i)/A_ii, gdy jej stan odbiegł od ostatnio wysłanego o więcej niż pół kwantu. Odczyt: średnia z ostatniej 1/3 kroków.
+
+**Twierdzenie (h = z):** ‖z_k − y*‖ ≤ (2k+1) ρ^k ‖y*‖, ρ = √β = (√μ₁−1)/(√μ₁+1), dla z₀ = z₋₁ = 0. *Dowód:* dla wartości własnej μ ∈ [1, μ₁] błąd spełnia e_{k+1} = (1+β−ωμ)e_k − βe_{k−1}, e₀ = e₋₁. Z ω = (1+ρ)²/μ₁ = (1−ρ)² mamy |1+β−ωμ| ≤ 2ρ, więc
+e_k = ρ^k [U_k(c) − ρU_{k−1}(c)] e₀, c = (1+β−ωμ)/(2ρ) ∈ [−1, 1], U — wielomiany Czebyszewa drugiego rodzaju, |U_k(c)| ≤ k+1. Stąd |e_k| ≤ ρ^k(2k+1)|e₀|. Liczba kroków rośnie jak √μ₁ (zwykła dynamika: jak μ₁).
+
+**Widziane wcześniej** (walidacja cifar100f, ziarno 99, `pilot_e67*.py`): N = 10 000, 100 kroków: bezwładność 0.683, stopniowane q = 0.01 (ok. 6 bitów) 0.683, zwykła 0.641 (stan) przy dokładnym 0.6835; 30 kroków: 0.671–0.676. Impulsy ±1 z bezwładnością **nie działają** (dokładność bliska zeru); q ≥ 0.1 też nie.
+Przy szumie wag 10% bezwładność z dolną granicą 1 załamuje się po ok. 100 krokach (pomaga silniejsze tłumienie albo mniej kroków) — podajemy jako ograniczenie.
+
+**Przebieg** (`run_e67.py`): 5 zbiorów (cifar100f, trzy × ViT IN-21k, shd_counts), N = 10 000, ziarna 0–4, T ∈ {30, 50, 100}, bez strojenia.
+- **H-A1:** impulsy stopniowane, T = 100: średnia strata do dokładnego ≤ 0.005 na każdym zbiorze.
+- **H-A2:** ograniczenie z twierdzenia zachodzi w każdym kroku 1–200 i oszacowane μ₁ ≥ prawdziwe, w każdym przebiegu.
+- **H-A3:** wymiana ciągła, T = 30: średnia strata ≤ 0.02 na każdym zbiorze.
+- Opisowo: zwykła dynamika przy tych samych T, liczba zdarzeń, bity.
+
+### 8.18 E6.7h — ciaśniejsze twierdzenie: mniejszy pierwszy krok (zapisane 2026-12-19, PO wyniku E6.7 na cifar100f, PRZED tym przebiegiem)
+
+Ograniczenie z 8.17 jest prawdziwe, ale przy k = 100 wynosi ok. 25, czyli nic nie mówi (zmierzony błąd 0.10). Zmiana: pierwszy krok mnożony przez 1/(1+β), reszta bez zmian.
+**Twierdzenie (wersja do artykułu):** ‖z_k − y*‖ ≤ ρ^k (1 + k(1−ρ²)/(1+ρ²)) ‖y*‖. *Dowód:* jak w 8.17, ale e₁ = (1 − ωμ/(1+β))e₀ = (2ρc/(1+ρ²))e₀, więc e_k = ρ^k[(1−b)T_k(c) + b·U_k(c)]e₀ z b = (1−ρ²)/(1+ρ²); |T_k| ≤ 1, |U_k| ≤ k+1. (Wynik klasyczny dla stacjonarnej iteracji drugiego rzędu; nasz wkład to odczytanie go w obwodzie i dolna granica 1 bez pomiaru.)
+Ten wariant jest w artykule **główny** niezależnie od wyniku; E6.7 w dodatku. Zbiory, ziarna i T bez zmian (`run_e67.py --first`, `results/e67h/`). **H-A1, H-A2 (z nowym ograniczeniem), H-A3 bez zmian progów.**
+
+**Wynik E6.7 (2026-12-19):** **H-A1 i H-A2 przechodzą na 5/5 zbiorów; H-A3 nie przechodzi** (SHD, T = 30: strata 0.021 > 0.02; pozostałe przechodzą). wyniki_szczegolowe.md sek. 18.
+
+**Wynik E6.7h (2026-12-20):** jak E6.7: **H-A1 i H-A2 przechodzą na 5/5 zbiorów** (T = 100: strata ≤ 0.001; 0 naruszeń; ograniczenie w kroku 100: 0.39 / 0.17 / 0.002 / 0.10 / 0.21 przy błędzie 0.10 / 0.04 / 0.0015 / 0.02 / 0.17), **H-A3 nie przechodzi** (SHD, T = 30: 0.022 > 0.02).
+**Wynik E6.8 (2026-12-20):** **H-B1 nie przechodzi** (3/5 zbiorów): przewaga obwodu nad najlepszą z 12 wersji lokalnych +0.114 (CIFAR-100), +0.209 (SHD), +0.057 (ImageNet-R), ale +0.029 (CIFAR-100 × ViT) i +0.020 (CUB-200 × ViT) przy progu 0.03. Obwód jest najlepszy na każdym zbiorze. wyniki_szczegolowe.md sek. 19.
+
+### 8.19 E6.9 — szum wag hamujących a przyspieszone odtwarzanie (zapisane 2026-12-20, PRZED przebiegiem)
+
+Draft opiera zdanie o wrażliwości na szum na jednym ziarnie walidacyjnym. Przebieg (`run_e69_noise.py`): pięć zbiorów z E6.7, N = 10 000, ziarna 0–4, zbiór testowy; szum mnożny, niezależny dla każdej synapsy pozaprzekątnej i przekątnej L (σ ∈ {0, 0.02, 0.05, 0.1}),
+dolna granica widma μ₀ ∈ {1, 10, 100}: ω = 4/(√μ+√μ₀)², β = ((√μ−√μ₀)/(√μ+√μ₀))², pierwszy krok ω/(1+β); impulsy stopniowane jak w E6.7h; T ∈ {30, 50, 100, 200}; μ z iteracji potęgowej na zaszumionej macierzy.
+**Widziane:** pilot `pilot_e67_accel.py` (walidacja CIFAR-100, szum 10%): μ₀ = 10: 0.668 / 0.443 / 0.012 po 30 / 100 / 200 krokach; μ₀ = 100: 0.647 / 0.668 / 0.600.
+- **H-N1:** przy szumie 10% **stałe** ustawienie μ₀ = 100, T = 50 (jedno dla wszystkich zbiorów) traci średnio ≤ 0.04 do rozwiązania dokładnego bez szumu na każdym z pięciu zbiorów.
+- Opisowo: cała siatka; przy jakim szumie działa ustawienie podstawowe (μ₀ = 1, T = 100). Jeśli H-N1 nie przejdzie, artykuł mówi, że metoda wymaga dokładnych wag.

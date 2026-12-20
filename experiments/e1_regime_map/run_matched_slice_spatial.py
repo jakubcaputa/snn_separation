@@ -36,6 +36,7 @@ AF_TARGETS = [0.20, 0.30, 0.45]
 AF_RATE_TARGET = (0.30, 3.0)
 AF_THR_HZ = 0.5
 WV_RANGE = (5.0, 60.0)
+N_GC = 200             # P3c (2026-12-19): --n-gc 2000, liczba wejść na neuron stała (DGConfig.scaled)
 FS_SCALE = False      # E1xs2 (calib_exvivo/README.md): W_PP_FS × 1/p_active, żeby FS dostawały taki napęd jak przy pełnej salwie
 
 
@@ -82,7 +83,7 @@ def with_volley(cfg, wv):
 
 def run_point(args):
     r_in, target, w, seed = args
-    base = cfg_for(K_GC_VREST76, TAU_IN, K_SD, w, False, 0.0)
+    base = cfg_for(K_GC_VREST76, TAU_IN, K_SD, w, False, 0.0).scaled(N_GC)
     if FS_SCALE:
         base = replace(base, W_PP_FS=base.W_PP_FS / P_ACTIVE)
     conn = make_connectivity(base, seed=seed)
@@ -172,14 +173,18 @@ def main():
     ap.add_argument('--quick', action='store_true')
     ap.add_argument('--fs-scale', action='store_true', help='E1xs2')
     ap.add_argument('--match', choices=['rate', 'af', 'af_rate'], default='rate', help='P3a: af, P3b: af_rate')
+    ap.add_argument('--n-gc', type=int, default=200)
     a = ap.parse_args()
-    global OUT, FS_SCALE, MATCH, TARGETS
+    global OUT, FS_SCALE, MATCH, TARGETS, N_GC
     if a.fs_scale:
         FS_SCALE, OUT = True, OUT + '_fs'
     MATCH = a.match
     if MATCH != 'rate':
         OUT += '_' + MATCH
         TARGETS = AF_TARGETS if MATCH == 'af' else [AF_RATE_TARGET[1]]
+    N_GC = a.n_gc
+    if N_GC != 200:
+        OUT += f'_n{N_GC}'
     os.makedirs(OUT, exist_ok=True)
     if a.analyze:
         rows = [json.load(open(f)) for f in sorted(glob.glob(os.path.join(OUT, 'pt_*.json')))]

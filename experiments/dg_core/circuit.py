@@ -84,6 +84,21 @@ def _gc_eqs(K: float, b: float = B_GC, tau_in: float = TAU_IN_GC, hetero: bool =
     )
 
 
+LIF_GC = dict(tau_m=3.0, E_L=-70.0, V_th=-50.0, V_r=-65.0)      # P6, patrz params.gc_model
+
+
+def _gc_eqs_lif(K: float, tau_in: float = TAU_IN_GC, hetero: bool = False) -> str:
+    k_term = "Kc*mV/ms" if hetero else f"{K}*mV/ms"
+    return (
+        f"dv/dt = (({LIF_GC['E_L']}*mV - v)/({LIF_GC['tau_m']}*ms)"
+        f" + g_ex/ms + g_ex2/ms - g_in/ms - {k_term}/{LIF_GC['tau_m']}) : volt (unless refractory)\n"
+        f"dg_ex/dt  = -g_ex /({TAU_EX_GC}*ms) : volt\n"
+        f"dg_ex2/dt = -g_ex2/({TAU_EX_GC}*ms) : volt\n"
+        f"dg_in/dt  = -g_in /({tau_in}*ms) : volt\n"
+        + ("Kc : 1 (constant)\n" if hetero else "")
+    )
+
+
 def _fs_eqs(K: float) -> str:
     # g_ex = PP→FS (feedforward), g_ex2 = GC→FS (feedback), g_ex3 = HMC→FS,
     # g_in = FS→FS (wzajemne hamowanie interneuronów).
@@ -165,9 +180,14 @@ def simulate(cfg: DGConfig, input_idx: np.ndarray, input_t_ms: np.ndarray,
     pp = SpikeGeneratorGroup(n_pp, input_idx, input_t_ms * ms)
 
     hetero = cfg.K_GC_sd > 0
-    gc = NeuronGroup(cfg.N_GC, _gc_eqs(cfg.K_GC, cfg.b_gc, cfg.tau_in_gc, hetero), threshold='v >= 30*mV',
-                     reset=f'v = {C_GC}*mV; u = u + {D_GC}*mV',
-                     refractory=2 * ms, method='euler')
+    lif = cfg.gc_model == 'lif'
+    if lif:
+        gc = NeuronGroup(cfg.N_GC, _gc_eqs_lif(cfg.K_GC, cfg.tau_in_gc, hetero), threshold=f"v >= {LIF_GC['V_th']}*mV",
+                         reset=f"v = {LIF_GC['V_r']}*mV", refractory=2 * ms, method='euler')
+    else:
+        gc = NeuronGroup(cfg.N_GC, _gc_eqs(cfg.K_GC, cfg.b_gc, cfg.tau_in_gc, hetero), threshold='v >= 30*mV',
+                         reset=f'v = {C_GC}*mV; u = u + {D_GC}*mV',
+                         refractory=2 * ms, method='euler')
     fs = NeuronGroup(cfg.N_FS, _fs_eqs(cfg.K_FS), threshold='v >= 30*mV',
                      reset=f'v = {C_FS}*mV; u = u + {D_FS}*mV',
                      refractory=1 * ms, method='euler')
@@ -175,7 +195,9 @@ def simulate(cfg: DGConfig, input_idx: np.ndarray, input_t_ms: np.ndarray,
                       reset=f'v = {C_HMC}*mV; u = u + {D_HMC}*mV',
                       refractory=2 * ms, method='euler')
 
-    gc.v = -70 * mV;  gc.u = cfg.b_gc * (-70 * mV)
+    gc.v = -70 * mV
+    if not lif:
+        gc.u = cfg.b_gc * (-70 * mV)
     if hetero:
         gc.Kc = cfg.K_GC + cfg.K_GC_sd * np.random.default_rng(cfg.K_seed).standard_normal(cfg.N_GC)
     fs.v = -70 * mV;  fs.u = B_FS * (-70 * mV)

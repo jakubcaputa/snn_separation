@@ -1,10 +1,10 @@
 % =============================================================================
 % ecai_draft.tex — artykuł ML pod ECAI 2027 (abstrakt 26.04.2027, artykuł 30.04.2027; 7 stron + 2 bibliografii; podwójnie ślepa recenzja)
-% Wersja z 2026-11-14 (przejście całego tekstu po E5.2e–E5.7): teza „ucz bez hamowania, odtwarzaj z hamowaniem” (PLAN_PUBLIKACJI.md sek. 3.9–3.15).
-% Poprzednia wersja (2026-11-12, „Decorrelation, Not Sparsification”) jest w historii gita.
-% Liczby: experiments/e3_sparsity_third_factor/wyniki_szczegolowe.md sek. 13 (E4.x), 15a–15n (E5.0–E5.7).
-% Makro \prelim = wynik wstępny z pilotażu, do zastąpienia. Na początku: otwarte kwestie. Na końcu: surowa recenzja. Oba usunąć przed wysłaniem.
-% Format: do przeniesienia na szablon ECAI (zwykle 7 stron + bibliografia — sprawdzić w CfP).
+% Wersja z 2026-12-20: PRZEBUDOWANA wokół przyspieszonego odtwarzania (E6.7/E6.7h). Poprzednia wersja (równoważność jako oś) jest w gicie: f274a06.
+% Liczby: experiments/e3_sparsity_third_factor/wyniki_szczegolowe.md sek. 13 (E4.x), 15a–15o (E5.x), 16–19 (E6.x); kryteria: prereg.md.
+% Tytuły zapasowe: (b) "Feedback Inhibition as an Accelerated Solver: Analytic Continual Learning in a Hebbian Spiking Layer";
+%                  (c) poprzedni: "Hebbian Plasticity and Feedback Inhibition Compute Ridge Regression: Exact Continual Learning in a Dentate-Gyrus-Like Spiking Layer".
+% Na początku: otwarte kwestie. Na końcu: surowa recenzja. Oba usunąć przed wysłaniem. Autorzy zanonimizowani (podwójnie ślepa).
 % =============================================================================
 
 \documentclass[10pt,a4paper,twocolumn]{article}
@@ -21,266 +21,418 @@
 \usepackage{enumitem}
 
 \newcommand{\todo}[1]{\textcolor{red}{\textbf{[TODO: #1]}}}
-\newcommand{\prelim}[1]{\textcolor{blue}{#1}}
 \newtheorem{proposition}{Proposition}
-\newtheorem{corollary}{Corollary}
+\newtheorem{theorem}{Theorem}
 
-% Tytuł zmieniony 2026-11-15 (decyzja użytkownika): oparty na równoważności, nie na przełączniku trybu.
-% Poprzedni: "Encode Without Inhibition, Recall With It: Exact Continual Learning from Hebbian Plasticity in a Dentate-Gyrus-Like Spiking Layer".
-% Warianty: (b) "Feedback Inhibition as a Matrix Inverse: Exact Continual Learning in a Dentate-Gyrus-Like Spiking Layer";
-%           (c) "Pattern Separation as Decorrelation: Hebbian Feedback Inhibition Gives Exact Continual Learning in a Spiking Layer".
-\title{\textbf{Hebbian Plasticity and Feedback Inhibition\\ Compute Ridge Regression: Exact Continual Learning\\ in a Dentate-Gyrus-Like Spiking Layer}}
-\author{Jakub Caputa \and \todo{co-authors, affiliations}}
+\title{\textbf{Analytic Continual Learning in a Hundred Steps:\\ Hebbian Storage and Accelerated Feedback Inhibition\\ in a Spiking Layer}}
+\author{Anonymous submission}
 \date{Draft for ECAI 2027 --- \today}
 
 \begin{document}
 \maketitle
 
-% =============================================================================
-% OTWARTE KWESTIE — usunąć przed wysłaniem
-% =============================================================================
 \noindent\fbox{\parbox{0.97\linewidth}{\small
-\textbf{Open issues (living list; remove before submission).} \textit{Last updated: 2026-11-14.}
+\textbf{Open issues (living list; remove before submission).} \textit{Last updated: 2026-12-20.}
 \begin{enumerate}[leftmargin=*,itemsep=0pt]
-  \item \textbf{The mode switch is helpful, not indispensable.} Pre-registered criterion (margin $\geq0.05$ on two of
-        three secondary datasets) failed: the margin is 0.03--0.08, always in the same direction. The text below says
-        so; do not strengthen it.
-  \item \textbf{Spiking recall} scales to $N=10\,000$ with a local firing rule (E5.3) and transfers to SHD, ViT
-        features and CUB-200 without re-tuning (E5.5). Encoding from Poisson spike counts works, also together with
-        spiking recall (E5.7: loss 0.010). The spikes at encoding are Poisson counts of a rectified drive, not
-        the output of a simulated spiking neuron model.
-  \item \textbf{Interneurons.} Principal components need eigendecomposition. Fixed random input weights with Hebbian
-        output weights work in one pass but cost 0.013 at $N=10\,000$, $k=20\%$; learning the input weights on the
-        first task does not help (E5.6, criterion H-N2 failed). A one-pass local rule reaching the principal
-        subspace is still missing. The 10\% criterion failed at $N=2000$.
-  \item \textbf{Table 1.} Circuit rows use $\lambda$ selected for $\bar A$: 20 runs for $N=0$ and 2000 (E5.2e), 10
-        projection seeds for $N=5000$ and 10\,000 (E5.2c + E5.2g; the result does not depend on class order). The
-        10-seed mean at $N=10\,000$ is 0.703; sections that compare against ``exact'' on seeds 0--4 show 0.704, the
-        mean of those five seeds. The row without inhibition at recall (0.346) is from E5.2 (old selection rule).
-  \item \textbf{Title} changed on 2026-11-15 to centre on the equivalence (alternatives in a comment above
-        \texttt{\textbackslash title}). Negative results on sparsity shortened to one paragraph and one table;
-        details in Appendix~A.
-  \item \textbf{Benchmarks.} ImageNet-21k ViT features added (E5.2f): average accuracy 0.006 below RanPAC on
-        CIFAR-100, 0.02--0.03 below on CUB-200 (other split in the RanPAC paper); not explained.
-  \item \textbf{Convergence bound} (Proposition 2) confirmed on test seeds (E5.7); it is loose for accuracy, and we
-        have no bound on accuracy itself.
-  \item \textbf{Novelty.} The algebra is recursive least squares~\cite{zhuang2022}; an inhibition-matrix reading of the
-        pseudoinverse exists~\cite{tapson2013}. Our claims are the circuit (two Hebbian rules, feedback inhibition, a
-        mode switch), its spiking recall, and the controlled evidence on what does \emph{not} help. Related work must
-        be precise about this.
-  \item \textbf{Approximations} still missing: forgetting factor for non-stationary streams, synaptic noise.
-  \item \textbf{Resolved 2026-12-09:} the $\leq2\cdot10^{-3}$ ``differences'' between circuit and ridge (MNIST, CUB-200,
-        ImageNet-R) were not numerical: predictions agree on every test sample (scores to $3\cdot10^{-15}$, condition
-        number 219 on MNIST); the circuit's final accuracy was averaged over tasks, ridge accuracy over all samples,
-        and these differ when classes have unequal test sizes.
-  \item \textbf{RanPAC numbers} checked against the paper (2026-12-18). Caveats kept in the text: different CUB-200
-        split, lower prototype accuracy of our ImageNet-R features. Table~A4 of that paper gives 0.899 instead of 0.887
-        for CUB-200. The 0.942 / 0.927 averages come from the Fly-CL paper; check there whether they include first-task
-        adaptation before explaining the 0.006 and 0.02 gaps. RanPAC's ResNet-50
-        numbers use other weights (IMAGENET1K\_V2; ours: V1) and are not compared.
-  \item \textbf{Venue.} ECAI 2027: abstract 26 April, paper 30 April 2027 (checked 2026-12-09); 7 pages + 2 pages of
-        references; double-blind (anonymise authors, repository URL, self-citations in third person); template not
-        yet published. ICML (late January, date not yet official) only with event-based results
-        or an error bound for the approximations.
+  \item \textbf{Novelty of Theorem~\ref{thm:acc}.} The iteration is classical. Literature check on 2026-12-20 (six searches): no second-order recall in lateral inhibition or continual learning found. The nearest paper, Casco-Rodriguez et al.\ (arXiv
+        2611.29888, November 2026), was read as an abstract only. \textbf{Read it in full before submission}; check whether it treats linear systems or convergence rates.
+  \item \textbf{Two global scalars.} $\omega$ and $\beta$ depend on one number, $\mu$, obtained by power iteration. The text says so; do not
+        write ``fully local''.
+  \item \textbf{Weight noise} (Section~\ref{sec:limits}): one validation seed only. Confirm on test seeds or keep the wording ``pilot''.
+  \item \textbf{Length.} Not compiled yet. Target 7 pages + 2 pages of references; appendices go to the supplement.
+  \item \textbf{References} marked TODO, incl.\ the new ones (Polyak, Golub and Varga, sigma-delta, Loihi~2): check against the sources.
+        Average accuracies 0.942 / 0.927 of RanPAC are from the Fly-CL paper; check whether they include first-task adaptation.
+  \item \textbf{Withdrawn, do not reintroduce:} robustness to 8-bit weights (artefact of unequal quantisation, E6.2b); robustness to weight
+        error as a property of spikes (E6.3 controls); homeostatic choice of $\lambda$ (E6.1).
 \end{enumerate}}}
 
 \begin{abstract}
-The dentate gyrus is thought to protect memories by pattern separation, and sparse expanded codes modelled on it are
-common in continual learning. We ask which part of the circuit does the work and show that the answer is feedback
-inhibition used in two modes. In a layer whose units inhibit each other, let two Hebbian rules act on the excitatory
-drive \emph{before} inhibition --- one strengthening inhibition between co-driven units, one storing class
-associations --- and let recall run \emph{with} inhibition. We prove that this circuit computes ridge regression on all
-data seen so far: it is exemplar-free, independent of task order, and does not forget. On Split-CIFAR-100 with frozen
-features and a random expansion it reaches 0.703 final accuracy in one pass (10 projection seeds), identical to the closed-form
-solution to $10^{-16}$, above joint training of a two-layer network (0.688) and replay methods with a 2000-sample
-buffer ($\leq$0.558); the same holds on eleven further feature sets, including event-based data. Recall can be
-carried out by a spiking network of integrate-and-fire pairs with lateral inhibition and a local firing rule, which
-stays within 0.005 of the exact solution for layers of up to 10\,000 units and transfers to other datasets without
-re-tuning; with encoding from Poisson spike counts as well, the loss is 0.010. We bound the recall error after $k$
-steps. Separating the two modes helps but is not indispensable: letting either rule see the inhibited response costs
-3--8 points on four datasets even when inhibition is re-tuned, which gives a computational reading of cholinergic
-encoding and retrieval modes. In contrast, sparsification does not help --- neither a static sparse code nor
-sparsity or inhibitory plasticity gated by novelty --- once the timing of the modulation is controlled; controls
-that look sufficient reversed our own pre-registered conclusions.
+The most accurate exemplar-free continual learners on pretrained features invert a Gram matrix after every task. Learners with local plasticity
+avoid the inverse and pay for it in accuracy. We show that the inverse can be left to recurrent inhibition, and that inhibition can compute it
+quickly. Two Hebbian rules store the co-activation of units in inhibitory weights and class associations in a readout; at recall, feedback
+inhibition settles to the ridge-regression solution for all data seen so far, so the learner needs no buffer and does not depend on task order.
+Plain inhibitory dynamics settle slowly: the number of steps grows with the condition number $\kappa$, and after 100 steps accuracy is still up
+to 0.06 below the solution. We add one local variable per unit, the memory of its previous state. The number of steps then grows with
+$\sqrt{\kappa}$; we prove a bound that is attained, and its spectral floor is known by construction. Units can exchange sparse
+graded spikes of about seven bits. On five benchmarks, including event-based audio, a layer of 10\,000 units matches the closed-form solution within
+0.001 after 100 steps; with binary spikes it needs 3000. It is more accurate than the best of twelve locally trained learners on
+every benchmark, by 0.02 to 0.21. Sparse coding, the usual reading of pattern separation, does not help. The gain is in
+latency, not in the number of synaptic operations.
 \end{abstract}
 
 % =============================================================================
 \section{Introduction}
 % =============================================================================
 
-Continual learners forget because new learning overwrites what old tasks rely on. The hippocampus is the usual source
-of remedies: the dentate gyrus (DG) recodes similar inputs into sparse, less similar patterns --- \emph{pattern
-separation} --- before they are stored~\cite{marr1971,treves1994}. Sparse expanded codes have accordingly been built
-into continual learners, artificial~\cite{shen2023,bricken2023,iyer2022,zou2026} and
-spiking~\cite{shen2024,xu2026}. The best exemplar-free learners on frozen features, however, owe their accuracy to
-something else: they accumulate class prototypes and then \emph{decorrelate} them with an inverse covariance or Gram
-matrix~\cite{hayes2020,zhuang2022,mcdonnell2023,zou2026}. The inverse is a global, cubic-cost operation, and spiking
-prototype learners that avoid it trail streaming discriminant analysis by several points~\cite{hajizada2025}.
+A classifier on top of a frozen pretrained network can learn new classes without forgetting old ones if it keeps the right statistics. Analytic
+learners store a Gram matrix and class sums and solve a ridge regression after every task~\cite{zhuang2022,mcdonnell2023,zou2026}. They match joint
+training on the same features, also in online versions~\cite{zhuang2024}, and store no samples, but every update of the classifier requires a matrix inverse: a global operation of cubic cost.
+Learners built from local plasticity, such as prototypes or delta rules, need no inverse. They are natural candidates for neuromorphic hardware and
+for models of the brain, and they are less accurate: a recent prototype learner on Loihi~2 reports a 6.2-point deficit to streaming discriminant
+analysis~\cite{hajizada2025}.
 
-Pattern separation has two ingredients that are rarely told apart. \emph{Sparsification} limits how many units are
-active. \emph{Decorrelation} removes what patterns share and requires inhibition that depends on which units are
-co-active. We show that the second ingredient, implemented by feedback inhibition with Hebbian plasticity, is exactly
-the matrix inverse of analytic continual learning, provided plasticity and recall use the circuit in different modes
---- a separation long proposed for the hippocampus, where acetylcholine suppresses feedback during
-encoding~\cite{hasselmo2006}. The algebra is that of recursive least squares~\cite{zhuang2022}; what is new is that no
-step of the learner computes an inverse, every plasticity rule is local and Hebbian, and the inversion is carried
-out by the dynamics of a spiking layer.
+We ask whether local plasticity can reach the analytic solution, and how long that takes. The starting point is the dentate gyrus, where
+inhibition is thought to separate similar memories~\cite{marr1971,treves1994}. If units inhibit each other in proportion to how often they
+were driven together, the settled response of the layer contains the inverse of the Gram matrix. Storage is then Hebbian, and the inversion is done by
+the network dynamics when the memory is used.
+
+That observation alone is not enough. The Gram matrix of an expanded code is badly conditioned ($\kappa$ in the thousands), and ordinary
+inhibitory dynamics need thousands of steps. Our main result removes this obstacle. If each unit also remembers its previous state, recall
+becomes a second-order process whose settling time grows with $\sqrt\kappa$ instead of $\kappa$. The parameters follow from a single
+measured number, because the smallest eigenvalue of the system is bounded from below by the circuit itself.
 
 \paragraph{Contributions.}
 \begin{enumerate}[leftmargin=*,itemsep=1pt]
-  \item \textbf{A circuit that is exact.} Two Hebbian rules on the pre-inhibition drive plus recall under feedback
-        inhibition equal ridge regression on all data seen so far (Proposition~\ref{prop:main}); in class-incremental
-        learning this gives order-independence and no forgetting without a buffer (Section~\ref{sec:circuit}).
-  \item \textbf{Confirmation at scale and a mode-switch ablation} on four datasets with pre-registered criteria,
-        including the criterion that failed (Section~\ref{sec:exact}); twelve feature sets in total, among them
-        ViT features and event-based data (Section~\ref{sec:more}).
-  \item \textbf{Spiking recall}: a network of integrate-and-fire pairs with lateral inhibition and a local firing
-        rule reaches the exact solution up to $N=10\,000$ and on datasets it was not tuned on; a homeostatic
-        threshold is required once the code is expanded; encoding can use spike counts
-        (Section~\ref{sec:spiking}). A bound on the recall error after $k$ steps (Proposition~\ref{prop:conv}).
-  \item \textbf{Inhibition through interneurons}, with five times fewer synapses at a loss of 0.004, and the limits
-        of learning them in one pass (Section~\ref{sec:inter}).
-  \item \textbf{What does not help.} Static sparsity, novelty-gated sparsity and novelty-gated inhibitory plasticity,
-        tested with a timing control that separates \emph{when} a modulation happens from \emph{how much} it varies
-        (Section~\ref{sec:negative}, Appendix~A).
+  \item \textbf{A Hebbian circuit for analytic continual learning.} Two Hebbian rules and feedback inhibition yield the ridge solution on all data seen so far,
+        with no buffer and no dependence on task order (Proposition~\ref{prop:main}).
+  \item \textbf{Accelerated recall.} One extra local variable per unit reduces settling from $O(\kappa)$ to $O(\sqrt\kappa)$ steps, with an
+        attained bound (Theorem~\ref{thm:acc}). With graded spikes of about seven bits, 100 steps match the closed-form solution within 0.001 on five benchmarks
+        (Section~\ref{sec:fast}).
+  \item \textbf{Comparison with local learners.} Under the same features, expansion and single pass, the circuit is more accurate than twelve
+        locally trained variants on every benchmark (Section~\ref{sec:local}).
+  \item \textbf{What matters in the circuit.} Controlled tests of binary spikes, interneurons, separate modes for encoding and recall, and sparse
+        coding, with criteria fixed in advance, including the ones that failed (Section~\ref{sec:parts}).
 \end{enumerate}
 
 % =============================================================================
 \section{Related work}
 % =============================================================================
 
-\paragraph{Analytic continual learning.} With a frozen backbone, recursive least squares reproduces joint training
-exactly~\cite{zhuang2022}; streaming LDA keeps class means and a shared covariance~\cite{hayes2020}; RanPAC adds a
-random nonlinear projection and decorrelates prototypes with the Gram matrix~\cite{mcdonnell2023}; Fly-CL uses a
-sparse projection, top-$k$ and a streaming ridge classifier~\cite{zou2026}. Our circuit computes the same solution,
-and we do not claim a more accurate learner. RanPAC already stores the same two sums, $X^\top X$ and $X^\top T$,
-notes that they do not depend on task order, and describes the inverse as decorrelating the prototypes; it then
-inverts the matrix numerically after every task. What these methods leave open is whether the operation they all rely on
---- inverting a covariance or Gram matrix --- has a plausible neural implementation. Our answer is that it does not
-need to be stored or computed explicitly: two Hebbian rules store $X^\top X$ and $X^\top T$, and recurrent
-inhibition performs the inversion at recall, with spikes and a local firing rule.
+\paragraph{Analytic continual learning.} With a frozen backbone, recursive least squares reproduces joint training~\cite{zhuang2022}; streaming LDA
+keeps class means and a shared covariance~\cite{hayes2020}; RanPAC adds a random nonlinear projection~\cite{mcdonnell2023}, and Fly-CL a sparse
+one~\cite{zou2026}. RanPAC stores the same two sums as our circuit, notes that they do not depend on task order, and describes the inverse as
+decorrelating the prototypes. We compute the same solution and do not claim a more accurate one. Our question is how a network with
+local plasticity can reach it, and how fast.
 
-\paragraph{Inhibition and least squares.} Lateral inhibition with weights given by overlaps solves sparse
-approximation~\cite{rozell2008}; balanced spiking networks with fast recurrent inhibition track least-squares
-solutions~\cite{boerlin2013}; the pseudoinverse solution of a readout can be learned online with an inhibition-like
-matrix~\cite{tapson2013}; anti-Hebbian lateral plasticity whitens activity~\cite{foldiak1990,pehlevan2015,duong2023}.
-None of these addresses class-incremental learning or the separation of encoding and recall.
+\paragraph{Inhibition as computation.} Lateral inhibition with weights given by overlaps solves sparse approximation~\cite{rozell2008}; balanced
+spiking networks track least-squares solutions~\cite{boerlin2013}; an inhibition-like matrix learns the pseudoinverse of a readout
+online~\cite{tapson2013}; anti-Hebbian plasticity whitens activity~\cite{foldiak1990,pehlevan2015,duong2023}. On Loihi~2, linear models have been fitted by
+gradient descent~\cite{robustfit2025} and quadratic programs solved with graded spikes, with an integral term for the constraints~\cite{mangalore2024}. Second-order iterations for
+linear systems are classical~\cite{polyak1964,golub1961}. Closest in mechanism, momentum in recurrent networks, proposed to arise from dendrites that respond to changes in their input, speeds up the replay of stored sequences~\cite{casco2026}. We did not find
+second-order dynamics used to settle lateral inhibition, or any of these mechanisms applied to analytic continual learning.
 
-\paragraph{Sparse codes for continual learning.} FlyModel~\cite{shen2023}, sparse distributed
-memory~\cite{bricken2023}, $k$-WTA with dendritic gating~\cite{iyer2022}, context-dependent
-gating~\cite{masse2018}, and spiking variants~\cite{shen2024,xu2026} rely on sparsity to reduce overlap. CLP-SNN learns
-prototypes on neuromorphic hardware and reports a 6.2-point deficit to streaming LDA~\cite{hajizada2025}.
-
-\paragraph{Three-factor learning and modes.} Three-factor rules gate synaptic change by a neuromodulatory
-signal~\cite{fremaux2016,mazurek2025}. In the hippocampus, acetylcholine is proposed to switch between encoding, with
-feedback suppressed, and retrieval~\cite{hasselmo2006}; novelty depolarises DG granule cells through muscarinic
-receptors~\cite{gomezocadiz2021}. We test what such a switch buys computationally.
-
-\paragraph{Evaluation.} Reported gains in continual learning often do not survive revised
-protocols~\cite{cha2025} or strong simple baselines~\cite{hsu2018}; our controls target methods that modulate a
-representation over time.
+\paragraph{Brain-inspired continual learning.} FlyModel~\cite{shen2023}, sparse distributed memory~\cite{bricken2023}, active
+dendrites~\cite{iyer2022}, context gating~\cite{masse2018} and spiking variants~\cite{shen2024,xu2026} reduce overlap through
+sparsity. HLOP learns lateral connections by Hebbian rules in a spiking network and uses them to project weight updates of a gradient-trained model away from past activity~\cite{xiao2024}; our lateral weights compute the output itself. Three-factor rules gate plasticity by a neuromodulatory signal~\cite{fremaux2016,mazurek2025}, and acetylcholine has been
+proposed to separate encoding from retrieval in the hippocampus~\cite{hasselmo2006}. We test what sparsity and such a mode switch contribute here.
 
 % =============================================================================
 \section{The circuit}
 \label{sec:circuit}
 % =============================================================================
 
-Figure~\ref{fig:circuit} shows the circuit. A layer of $N$ units receives excitatory drive $x\in\mathbb{R}^N$ (features, optionally after a fixed random expansion
-with rectification). Units inhibit each other through symmetric weights $L$, and a readout $S\in\mathbb{R}^{N\times C}$
-projects to $C$ class units.
+\subsection{Hebbian storage, recall by inhibition}
+
+A layer of $N$ units receives a drive $x\in\mathbb{R}^N$: features, expanded by a fixed random projection with rectification, with the running mean of each unit
+subtracted. Units inhibit each other through symmetric weights $L$, and a readout $S\in\mathbb{R}^{N\times C}$ projects to $C$ class units
+(Fig.~\ref{fig:circuit}).
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.92\textwidth]{figures/ecai-fig1-circuit.pdf}
-  \caption{\textbf{The circuit in its two modes.} (a) Encoding: feedback inhibition is suppressed and a label is
-  present; inhibitory weights $L$ and readout weights $S$ change by Hebbian rules that see the excitatory drive $x$.
-  (b) Recall: no plasticity; lateral inhibition is active and the layer settles to $y=(I+L)^{-1}x$, which the
-  readout maps to class units. Three layer units and two class units are drawn; inhibition is all-to-all.}
+  \includegraphics[width=0.92\textwidth]{figures/ecai-fig1-circuit.png}
+  \caption{\textbf{The circuit.} (a) Encoding: inhibition is suppressed and a label is present; the inhibitory weights $L$ and readout weights $S$
+  change by Hebbian rules that see the drive $x$. (b) Recall: no plasticity; inhibition is active and the layer settles to $y^\ast=(I+L)^{-1}x$,
+  which the readout maps to class units. Inhibition is all-to-all; three units are drawn.}
   \label{fig:circuit}
 \end{figure*}
 
-\paragraph{Encoding mode} (feedback inhibition suppressed; label $t$ available). Both rules are Hebbian in the drive:
+\paragraph{Encoding} (inhibition suppressed, label $t$ present):
 \begin{equation}
   \Delta L = \tfrac{1}{\lambda}\,x\,x^\top, \qquad \Delta S = x\,t^\top .
   \label{eq:rules}
 \end{equation}
-Inhibition grows between units that are driven together; the readout stores what was driven with which label.
-
-\paragraph{Recall mode} (feedback inhibition active). The layer settles to the fixed point of
-$\tau\dot y = x - y - L\,y$, i.e.
+\paragraph{Recall} (inhibition active, no plasticity): the layer settles to the state in which drive and inhibition balance,
 \begin{equation}
-  y=(I+L)^{-1}x, \qquad \text{output } o = S^\top y .
+  A\,y^\ast = x,\quad A = I+L; \qquad \text{output } o = S^\top y^\ast .
+  \label{eq:fix}
 \end{equation}
 
 \begin{proposition}
 \label{prop:main}
-After any sequence of samples $(x_n,t_n)$, with $X$ and $T$ the matrices of all drives and labels seen so far, the
-recall output equals $\lambda$ times the prediction of ridge regression with regulariser $\lambda$:
-$o(x)=\lambda\,T^\top X\,(X^\top X+\lambda I)^{-1}x$.
+After any sequence of samples with drives $X$ and labels $T$, the recall output is $\lambda$ times the prediction of ridge regression with regulariser
+$\lambda$ on all samples seen so far: $o(x)=\lambda\,T^\top X\,(X^\top X+\lambda I)^{-1}x$. It does not depend on the order of samples or tasks.
 \end{proposition}
 \begin{proof}
-By~\eqref{eq:rules}, $L=X^\top X/\lambda$ and $S=X^\top T$. Then
-$o(x)=T^\top X\,(I+X^\top X/\lambda)^{-1}x=\lambda\,T^\top X\,(X^\top X+\lambda I)^{-1}x$.
+By~\eqref{eq:rules}, $L=X^\top X/\lambda$ and $S=X^\top T$. Insert into~\eqref{eq:fix}.
 \end{proof}
-\begin{corollary}
-The output does not depend on the order of samples or tasks, and after every task it equals the ridge solution of
-joint training on all classes seen so far. No sample is stored.
-\end{corollary}
+\noindent When the running mean changes, the two stored sums are corrected by rank-one terms built from the mean drive and the class counts, so the
+statement holds for the centred drive at every stage. The identity is that of recursive least squares, which stores the inverse and updates it with every
+sample~\cite{zhuang2022}. Here the learner never forms an inverse.
 
-\begin{proposition}
-\label{prop:conv}
-Let $A=I+L$ with extreme eigenvalues $1\le\mu_{\min}\le\mu_{\max}$ and $\kappa=\mu_{\max}/\mu_{\min}$. The discretised
-recall dynamics $y_{k+1}=y_k+\omega\,(x-Ay_k)$ with $y_0=0$ and $\omega=2/(\mu_{\max}+\mu_{\min})$ satisfy
-$\|y_k-y^\ast\|\le\big(\tfrac{\kappa-1}{\kappa+1}\big)^k\|y^\ast\|$, where $y^\ast=A^{-1}x$.
-\end{proposition}
+\subsection{Accelerated recall}
+\label{sec:acc}
+
+The simplest recall dynamics are $z_{k+1}=z_k+\omega\,(x-Az_k)$: every unit integrates its drive minus the inhibition it receives. The error shrinks by
+$(\kappa-1)/(\kappa+1)$ per step, so the number of steps grows with the condition number $\kappa$ of $A$. We let each unit also keep its previous state:
+\begin{equation}
+  z_{k+1} = z_k + \omega\,(x - A z_k) + \beta\,(z_k - z_{k-1}) .
+  \label{eq:acc}
+\end{equation}
+
+\begin{theorem}
+\label{thm:acc}
+Let $L\succeq0$ and let $\mu$ be an upper bound on the largest eigenvalue of $A=I+L$. Set
+$\rho=\frac{\sqrt\mu-1}{\sqrt\mu+1}$, $\beta=\rho^2$, $\omega=(1-\rho)^2$, $z_0=0$, and $z_1=\frac{\omega}{1+\beta}\,x$. Then
+\begin{equation}
+  \|z_k-y^\ast\| \;\le\; \rho^k\Big(1+k\,\tfrac{1-\rho^2}{1+\rho^2}\Big)\,\|y^\ast\| ,
+  \label{eq:bound}
+\end{equation}
+with equality when $y^\ast$ is an eigenvector of $A$ with eigenvalue $1$.
+\end{theorem}
 \begin{proof}
-$y_{k+1}-y^\ast=(I-\omega A)(y_k-y^\ast)$, and the eigenvalues of $I-\omega A$ lie in
-$[-\tfrac{\kappa-1}{\kappa+1},\tfrac{\kappa-1}{\kappa+1}]$ for this $\omega$.
+Since $L\succeq0$, the eigenvalues $a$ of $A$ lie in $[1,\mu]$. Along an eigenvector the error obeys $e_{k+1}=(1+\beta-\omega a)\,e_k-\beta e_{k-1}$. Put
+$c=(1+\beta-\omega a)/(2\rho)$. As $\omega=(1-\rho)^2$ and $\omega\mu=(1+\rho)^2$, $c$ decreases from $1$ at $a=1$ to $-1$ at $a=\mu$, so $|c|\le1$. The first
+step gives $e_1=\big(1-\frac{\omega a}{1+\beta}\big)e_0=\frac{2\rho c}{1+\rho^2}\,e_0$. With $b=\frac{1-\rho^2}{1+\rho^2}$ the solution is
+$e_k=\rho^k\big[(1-b)\,T_k(c)+b\,U_k(c)\big]e_0$, where $T_k$ and $U_k$ are Chebyshev polynomials of the first and second kind. On $[-1,1]$,
+$|T_k|\le1$ and $|U_k|\le k+1$, hence $|e_k|\le\rho^k(1+kb)\,|e_0|$. At $c=1$ both bounds are attained. Summing over orthogonal eigenvectors
+gives~\eqref{eq:bound}.
 \end{proof}
-\noindent This is the standard bound for Richardson iteration on a symmetric positive definite system; we state it
-because it ties recall time to the regulariser. Since $\mu_{\min}\ge1$, recall always converges, and
-$\kappa\le1+\|X\|^2/\lambda$: the regulariser sets the recall time. On Split-CIFAR-100 (5 seeds, $N=2000$ and $10\,000$, $\kappa\approx1100$ and
-$6000$) the measured error stayed below the bound in all 50 cells, as it must. Accuracy converges much faster than
-the state: at $N=10\,000$ after 3000 steps the relative state error is still 0.23 but accuracy is 0.700 against
-0.705; at $N=2000$ after 1000 steps the error is 0.07 and accuracy is within 0.002 in every seed (pre-registered:
-0.01). The bound is therefore conservative for classification.
 
-The matrix inverse is never computed by the learner: the recurrent dynamics of the inhibited layer do it. The rule
-for $L$ is the accumulation form of recursive least squares, in which the same quantity is usually maintained as an
-explicit inverse~\cite{zhuang2022}.
+\noindent For large $\mu$, $\rho\approx1-2/\sqrt\mu$, so the number of steps grows with $\sqrt\mu$. Two properties suit a circuit. The lower end of the
+spectrum need not be estimated: it is 1 because every unit leaks and inhibition only adds to the leak. The upper end is one number per layer,
+which the same recurrent weights provide: we use $\mu=1.05$ times the estimate from 20 rounds of power iteration. This exceeded the true value in all 25 runs, in one
+benchmark only narrowly, so a larger safety factor is advisable. The iteration itself
+is classical~\cite{polyak1964,golub1961}. It adds one local state variable per unit and two gains shared by the layer.
 
-\paragraph{Why two modes.} If the readout learned from the inhibited response $y$, or if inhibition learned from $y$,
-the stored quantities would no longer be $X^\top T$ and $X^\top X$, and the equivalence is lost. The four combinations
-are compared in Section~\ref{sec:exact}.
+\subsection{Communication by spikes}
+\label{sec:spikes}
 
-\paragraph{An online variant with a learning rate.} Running both the layer and the plasticity with inhibition on,
-$\Delta L=\eta\,(y\,y^\top-I)$, drives the layer towards whitened activity~\cite{pehlevan2015}; a prototype readout on
-the whitened code approximates a linear discriminant. This variant needs no mode switch but has a learning rate and
-is not exact (Section~\ref{sec:online}).
+\paragraph{Graded spikes.} Units need not transmit their state at every step. In the graded version a unit sends a message only when its state has moved by more than half a
+quantum $q_i$ from the value it last transmitted; the message is the difference as an integer multiple of $q_i$. Other units see only the sum of messages received. This is
+sigma-delta coding~\cite{oconnor2016}, supported by the graded spikes of Loihi~2~\cite{orchard2021}. The quantum uses only quantities available to the unit,
+$q_i=0.01\,\mathrm{std}(x_i)/A_{ii}$. The output is $S^\top$ applied to the transmitted states, averaged over the last third of the steps.
+
+\paragraph{Binary spikes.} For comparison we keep a version with spikes of fixed size and first-order dynamics: pairs of integrate-and-fire neurons, one for each sign, that fire when a
+spike reduces the mismatch between drive and inhibition, in the spirit of balanced networks~\cite{boerlin2013}. The firing probability
+of a unit is set by its own inhibitory weights (Appendix~C).
 
 % =============================================================================
 \section{Experimental setting}
 % =============================================================================
 
-Class-incremental learning~\cite{vandeven2022}, one pass, no task identity at test. Main benchmark: Split-CIFAR-100,
-10 tasks, on 512-dimensional features of an ImageNet-pretrained ResNet-18; secondary: Split-CIFAR-10 (same
-features), Split-MNIST and Split-Fashion-MNIST (pixels), 5 tasks each. Expansion: Gaussian random projection to $N$
-units with rectification. Further feature sets (Section~\ref{sec:more}) use 10 tasks. We report final accuracy over
-all classes (ACC) and, where stated, the average of the accuracies after each task ($\bar A$).
+Class-incremental learning~\cite{vandeven2022} in one pass, ten tasks, no task identity at test. \emph{Features:} Split-CIFAR-100 on a ResNet-18
+(ImageNet); CIFAR-100, CUB-200 and ImageNet-R on a ViT-B/16 (ImageNet-21k); and Spiking Heidelberg Digits (SHD)~\cite{cramer2020}, an event-based audio
+dataset, as spike counts in 70 channel groups and 20 time windows. Further datasets and backbones are in Appendix~B. The expansion has $N=10\,000$ units. We report final
+accuracy over all classes, averaged over 5 seeds (projection; for order-dependent methods also the order of classes and samples).
 
-Baselines in the same code and on the same features: fine-tuning, EWC~\cite{kirkpatrick2017}, SI~\cite{zenke2017},
-LwF~\cite{li2017}, ER~\cite{chaudhry2019}, DER++~\cite{buzzega2020}, BiC~\cite{wu2019}, joint training of a two-layer
-network; nearest class mean, streaming LDA, and RanPAC-, Fly-CL- and FlyModel-style learners. Hyper-parameters are
-tuned on a held-out seed with 10\% of the training data as validation; for the circuit the only hyper-parameter is
-$\lambda$, selected for $\bar A$ (Section~\ref{sec:more} explains why). Criteria for every confirmatory experiment
-were written to a version-controlled file before the runs; we report the ones that failed.
+\paragraph{Tuning.} $\lambda$ is selected on 10\% of the training data by accuracy averaged over stages; it is 1000 on all five benchmarks. The
+quantum of graded spikes was chosen in a pilot on CIFAR-100 validation data and used unchanged everywhere. Baselines are tuned on every dataset.
+
+\paragraph{Criteria.} Hypotheses and thresholds of confirmatory experiments were written to a version-controlled file before the runs. We state the criteria that failed.
 
 % =============================================================================
 \section{Results}
 % =============================================================================
 
-\subsection{Exactness, level, and the mode switch}
-\label{sec:exact}
+\subsection{Recall in a hundred steps}
+\label{sec:fast}
+
+\begin{table*}[t]
+  \centering
+  \small
+  \caption{\textbf{Final accuracy, ten tasks, 5 seeds.} Best local learner: the best of twelve variants, picked on the test set, which favours it (method in
+  parentheses; Section~\ref{sec:local}). Circuit, $N=10\,000$: recall by plain inhibition, by accelerated inhibition with graded spikes, and
+  by solving~\eqref{eq:fix} exactly. Messages: graded spikes per unit and input in 100 steps.}
+  \label{tab:main}
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    & & & plain & \multicolumn{3}{c}{accelerated, graded spikes} & exact & \\
+    \cmidrule(lr){5-7}
+    benchmark & prototypes & best local learner & 100 steps & 30 steps & 100 steps & messages & solution & largest eigenvalue \\
+    \midrule
+    CIFAR-100, ResNet-18   & 0.561 & 0.590 (masked delta)   & 0.649 & 0.687 & \textbf{0.704} & 81 & 0.704 & 8800 \\
+    CIFAR-100, ViT-B/16    & 0.862 & 0.871 (masked softmax) & 0.891 & 0.899 & \textbf{0.900} & 76 & 0.900 & 3700 \\
+    CUB-200, ViT-B/16      & 0.865 & 0.865 (prototypes)     & 0.879 & 0.885 & \textbf{0.885} & 52 & 0.885 & 530 \\
+    ImageNet-R, ViT-B/16   & 0.563 & 0.634 (masked softmax) & 0.680 & 0.691 & \textbf{0.693} & 70 & 0.693 & 2500 \\
+    SHD (event-based)      & 0.579 & 0.629 (5 prototypes)   & 0.784 & 0.818 & \textbf{0.842} & 64 & 0.841 & 4500 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+With graded spikes and 100 steps, accelerated recall is within 0.001 of the exact solution on all five benchmarks (Table~\ref{tab:main}; criterion: 0.005). Plain
+inhibition after the same number of steps is 0.006 to 0.057 below it. Messages carry 6 to 7 bits including the sign, and a unit stays silent in 20 to 50\% of the steps.
+Exchanging real-valued states instead gives the same accuracy. Thirty steps are enough on four benchmarks (loss at most 0.018); on SHD
+the loss is 0.022, so our criterion for 30 steps (0.02 on every benchmark) failed.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/ecai-fig2-acceleration.png}
+  \caption{\textbf{Accuracy and state error against recall steps} ($N=10\,000$, 5 seeds). Top: final accuracy (mean and range); dashed: exact solution. Conjugate gradients are a
+  reference that needs global inner products. Bottom: relative error of the layer state under real-valued exchange (solid) and its bound (dotted): Theorem~\ref{thm:acc} for accelerated inhibition (red),
+  the first-order bound for plain inhibition (blue).}
+  \label{fig:acc}
+\end{figure}
+
+The bound held at every step from 1 to 200 in all 25 runs. At step 100 it lies between 0.002 (CUB-200) and 0.39 (CIFAR-100, ResNet-18), where the measured errors
+are 0.0015 and 0.10. Accuracy is right before the state is (Fig.~\ref{fig:acc}).
+
+Conjugate gradients, the standard solver for such systems, reach the same accuracy in about the same number of steps (0.702 against 0.701 after 50 steps on CIFAR-100, 0.840 against 0.838 on SHD). They
+need inner products over the whole layer at every step, which our dynamics avoid. In the first five to ten steps graded spikes are less accurate than plain inhibition, so the method is not suited to answers after a handful of steps.
+
+\paragraph{Cost.} The gain is in time, not in operations. With $N=10\,000$, 100 steps of graded recall take about $8\cdot10^9$ synaptic events per input, against $10^9$ for
+binary spikes and $10^6$ multiplications for a classifier whose weights have already been computed. Storage costs $N^2$ operations
+per sample and no inversion. We therefore make no claim about energy; the circuit suits hardware in which recurrent synapses act in
+parallel and time is what counts.
+
+\subsection{Comparison with local learners}
+\label{sec:local}
+
+The analytic learners in Section~2 reach the same solution by construction, so the informative comparison is with learners that also use local updates, one pass and no
+buffer. We trained prototypes (one or five per class) and linear readouts with the delta rule and with softmax cross-entropy, each over all classes seen so far or
+only over the classes of the current task (masking, a simple protection against forgetting), all with and without the expansion: twelve
+variants, with step sizes tuned per dataset.
+
+The circuit is the most accurate on every benchmark (Table~\ref{tab:main}). The margin is large where features are weak (0.11 on CIFAR-100 with ResNet-18, 0.21
+on SHD) and small where they are strong (0.03 on CIFAR-100 and 0.02 on CUB-200 with ViT features). Our criterion, a margin of 0.03 on every benchmark, failed on these
+two (0.029 and 0.020). Without masking, both readouts fall below prototypes on every benchmark.
+
+\paragraph{Published and gradient-based references.} On Split-CIFAR-100 with ResNet-18 features, replay methods with a buffer of 2000 samples reach at most 0.558 and joint
+training of a two-layer network 0.688 (Appendix~B). With ViT features, RanPAC without adaptation of the backbone reports 0.890 on CIFAR-100
+and 0.718 on ImageNet-R~\cite{mcdonnell2023}; the circuit reaches 0.900 and 0.693. On ImageNet-R prototypes on our features are also lower than theirs (0.563 against 0.612), so
+the features differ. Adapting the backbone on the first task, which we do not do, raises RanPAC to 0.922 and 0.779.
+
+\subsection{What matters in the circuit}
+\label{sec:parts}
+
+\paragraph{Spike size.} Binary spikes with first-order dynamics come within 0.005 of the exact solution on CIFAR-100, but need 3000 steps, with 12 spikes per unit (Appendix~C).
+Adding a leak and a delay of one step, as in leaky integrate-and-fire neurons, costs 0.023 on CIFAR-100 and 0.030 on SHD. In pilot runs, acceleration did not work with spikes of fixed size: their
+rounding error falls on directions that inhibition amplifies. Acceleration thus requires graded messages.
+
+\paragraph{Spikes during encoding.} Hebbian storage from Poisson spike counts (ten spikes per unit and sample) costs 0.005 on CIFAR-100 and 0.003 on SHD.
+
+\paragraph{Centring.} Units must subtract their mean drive. Without it, the expanded code has a strong common mode and binary recall drops from 0.652 to 0.314 ($N=2000$).
+
+\paragraph{Separate modes.} If either Hebbian rule sees the inhibited response instead of the drive, Proposition~\ref{prop:main} no longer holds. With $\lambda$ re-tuned for each variant,
+accuracy falls by 0.03 to 0.08 on four datasets, in 20 of 20 runs each. The criterion (at least 0.05 on two of three secondary datasets) failed: such a circuit still learns if it nearly
+switches inhibition off. Separate modes are what makes strong inhibition usable, in line with proposals for acetylcholine~\cite{hasselmo2006}.
+
+\paragraph{Interneurons.} Routing inhibition through $k=1000$ interneurons given by the leading principal components of $L$ needs five times fewer
+synapses and costs 0.004. Interneurons with random input weights, which can be trained in one pass, cost 0.013 with $k=2000$; we found no one-pass local rule that does better
+(Appendix~D).
+
+\paragraph{Sparsity.} Sparse expanded codes are the common reading of pattern separation in continual learning. Sparse binary codes did not improve prototypes
+(0.565 against 0.558), and making the code sparser when inputs are novel looked helpful until we controlled its timing: replaying the same sequence of
+sparsity levels shifted by half a task did as well or better on Split-MNIST (Appendix~A). What helps here is decorrelation by inhibition whose strength records
+co-activation.
+
+% =============================================================================
+\section{Discussion}
+% =============================================================================
+
+Hebbian storage with accelerated feedback inhibition gives a local learner the solution that analytic continual learners obtain by matrix inversion, in about a hundred
+rounds of short messages. The division of labour differs: learning only accumulates, and the work of inversion moves to recall, where it runs in parallel over the
+layer. This pays off when data arrive continuously and the inverse would have to be refreshed often, or when latency on parallel hardware matters more than the number of
+operations. It does not pay off when the classifier is trained once and queried many times on a conventional processor.
+
+For neuroscience, the result suggests what a slow variable in inhibited neurons could be good for: a neuron that remembers its recent state lets a strongly coupled
+layer settle much faster. Dendritic sensitivity to changes in input is one proposed substrate for such a term~\cite{casco2026}. Whether dentate circuits use it this way is an open question; our units are abstractions.
+
+\paragraph{Limitations.}
+\label{sec:limits}
+(i) Features come from frozen networks, and the solution is that of existing analytic learners, not a better one. (ii) Recall uses two gains shared by the layer, derived from one measured
+eigenvalue. (iii) Units are sigma-delta units with two state variables and carry positive and negative values; they are not biophysical neurons, and inhibition acts within one step.
+(iv) Acceleration is sensitive to errors in the inhibitory weights. In a pilot with 10\% multiplicative noise and a spectral floor set to 10 instead of 1, accuracy
+at 30 steps was unaffected (0.668 against 0.664), but it fell to 0.44 at 100 steps and to chance at 200. Stronger damping delays this. (v) All-to-all inhibition needs $N^2$ synapses; interneurons reduce this only in part.
+
+\paragraph{Reproducibility.} Code, the file with pre-registered criteria, and all outputs: \todo{anonymous repository}.
+
+\begin{thebibliography}{99}\small
+
+\bibitem{marr1971} Marr, D. (1971). Simple memory: a theory for archicortex. \emph{Phil. Trans. R. Soc. B} 262, 23--81.
+\bibitem{treves1994} Treves, A. \& Rolls, E. T. (1994). Computational analysis of the role of the hippocampus in memory. \emph{Hippocampus} 4, 374--391.
+\bibitem{shen2023} Shen, Y., Dasgupta, S. \& Navlakha, S. (2023). Reducing catastrophic forgetting with associative learning: a lesson from fruit flies. \emph{Neural Computation} 35. \todo{volume, pages}
+\bibitem{bricken2023} Bricken, T. et al. (2023). Sparse distributed memory is a continual learner. \emph{ICLR}.
+\bibitem{iyer2022} Iyer, A. et al. (2022). Avoiding catastrophe: active dendrites enable multi-task learning in dynamic environments. \emph{Front. Neurorobot.} 16, 846219.
+\bibitem{masse2018} Masse, N. Y., Grant, G. D. \& Freedman, D. J. (2018). Alleviating catastrophic forgetting using context-dependent gating and synaptic stabilization. \emph{PNAS} 115, E10467--E10475.
+\bibitem{zou2026} Zou, H., Zang, Y., Xu, W. \& Ji, X. (2026). Fly-CL: a fly-inspired framework for enhancing efficient decorrelation and reduced training time in pre-trained model-based continual representation learning. \emph{ICLR}. arXiv:2510.16877.
+\bibitem{shen2024} Shen, J., Ni, W., Xu, Q. \& Tang, H. (2024). Efficient spiking neural networks with sparse selective activation for continual learning. \emph{AAAI} 38(1), 611--619.
+\bibitem{xu2026} \todo{authors} (2026). PS-SNN: pattern separation learning for expandable spiking neural networks in class-incremental learning. \emph{Sci. Rep.} doi:10.1038/s41598-026-42970-6.
+\bibitem{hayes2020} Hayes, T. L. \& Kanan, C. (2020). Lifelong machine learning with deep streaming linear discriminant analysis. \emph{CVPR Workshops}.
+\bibitem{zhuang2022} Zhuang, H., Weng, Z., Wei, H., Xie, R., Toh, K.-A. \& Lin, Z. (2022). ACIL: analytic class-incremental learning with absolute memorization and privacy protection. \emph{NeurIPS}. arXiv:2205.14922.
+\bibitem{mcdonnell2023} McDonnell, M. D., Gong, D., Parvaneh, A., Abbasnejad, E. \& van den Hengel, A. (2023). RanPAC: random projections and pre-trained models for continual learning. \emph{NeurIPS}.
+\bibitem{hajizada2025} Hajizada, E., Rager, D., Shea, T., Campos-Macias, L., Wild, A., H\"ullermeier, E., Sandamirskaya, Y. \& Davies, M. (2025). Online continual learning on Intel Loihi 2 via a co-designed spiking neural network. arXiv:2511.01553.
+\bibitem{hasselmo2006} Hasselmo, M. E. (2006). The role of acetylcholine in learning and memory. \emph{Curr. Opin. Neurobiol.} 16, 710--715.
+\bibitem{rozell2008} Rozell, C. J., Johnson, D. H., Baraniuk, R. G. \& Olshausen, B. A. (2008). Sparse coding via thresholding and local competition in neural circuits. \emph{Neural Computation} 20, 2526--2563.
+\bibitem{boerlin2013} Boerlin, M., Machens, C. K. \& Den\`eve, S. (2013). Predictive coding of dynamical variables in balanced spiking networks. \emph{PLOS Comput. Biol.} 9, e1003258.
+\bibitem{tapson2013} Tapson, J. \& van Schaik, A. (2013). Learning the pseudoinverse solution to network weights. \emph{Neural Networks} 45, 94--100. \todo{verify}
+\bibitem{cramer2020} Cramer, B., Stradmann, Y., Schemmel, J. \& Zenke, F. (2020). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. \emph{IEEE TNNLS} 33, 2744--2757.
+\bibitem{foldiak1990} F\"oldi\'ak, P. (1990). Forming sparse representations by local anti-Hebbian learning. \emph{Biol. Cybern.} 64, 165--170.
+\bibitem{pehlevan2015} Pehlevan, C. \& Chklovskii, D. B. (2015). Optimization theory of Hebbian/anti-Hebbian networks for PCA and whitening. \emph{Allerton Conference}. arXiv:1511.09468.
+\bibitem{duong2023} Duong, L. R., Lipshutz, D., Heeger, D. J., Chklovskii, D. B. \& Simoncelli, E. P. (2023). Adaptive whitening in neural populations with gain-modulating interneurons. \emph{ICML}.
+\bibitem{fremaux2016} Fr\'emaux, N. \& Gerstner, W. (2016). Neuromodulated spike-timing-dependent plasticity, and theory of three-factor learning rules. \emph{Front. Neural Circuits} 9, 85.
+\bibitem{mazurek2025} Mazurek, S., Caputa, J., Argasi\'nski, J. K. \& Wielgosz, M. (2025). Three-factor learning in spiking neural networks: an overview of methods and trends from a machine learning perspective. \emph{Patterns}. arXiv:2504.05341. \todo{volume}
+\bibitem{cha2025} Cha, S. \& Cho, K. (2025). Hyperparameters in continual learning: a reality check. \emph{TMLR}.
+\bibitem{hsu2018} Hsu, Y.-C., Liu, Y.-C., Ramasamy, A. \& Kira, Z. (2018). Re-evaluating continual learning scenarios: a categorization and case for strong baselines. arXiv:1810.12488.
+\bibitem{vandeven2022} van de Ven, G. M., Tuytelaars, T. \& Tolias, A. S. (2022). Three types of incremental learning. \emph{Nat. Mach. Intell.} 4, 1185--1197.
+\bibitem{kirkpatrick2017} Kirkpatrick, J. et al. (2017). Overcoming catastrophic forgetting in neural networks. \emph{PNAS} 114, 3521--3526.
+\bibitem{zenke2017} Zenke, F., Poole, B. \& Ganguli, S. (2017). Continual learning through synaptic intelligence. \emph{ICML}.
+\bibitem{li2017} Li, Z. \& Hoiem, D. (2017). Learning without forgetting. \emph{IEEE TPAMI} 40, 2935--2947.
+\bibitem{chaudhry2019} Chaudhry, A. et al. (2019). On tiny episodic memories in continual learning. arXiv:1902.10486.
+\bibitem{buzzega2020} Buzzega, P., Boschini, M., Porrello, A., Abati, D. \& Calderara, S. (2020). Dark experience for general continual learning: a strong, simple baseline. \emph{NeurIPS}.
+\bibitem{wu2019} Wu, Y. et al. (2019). Large scale incremental learning. \emph{CVPR}.
+
+\bibitem{polyak1964} Polyak, B. T. (1964). Some methods of speeding up the convergence of iteration methods. \emph{USSR Comput. Math. Math. Phys.} 4(5), 1--17.
+\bibitem{golub1961} Golub, G. H. \& Varga, R. S. (1961). Chebyshev semi-iterative methods, successive overrelaxation iterative methods, and second order Richardson iterative methods, parts I and II. \emph{Numer. Math.} 3, 147--156 and 157--168.
+\bibitem{oconnor2016} O'Connor, P. \& Welling, M. (2016). Sigma delta quantized networks. arXiv:1611.02024.
+\bibitem{orchard2021} Orchard, G., Frady, E. P., Ben Dayan Rubin, D., Sanborn, S., Shrestha, S. B., Sommer, F. T. \& Davies, M. (2021). Efficient neuromorphic signal processing with Loihi 2. arXiv:2111.03746.
+\bibitem{robustfit2025} Nguyen, T. N.-B., Doan, A.-D., Cai, Z. \& Chin, T.-J. (2025). Event-driven robust fitting on neuromorphic hardware. \emph{ICCV Workshops}. arXiv:2508.09466.
+\bibitem{mangalore2024} Mangalore, A. R., Fonseca Guerra, G. A., Risbud, S. R., Stratmann, P. \& Wild, A. (2024). Neuromorphic quadratic programming for efficient and scalable model predictive control. \emph{IEEE Robot. Autom. Mag.} arXiv:2401.14885.
+\bibitem{casco2026} Casco-Rodriguez, J., Krishna, N. H. \& Baraniuk, R. G. (2026). Second-order dynamics in noisy RNNs produce exploration and temporal compression in replay. arXiv:2611.29888.
+\bibitem{xiao2024} Xiao, M., Meng, Q., Zhang, Z., He, D. \& Lin, Z. (2024). Hebbian learning based orthogonal projection for continual learning of spiking neural networks. \emph{ICLR}. arXiv:2402.11984.
+\bibitem{zhuang2024} Zhuang, H., Liu, Y., He, R., Tong, K., Zeng, Z., Chen, C., Wang, Y. \& Chau, L.-P. (2024). F-OAL: forward-only online analytic learning with fast training and low memory footprint in class incremental learning. arXiv:2403.15751.
+
+\end{thebibliography}
+
+% =============================================================================
+% DODATKI -> Supplementary Material
+% =============================================================================
+\clearpage
+\onecolumn
+\section*{Appendix A. Negative results on sparsity: details}
+\label{app:negative}
+
+\paragraph{Static sparsity.} In a spiking DG layer with coding levels from 1\% to 50\%, readout accuracy peaks at
+17--30\% while the classical separation score (input minus output pattern correlation) is highest at 1\%, where
+accuracy is lowest. Sparse binary codes do not improve prototypes (Table~\ref{tab:c100}).
+
+\paragraph{Novelty-gated sparsity.} Letting a novelty signal set the coding level looked, in our early
+pre-registered experiments, like a rule: readouts that only potentiate benefit from ``sparser on novelty'', readouts
+that also depress from ``denser''. It held on 20 networks with a matched-evaluation control. It did not survive a
+timing control. Replaying the same coding-level trace shifted by half a task --- same distribution, same
+autocorrelation, same evaluation level, no alignment with novelty --- did as well or better on Split-MNIST for both
+pillars of the rule (Table~\ref{tab:timing}). The earlier gains came from the variability of the coding level during
+training.
+
+\paragraph{Novelty-gated inhibitory plasticity.} Applying the third factor to the layer itself --- inhibitory
+plasticity in the online variant scaled by novelty --- was worse than a constant rate with the same budget (0.618
+against 0.630), worse than the shifted trace (0.621), and worse than gating by familiarity (0.636), in 0 of 20 runs
+in its favour.
+
+\paragraph{Four controls.} Each changed one of our conclusions: (i) a fixed code at the \emph{realised mean} of the
+modulated quantity; (ii) evaluation at the \emph{same level}; (iii) final accuracy on old tasks instead of backward
+transfer, which rewards weak learning; (iv) the \emph{time-shifted trace}. Controls (i) and (ii) gave opposite answers
+for the same readout on Split-CIFAR-100, and (iv) overturned both on Split-MNIST.
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{\textbf{Novelty-gated sparsity: the conclusion depends on the control.} Difference in final accuracy on
+  old tasks between the gated code and each control; 20 runs (in parentheses: runs with a positive difference).
+  Split-MNIST values: Izhikevich / LIF layers.}
+  \label{tab:timing}
+  \begin{tabular}{@{}llcc@{}}
+    \toprule
+    readout, gating & data & matched eval & shifted trace \\
+    \midrule
+    rgate, sparser & MNIST & $+0.014$ / $+0.014$ (20) & $-0.004$ / $-0.005$ (0, 1) \\
+    delta, denser  & MNIST & $+0.051$ / $+0.064$ (20) & $-0.018$ / $-0.047$ (0) \\
+    delta, sparser & C-100 & $+0.047$ (20) & $+0.065$ (20) \\
+    delta, denser  & C-100 & $-0.019$ (0) & $-0.066$ (0) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section*{Appendix B. Further benchmarks, baselines and the choice of $\lambda$}
 
 \paragraph{Exactness.} Over 20 runs (10 seeds $\times$ 2 class orders) and $N\in\{0, 2000, 5000, 10\,000\}$, the
 circuit and closed-form ridge regression agree in accuracy to $3\cdot10^{-16}$ on Split-CIFAR-100, and the two class
@@ -289,9 +441,9 @@ orders give identical results. The same holds on every other dataset: prediction
 on datasets with unequal class sizes (MNIST, CUB-200, ImageNet-R), only because final accuracy in the
 class-incremental protocol is averaged over tasks while ridge accuracy is computed over all test samples.
 
-\paragraph{Level.} Table~\ref{tab:main}: with $N=10\,000$ the circuit reaches 0.703, above joint training of the
-two-layer network, streaming LDA and every replay baseline. A sparse binary code with Hebbian prototypes --- the
-sparsification-only route --- stays at the level of prototypes on raw features.
+Baselines in Table~\ref{tab:c100}, in the same code and on the same features: fine-tuning, EWC~\cite{kirkpatrick2017}, SI~\cite{zenke2017}, LwF~\cite{li2017}, ER~\cite{chaudhry2019},
+DER++~\cite{buzzega2020}, BiC~\cite{wu2019}, joint training of a two-layer network, nearest class mean, streaming LDA, and RanPAC-, Fly-CL- and FlyModel-style learners. Reported gains in continual
+learning often depend on the evaluation protocol~\cite{cha2025} and on strong simple baselines~\cite{hsu2018}.
 
 \begin{table}[t]
   \centering
@@ -300,7 +452,7 @@ sparsification-only route --- stays at the level of prototypes on raw features.
   methods: 5 network seeds, 10 tasks. Analytic methods and ours do not depend on task order. Circuit rows: 10
   projection seeds for $N\geq5000$, 20 runs otherwise. $^\dagger$Output $S^\top x$; independent of $\lambda$, since
   $S=X^\top T$.}
-  \label{tab:main}
+  \label{tab:c100}
   \begin{tabular}{@{}lcc@{}}
     \toprule
     method & buffer & ACC \\
@@ -324,6 +476,43 @@ sparsification-only route --- stays at the level of prototypes on raw features.
     \bottomrule
   \end{tabular}
 \end{table}
+
+\begin{table}[t]
+  \centering
+  \small
+  \caption{\textbf{Other datasets and backbones.} 10 tasks; circuit with $N=10\,000$, 5 seeds. ACC: final accuracy;
+  $\bar A$: average over stages. The first row uses seeds 0--4 (10 seeds: 0.703, Table~\ref{tab:c100}).}
+  \label{tab:more}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{prototypes} & \multicolumn{2}{c}{circuit} \\
+    features & ACC & $\bar A$ & ACC & $\bar A$ \\
+    \midrule
+    CIFAR-100, ResNet-18 & 0.558 & 0.658 & 0.704 & 0.792 \\
+    CIFAR-100, ResNet-50 & 0.591 & 0.690 & 0.736 & 0.813 \\
+    CIFAR-100, ViT-B/16  & 0.706 & 0.785 & 0.816 & 0.876 \\
+    CUB-200, ResNet-50   & 0.606 & 0.692 & 0.673 & 0.752 \\
+    CUB-200, ViT-B/16    & 0.574 & 0.671 & 0.739 & 0.799 \\
+    ImageNet-R, ResNet-50 & 0.426 & 0.512 & 0.555 & 0.643 \\
+    ImageNet-R, ViT-B/16  & 0.505 & 0.578 & 0.608 & 0.684 \\
+    CIFAR-100, ViT-B/16 (IN-21k)  & 0.862 & 0.906 & 0.900 & 0.936 \\
+    CUB-200, ViT-B/16 (IN-21k)    & 0.865 & 0.896 & 0.885 & 0.907 \\
+    ImageNet-R, ViT-B/16 (IN-21k) & 0.563 & 0.635 & 0.691 & 0.755 \\
+    SHD (events) & 0.579 & 0.728 & 0.837 & 0.900 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Datasets.} Table~\ref{tab:more} uses recall by exact solution with an uncentred drive. CUB-200 is not a like-for-like comparison: we use the standard split (5994
+training images), RanPAC one with 9430.
+
+\paragraph{Choice of $\lambda$.} A first version of this experiment taught us how to choose the regulariser. Selected for final accuracy,
+$\lambda=0.01$ gave the right final accuracy on CIFAR-100 with ResNet-50 but an average incremental accuracy of 0.725,
+outside the range published for the equivalent analytic learner ($0.827\pm0.04$): early in the stream the number of
+samples equals $N$, and accuracy after the second task collapsed to 0.17. Selecting $\lambda$ for the average over
+stages instead (a pre-registered re-run) leaves final accuracy unchanged within 0.004 in 15 of 16 cells --- the
+exception improved by 0.015 --- removes the collapse everywhere, and gives 0.813. All numbers in
+Table~\ref{tab:more} use this rule.
 
 \paragraph{The mode switch.} We let each rule see either the drive $x$ or the inhibited response $y$
 (Table~\ref{tab:switch}), with $\lambda$ tuned separately for every variant (by average accuracy over stages; a first
@@ -357,8 +546,7 @@ The switch is therefore what makes strong inhibition usable, not a precondition 
   \end{tabular}
 \end{table}
 
-\subsection{Recall in a spiking network}
-\label{sec:spiking}
+\section*{Appendix C. Recall with binary spikes}
 
 Each unit is a pair of integrate-and-fire neurons, one signalling positive and one negative deviations. A spike of
 unit $i$ changes its decoded response $y_i$ by a quantum $d_i$ and inhibits every other unit through $L$; the membrane
@@ -370,29 +558,18 @@ networks~\cite{boerlin2013}.
 With a fixed firing probability, tuned at $N=2000$, the spiking network matches the exact solution for $N\leq2000$
 (0.622 against 0.622 without expansion; 0.652 against 0.658 at $N=2000$; 10 seeds) but not at $N=10\,000$ (0.44
 against 0.706; two seeds): larger layers are more strongly coupled and too many units fire at once. Setting $p=c/\rho$, where
-$\rho$ is the largest eigenvalue of the normalised coupling matrix $D^{-1/2}(I+L)D^{-1/2}$, removes the problem
-: with $c$, the quantum and $\lambda$ tuned at $N=2000$ only, the spiking network is within
+$\rho$ is the largest eigenvalue of the normalised coupling matrix $D^{-1/2}(I+L)D^{-1/2}$, removes the problem:
+with $c$, the quantum and $\lambda$ tuned at $N=2000$ only, the spiking network is within
 0.003 of the exact solution at every size and reaches 0.701 at $N=10\,000$. $\rho$ grows linearly with $N$, so
 larger layers fire more sparsely: 27, 14 and 8 spikes per unit and image at $N=2000$, 5000 and 10\,000. All
 pre-registered criteria of both experiments were met. One further condition is necessary. Units must subtract their
 own mean drive (a homeostatic threshold): without it the expanded code has a strong common mode, the problem is
 poorly conditioned, and the spiking network reaches only 0.314 at $N=2000$ (difference 0.339, 10 of 10 seeds).
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/ecai-fig2-convergence.pdf}
-  \caption{\textbf{Convergence of recall on Split-CIFAR-100.} (a) Spiking network with the local firing rule
-  $p_i=c/r_i$ ($c$ tuned at $N=2000$); mean and range over 5 seeds; dotted: exact recall on the same seeds; legend:
-  spikes per unit and image at $T=3000$. (b) Rate dynamics: relative state error (solid), the bound of
-  Proposition~\ref{prop:conv} (dotted) and absolute loss of final accuracy (dashed), 5 seeds. Accuracy converges
-  long before the state.}
-  \label{fig:conv}
-\end{figure}
-
 \paragraph{A local firing rule.} $\rho$ is a global quantity. Each unit can instead use the sum of its own normalised
 inhibitory weights, $r_i=\sum_j |A_{ij}|/\sqrt{A_{ii}A_{jj}}$ with $A=I+L$, which stays at about $1.5\,\rho$ across
 sizes, and fire with probability $p_i=c/r_i$. With $c$ tuned at $N=2000$, the spiking network is within 0.001, 0.002
-and 0.005 of the exact solution at $N=2000$, 5000 and 10\,000 (pre-registered bound: 0.01; Fig.~\ref{fig:conv}a).
+and 0.005 of the exact solution at $N=2000$, 5000 and 10\,000 (pre-registered bound: 0.01).
 
 \paragraph{Transfer without re-tuning.} With the same two constants, tuned on CIFAR-100 with ResNet-18 features at
 $N=2000$, the spiking network at $N=10\,000$ and $T=3000$ is within 0.004 of the exact solution on the event-based
@@ -411,8 +588,11 @@ on CIFAR-100 (analogue circuit with exact recall: 0.704) and 0.830 on the event-
 and 13--14 recall spikes per unit (5 seeds). The loss is 0.010 on both (pre-registered bound: 0.02); the losses of
 the two stages add up and do not amplify each other.
 
-\subsection{Inhibition through interneurons}
-\label{sec:inter}
+\paragraph{Local quantum and leaky neurons.} In the runs above the size $d_i$ of a spike was proportional to the standard deviation of the exact response of unit $i$, which is not a local quantity.
+Replacing it by $0.8\,\mathrm{std}(x_i)/A_{ii}$ costs 0.004 on CIFAR-100 and 0.001 on SHD (pre-registered bound: 0.02; 5 seeds). With a leak of $10^{-3}$ per step and lateral inhibition delayed by one step, recall
+reaches 0.682 on CIFAR-100 and 0.811 on SHD, against 0.704 and 0.841 (bound: 0.03). With encoding by leaky integrate-and-fire neurons as well, it reaches 0.666 and 0.800 (bound: 0.05).
+
+\section*{Appendix D. Interneurons}
 
 All-to-all inhibition needs $N^2$ synapses. Routing it through $k$ interneurons --- the $k$ leading principal
 components of $L$ --- and replacing the rest of the spectrum by a uniform self-inhibition of all units needs $2Nk$.
@@ -434,63 +614,9 @@ at 10\%), so that pre-registered prediction failed. A local rule that reaches th
 remains open. In circuit terms, $K^{-1}$ is the same operation one level down: interneurons that inhibit each other
 with weights $K$ settle to $K^{-1}B^\top y$, so the inverse is again computed by recurrent inhibition, now among
 $k$ interneurons instead of $N$ units. We have not simulated this two-population recall with spikes; unlike
-Proposition~\ref{prop:conv}, its fixed point is a saddle point, so convergence is not guaranteed by the same argument.
+Theorem~\ref{thm:acc}, the fixed point of the joint system is a saddle point, so convergence is not guaranteed by the same argument.
 
-\subsection{Other datasets, backbones, and event-based input}
-\label{sec:more}
-
-Table~\ref{tab:more} repeats the comparison on features of ResNet-50 and ViT-B/16 (ImageNet-1k weights) for
-CIFAR-100, CUB-200 and ImageNet-R, of ViT-B/16 with ImageNet-21k weights, and on an event-based dataset, Spiking Heidelberg Digits~\cite{cramer2020}, where
-the input is spike counts in 70 channel groups and 20 time windows. The circuit improves on prototypes on every row, by 0.26 on the event-based data; the pre-registered margin of 0.05
-was met on the ImageNet-1k and event-based rows, for which it was registered. With ImageNet-21k features the average
-incremental accuracy is 0.936 on CIFAR-100 and 0.907 on CUB-200 (pre-registered: at least 0.90 and 0.87), against
-0.942 and 0.927 reported for RanPAC in~\cite{zou2026}. RanPAC can also adapt the backbone on the
-first task; its authors report final accuracy without that step (Table~1 of~\cite{mcdonnell2023}; ten tasks,
-projection size 10\,000): 0.890 on CIFAR-100, 0.718 on ImageNet-R and 0.887 on CUB-200, against 0.922, 0.779 and
-0.903 with it. The circuit reaches 0.900, 0.691 and 0.885. On CIFAR-100 the circuit is thus at the level of RanPAC
-without adaptation, and below the method with adaptation, which a frozen-feature circuit does not attempt. On
-ImageNet-R it
-is 0.027 lower; plain prototypes on our features are also lower there (0.563 against 0.612), so features or
-preprocessing differ before any learning. CUB-200 is not a like-for-like comparison: we use the standard split (5994
-training images), RanPAC one with 9430. On CUB-200 these features leave little to gain over prototypes (0.907 against
-0.896).
-
-A first version of this experiment taught us how to choose the regulariser. Selected for final accuracy,
-$\lambda=0.01$ gave the right final accuracy on CIFAR-100 with ResNet-50 but an average incremental accuracy of 0.725,
-outside the range published for the equivalent analytic learner ($0.827\pm0.04$): early in the stream the number of
-samples equals $N$, and accuracy after the second task collapsed to 0.17. Selecting $\lambda$ for the average over
-stages instead (a pre-registered re-run) leaves final accuracy unchanged within 0.004 in 15 of 16 cells --- the
-exception improved by 0.015 --- removes the collapse everywhere, and gives 0.813. All numbers in
-Table~\ref{tab:more} use this rule.
-
-\begin{table}[t]
-  \centering
-  \small
-  \caption{\textbf{Other datasets and backbones.} 10 tasks; circuit with $N=10\,000$, 5 seeds. ACC: final accuracy;
-  $\bar A$: average over stages. The first row uses seeds 0--4 (10 seeds: 0.703, Table~\ref{tab:main}).}
-  \label{tab:more}
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    & \multicolumn{2}{c}{prototypes} & \multicolumn{2}{c}{circuit} \\
-    features & ACC & $\bar A$ & ACC & $\bar A$ \\
-    \midrule
-    CIFAR-100, ResNet-18 & 0.558 & 0.658 & 0.704 & 0.792 \\
-    CIFAR-100, ResNet-50 & 0.591 & 0.690 & 0.736 & 0.813 \\
-    CIFAR-100, ViT-B/16  & 0.706 & 0.785 & 0.816 & 0.876 \\
-    CUB-200, ResNet-50   & 0.606 & 0.692 & 0.673 & 0.752 \\
-    CUB-200, ViT-B/16    & 0.574 & 0.671 & 0.739 & 0.799 \\
-    ImageNet-R, ResNet-50 & 0.426 & 0.512 & 0.555 & 0.643 \\
-    ImageNet-R, ViT-B/16  & 0.505 & 0.578 & 0.608 & 0.684 \\
-    CIFAR-100, ViT-B/16 (IN-21k)  & 0.862 & 0.906 & 0.900 & 0.936 \\
-    CUB-200, ViT-B/16 (IN-21k)    & 0.865 & 0.896 & 0.885 & 0.907 \\
-    ImageNet-R, ViT-B/16 (IN-21k) & 0.563 & 0.635 & 0.691 & 0.755 \\
-    SHD (events) & 0.579 & 0.728 & 0.837 & 0.900 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection{An online variant with a learning rate}
-\label{sec:online}
+\section*{Appendix E. An online variant with a learning rate}
 
 The variant $\Delta L=\eta\,(yy^\top-I)$ with Hebbian prototypes, label-free in the layer and trained in one pass,
 reaches 0.631 on Split-CIFAR-100 without expansion (20 runs; 0.629 with 20 tasks), against 0.558 for prototypes alone
@@ -500,132 +626,6 @@ strength gives 0.571 and per-unit gain control 0.559. Freezing the inhibitory we
 0.006, so drift is small. A delta-rule readout gains 0.112 from the decorrelated code (0.471 to 0.584); readouts that
 learn from reward alone gain little (reward-gated Hebbian: $+0.008$; reward-modulated STDP: $+0.029$).
 
-\subsection{What does not help}
-\label{sec:negative}
-
-Three ways of using sparsity did not help; details are in Appendix~A. \emph{Static sparsity:} sparse binary codes
-do not improve prototypes (Table~\ref{tab:main}), and in a spiking DG layer the classical separation score is highest
-at a coding level of 1\%, where readout accuracy is lowest. \emph{Novelty-gated sparsity:} letting a novelty signal
-set the coding level looked, in our early pre-registered experiments, like a rule that held on 20 networks against
-a matched-evaluation control. It did not survive a timing control: replaying the same coding-level trace shifted by
-half a task --- same distribution, same autocorrelation, no alignment with novelty --- did as well or better on
-Split-MNIST (Table~\ref{tab:timing}). The earlier gains came from the variability of the coding level during
-training. \emph{Novelty-gated inhibitory plasticity} in the online variant was worse than a constant rate with the
-same budget (0.618 against 0.630, 0 of 20 runs in its favour).
-
-\begin{table}[t]
-  \centering
-  \small
-  \caption{\textbf{Novelty-gated sparsity: the conclusion depends on the control.} Difference in final accuracy on
-  old tasks between the gated code and each control; 20 runs (in parentheses: runs with a positive difference).
-  Split-MNIST values: Izhikevich / LIF layers.}
-  \label{tab:timing}
-  \begin{tabular}{@{}llcc@{}}
-    \toprule
-    readout, gating & data & matched eval & shifted trace \\
-    \midrule
-    rgate, sparser & MNIST & $+0.014$ / $+0.014$ (20) & $-0.004$ / $-0.005$ (0, 1) \\
-    delta, denser  & MNIST & $+0.051$ / $+0.064$ (20) & $-0.018$ / $-0.047$ (0) \\
-    delta, sparser & C-100 & $+0.047$ (20) & $+0.065$ (20) \\
-    delta, denser  & C-100 & $-0.019$ (0) & $-0.066$ (0) \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-% =============================================================================
-\section{Discussion}
-% =============================================================================
-
-\paragraph{What pattern separation contributes.} In these experiments the useful part of a DG-like layer is
-decorrelation by structured inhibition; how many units are active is beside the point. Proposition~\ref{prop:main}
-says why: feedback inhibition whose strength records co-activation computes the inverse that turns Hebbian storage
-into least squares.
-
-\paragraph{The third factor as a mode.} Novelty as a third factor that scales sparsity or plasticity failed three
-times under proper controls. A third factor that selects the \emph{mode} --- plasticity driven by the uninhibited
-drive, recall under inhibition --- is what the exact solution requires, and it matches the cholinergic account of
-encoding and retrieval~\cite{hasselmo2006} and the novelty-dependent depolarisation of granule
-cells~\cite{gomezocadiz2021}. The measured benefit is moderate (3--8 points), because a circuit without the switch can
-fall back on weak inhibition.
-
-\paragraph{Limitations.} Features come from a frozen pretrained backbone, or from spike counts in fixed windows for
-the event-based data. The solution is that of existing analytic learners, not better; with ImageNet-21k features it
-is on average over stages 0.006--0.03 below the best published numbers on CIFAR-100 and CUB-200. Inhibition is all-to-all, or routed
-through interneurons that are either obtained by eigendecomposition or have random input weights at a cost of about
-0.013; we found no one-pass local rule that does better. Recall needs thousands of steps at $N=10\,000$, and our
-bound concerns the state of the layer, not accuracy. Spiking recall uses signed neuron pairs and instantaneous
-inhibition; spikes at encoding are Poisson counts of the drive, not the output of a simulated neuron. The
-mode-switch criterion we pre-registered failed on two of three secondary datasets.
-
-\paragraph{Reproducibility.} Code, pre-registration file and all run outputs: \todo{URL}.
-
-% =============================================================================
-\begin{thebibliography}{99}\small
-
-\bibitem{marr1971} Marr, D. (1971). Simple memory: a theory for archicortex. \emph{Phil. Trans. R. Soc. B} 262, 23--81.
-\bibitem{treves1994} Treves, A. \& Rolls, E. T. (1994). Computational analysis of the role of the hippocampus in memory. \emph{Hippocampus} 4, 374--391.
-\bibitem{shen2023} Shen, Y., Dasgupta, S. \& Navlakha, S. (2023). Reducing catastrophic forgetting with associative learning: a lesson from fruit flies. \emph{Neural Computation} 35. \todo{volume, pages}
-\bibitem{bricken2023} Bricken, T. et al. (2023). Sparse distributed memory is a continual learner. \emph{ICLR}.
-\bibitem{iyer2022} Iyer, A. et al. (2022). Avoiding catastrophe: active dendrites enable multi-task learning in dynamic environments. \emph{Front. Neurorobot.} 16, 846219.
-\bibitem{masse2018} Masse, N. Y., Grant, G. D. \& Freedman, D. J. (2018). Alleviating catastrophic forgetting using context-dependent gating and synaptic stabilization. \emph{PNAS} 115, E10467--E10475.
-\bibitem{zou2026} Zou, H., Zang, Y., Xu, W. \& Ji, X. (2026). Fly-CL: a fly-inspired framework for enhancing efficient decorrelation and reduced training time in pre-trained model-based continual representation learning. \emph{ICLR}. arXiv:2510.16877.
-\bibitem{shen2024} Shen, J. et al. (2024). Efficient spiking neural networks with sparse selective activation for continual learning. \emph{AAAI}. \todo{authors}
-\bibitem{xu2026} \todo{authors} (2026). PS-SNN: pattern separation learning for expandable spiking neural networks in class-incremental learning. \emph{Sci. Rep.} doi:10.1038/s41598-026-42970-6.
-\bibitem{hayes2020} Hayes, T. L. \& Kanan, C. (2020). Lifelong machine learning with deep streaming linear discriminant analysis. \emph{CVPR Workshops}.
-\bibitem{zhuang2022} Zhuang, H., Weng, Z., Wei, H., Xie, R., Toh, K.-A. \& Lin, Z. (2022). ACIL: analytic class-incremental learning with absolute memorization and privacy protection. \emph{NeurIPS}. arXiv:2205.14922.
-\bibitem{mcdonnell2023} McDonnell, M. D., Gong, D., Parvaneh, A., Abbasnejad, E. \& van den Hengel, A. (2023). RanPAC: random projections and pre-trained models for continual learning. \emph{NeurIPS}.
-\bibitem{hajizada2025} Hajizada, E., Rager, D., Shea, T., Campos-Macias, L., Wild, A., H\"ullermeier, E., Sandamirskaya, Y. \& Davies, M. (2025). Online continual learning on Intel Loihi 2 via a co-designed spiking neural network. arXiv:2511.01553.
-\bibitem{hasselmo2006} Hasselmo, M. E. (2006). The role of acetylcholine in learning and memory. \emph{Curr. Opin. Neurobiol.} 16, 710--715.
-\bibitem{rozell2008} Rozell, C. J., Johnson, D. H., Baraniuk, R. G. \& Olshausen, B. A. (2008). Sparse coding via thresholding and local competition in neural circuits. \emph{Neural Computation} 20, 2526--2563.
-\bibitem{boerlin2013} Boerlin, M., Machens, C. K. \& Den\`eve, S. (2013). Predictive coding of dynamical variables in balanced spiking networks. \emph{PLOS Comput. Biol.} 9, e1003258.
-\bibitem{tapson2013} Tapson, J. \& van Schaik, A. (2013). Learning the pseudoinverse solution to network weights. \emph{Neural Networks} 45, 94--100. \todo{verify}
-\bibitem{cramer2020} Cramer, B., Stradmann, Y., Schemmel, J. \& Zenke, F. (2020). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. \emph{IEEE TNNLS} 33, 2744--2757.
-\bibitem{foldiak1990} F\"oldi\'ak, P. (1990). Forming sparse representations by local anti-Hebbian learning. \emph{Biol. Cybern.} 64, 165--170.
-\bibitem{pehlevan2015} Pehlevan, C. \& Chklovskii, D. B. (2015). Optimization theory of Hebbian/anti-Hebbian networks for PCA and whitening. \emph{Allerton Conference}. arXiv:1511.09468.
-\bibitem{duong2023} Duong, L. R., Lipshutz, D., Heeger, D. J., Chklovskii, D. B. \& Simoncelli, E. P. (2023). Adaptive whitening in neural populations with gain-modulating interneurons. \emph{ICML}.
-\bibitem{fremaux2016} Fr\'emaux, N. \& Gerstner, W. (2016). Neuromodulated spike-timing-dependent plasticity, and theory of three-factor learning rules. \emph{Front. Neural Circuits} 9, 85.
-\bibitem{mazurek2025} Mazurek, S., Caputa, J., Argasi\'nski, J. K. \& Wielgosz, M. (2025). Three-factor learning in spiking neural networks: an overview of methods and trends from a machine learning perspective. \emph{Patterns}. arXiv:2504.05341. \todo{volume}
-\bibitem{gomezocadiz2021} G\'omez-Oc\'adiz, R., Trippa, M., Posani, L., Cocco, S., Monasson, R. \& Schmidt-Hieber, C. (2021). A synaptic novelty signal in the dentate gyrus supports switching hippocampal attractor networks from generalization to discrimination. bioRxiv 2021.02.24.432612. \todo{published version}
-\bibitem{cha2025} Cha, S. \& Cho, K. (2025). Hyperparameters in continual learning: a reality check. \emph{TMLR}.
-\bibitem{hsu2018} Hsu, Y.-C., Liu, Y.-C., Ramasamy, A. \& Kira, Z. (2018). Re-evaluating continual learning scenarios: a categorization and case for strong baselines. arXiv:1810.12488.
-\bibitem{vandeven2022} van de Ven, G. M., Tuytelaars, T. \& Tolias, A. S. (2022). Three types of incremental learning. \emph{Nat. Mach. Intell.} 4, 1185--1197.
-\bibitem{kirkpatrick2017} Kirkpatrick, J. et al. (2017). Overcoming catastrophic forgetting in neural networks. \emph{PNAS} 114, 3521--3526.
-\bibitem{zenke2017} Zenke, F., Poole, B. \& Ganguli, S. (2017). Continual learning through synaptic intelligence. \emph{ICML}.
-\bibitem{li2017} Li, Z. \& Hoiem, D. (2017). Learning without forgetting. \emph{IEEE TPAMI} 40, 2935--2947.
-\bibitem{chaudhry2019} Chaudhry, A. et al. (2019). On tiny episodic memories in continual learning. arXiv:1902.10486.
-\bibitem{buzzega2020} Buzzega, P., Boschini, M., Porrello, A., Abati, D. \& Calderara, S. (2020). Dark experience for general continual learning: a strong, simple baseline. \emph{NeurIPS}.
-\bibitem{wu2019} Wu, Y. et al. (2019). Large scale incremental learning. \emph{CVPR}.
-
-\end{thebibliography}
-
-% =============================================================================
-\clearpage
-\onecolumn
-\section*{Appendix A. Negative results on sparsity: details}
-\label{app:negative}
-
-\paragraph{Static sparsity.} In a spiking DG layer with coding levels from 1\% to 50\%, readout accuracy peaks at
-17--30\% while the classical separation score (input minus output pattern correlation) is highest at 1\%, where
-accuracy is lowest. Sparse binary codes do not improve prototypes (Table~\ref{tab:main}).
-
-\paragraph{Novelty-gated sparsity.} Letting a novelty signal set the coding level looked, in our early
-pre-registered experiments, like a rule: readouts that only potentiate benefit from ``sparser on novelty'', readouts
-that also depress from ``denser''. It held on 20 networks with a matched-evaluation control. It did not survive a
-timing control. Replaying the same coding-level trace shifted by half a task --- same distribution, same
-autocorrelation, same evaluation level, no alignment with novelty --- did as well or better on Split-MNIST for both
-pillars of the rule (Table~\ref{tab:timing}). The earlier gains came from the variability of the coding level during
-training.
-
-\paragraph{Novelty-gated inhibitory plasticity.} Applying the third factor to the layer itself --- inhibitory
-plasticity in the online variant scaled by novelty --- was worse than a constant rate with the same budget (0.618
-against 0.630), worse than the shifted trace (0.621), and worse than gating by familiarity (0.636), in 0 of 20 runs
-in its favour.
-
-\paragraph{Four controls.} Each changed one of our conclusions: (i) a fixed code at the \emph{realised mean} of the
-modulated quantity; (ii) evaluation at the \emph{same level}; (iii) final accuracy on old tasks instead of backward
-transfer, which rewards weak learning; (iv) the \emph{time-shifted trace}. Controls (i) and (ii) gave opposite answers
-for the same readout on Split-CIFAR-100, and (iv) overturned both on Split-MNIST.
-
 
 % =============================================================================
 % SUROWA RECENZJA — usunąć przed wysłaniem
@@ -633,49 +633,23 @@ for the same readout on Split-CIFAR-100, and (iv) overturned both on Split-MNIST
 \clearpage
 \section*{Appendix R. Raw internal review for ECAI (remove before submission)}
 {\small
-\noindent\textit{Written 2026-11-13 as a critical ECAI reviewer would read this version.}
+\noindent\textit{Rewritten 2026-12-20 for the rebuilt version.}
 
-\paragraph{Summary.} A layer with Hebbian inhibitory and readout plasticity on the uninhibited drive, and recall under
-feedback inhibition, is shown to equal ridge regression; this is confirmed numerically, a mode-switch ablation is
-reported, recall is implemented with spiking neurons, and a set of negative results on sparsity gating is given.
+\paragraph{Summary.} Hebbian storage of a Gram matrix in inhibitory weights, ridge regression by recurrent inhibition, and a second-order recall dynamic that settles in $O(\sqrt\kappa)$ steps. With graded spikes, 100 steps
+match the closed form on five benchmarks.
 
-\paragraph{Assessment.} \textbf{Borderline; weak accept if the spiking part and benchmarks are completed, weak reject
-otherwise.} Clear, honest, and conceptually neat. The risk is the judgement ``recursive least squares with a
-story''.
+\paragraph{Assessment.} \textbf{Borderline to weak accept.} One clear idea with a clean theorem and a convincing figure. Novelty is in the combination: each ingredient is known.
 
 \paragraph{Major concerns.}
 \begin{enumerate}[leftmargin=*]
-  \item \textbf{Novelty of the algebra.} Proposition 1 is three lines and equivalent to ACIL / RLS. The paper must
-        earn its place through the circuit: spiking recall, the mode ablation, approximations. An error bound for
-        finite settling time or for sparse inhibition would change the picture.
-  \item \textbf{The headline ablation failed its own criterion.} The authors report it, which is to their credit, but
-        the title's ``encode without inhibition'' then promises more than a 3--8 point effect. Consider a title centred
-        on the equivalence.
-  \item \textbf{``Spiking'' covers recall only,} with idealised instantaneous inhibition, signed neuron pairs and a
-        decoded quantity $y$. Encoding uses analogue drives. Event-based input and a leaky implementation are needed
-        for the SNN community; otherwise say ``spike-based recall''.
-  \item \textbf{$N^2$ inhibitory synapses} at $N=10^4$ is $10^8$; the biological DG has few interneurons. The failed
-        low-rank pilot should be reported and a workable sparse scheme found, or the biological mapping toned down.
-  \item \textbf{Benchmarks.} One backbone, small datasets. ViT features on CUB-200 / ImageNet-R and agreement with
-        published RanPAC / Fly-CL numbers are expected.
-  \item \textbf{Two papers in one.} The negative results on sparsity gating are valuable but take a page; keep one
-        table and move the rest to the appendix.
-  \item \textbf{Three-factor framing.} Reward-only readouts barely benefit and novelty gating fails; the only
-        surviving ``third factor'' is a binary mode. State this plainly and avoid suggesting a general three-factor
-        method.
+  \item \textbf{``Textbook iteration.''} Theorem~1 is classical in numerical analysis. The paper says so; it must convince through the circuit reading, the known spectral floor and the spike experiments. Conjugate gradients are shown for reference in Fig.~2.
+  \item \textbf{Why not store the classifier?} Recall costs about $10^4$ times more operations than a stored classifier. The answer (latency on parallel hardware, no inversion during learning) is stated but not demonstrated; there is no hardware measurement.
+  \item \textbf{``Spiking''.} Seven-bit messages in up to 80\% of the steps are close to a rate network. Reviewers from the spiking community may object. The binary version is the fallback and is slow.
+  \item \textbf{Local learners as the comparison class.} Margins on strong ViT features are 0.02--0.03. A reader who only cares about accuracy will compare with RanPAC with first-task adaptation, which is better.
+  \item \textbf{Sensitivity to weight noise} limits the analogue-hardware argument.
 \end{enumerate}
 
-\paragraph{Status of the concerns on 2026-11-14 (after E5.2e--E5.7).}
-(1) Bound after $k$ steps: done (Proposition 2), but it is the textbook bound and loose for accuracy; no bound for
-approximate inhibition. (2) The criterion failed again under the new selection rule; the title now centres on the equivalence.
-(3) Partly: recall with spikes on event-based data, encoding from Poisson counts, both together (loss 0.010); still
-no leaky neuron model and inhibition is instantaneous. (4) Partly: principal-component interneurons work
-(0.700 against 0.704 at 10\%); one-pass learned interneurons do not beat random ones. (5) Done: ResNet-50 and ViT
-(ImageNet-1k and 21k) on CIFAR-100, CUB-200, ImageNet-R; within 0.006--0.02 of published $\bar A$. (6) Done on 2026-11-15: one paragraph and one table in the main text, details in Appendix~A. (7) Stated in the Discussion.
-
-\paragraph{What would make it a clear accept.} Event-based benchmark with spiking recall; a sparse or
-interneuron-mediated inhibition scheme within 1--2 points; a bound on the error after $k$ settling steps; ViT
-benchmarks. \textbf{For ICML:} the bound plus the interneuron scheme, or a demonstration on neuromorphic hardware.
+\paragraph{Cheap improvements.} (a) Done: conjugate gradients in Fig.~2. (b) Fewer bits or fewer messages at 100 steps (quantum 0.03 gave 5 bits in the pilot). (c) Noise test on test seeds with damping. (d) Accelerated recall with interneurons.
 }
 
 \end{document}

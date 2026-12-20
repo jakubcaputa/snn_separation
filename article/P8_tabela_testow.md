@@ -20,6 +20,13 @@ Gdzie dokumentacja nie mówi jednoznacznie, kiedy zapisano kryterium, test trafi
 | **P3a** reżim skrawka, wyrównany odsetek aktywnych | czy przy stałym odsetku aktywnych hamowanie fazowe zmienia separację przestrzenną? | jak E1x; ważność: FS ≥ 5 Hz, ≥ 80% trafionych | `calib_exvivo/README.md` (2026-12-09) | **brak zależności, nierozstrzygające** (ważny: FS 9.8 Hz, 225/225; 0/18 istotnych; równoważność ±0.10 w 16/18) | efekt z E1xs2 znika po wyrównaniu odsetka |
 | **P3b** odsetek i częstotliwość jednocześnie | to samo przy obu wyrównaniach | 6 testów; < 60% trafionych → niewykonalne | `calib_exvivo/README.md` (2026-12-09) | **brak zależności, nierozstrzygające** (59/75 trafionych; 0/6 istotnych) | drugorzędne |
 
+| **P3c** P3a i E1xs2 przy 2000 GC | jak P3a / E1xs2 | jak E1x, 18 testów | `calib_exvivo/README.md` (2026-12-19) | **zależność**: wyrównana częstotliwość 12/18, odsetek 2/18 (obie ujemne) | zastępuje wynik 200 GC jako główny |
+| **P4b / P4c** miary informacyjne, dwa bodźce | czy informacja potwierdza „separację przez szum”? | H-B1 (1.5 Hz: indeks rośnie, I maleje), H-B2 (6 Hz: I rośnie), H-B3 (tasowanie), H-B4 (P4c: większy spadek R_w) | `calib_exvivo/README.md` (2026-12-18, 12-19) | H-B1 ✗, H-B2 ✗, H-B3 ✓ (oba bodźce), H-B4 ✓ (5/5) | pierwsze przebiegi P4 nieważne (niewyrównana częstotliwość) |
+| **P5 / P6** 2000 GC; neuron LIF | czy wyniki zależą od skali i neuronu? | H-S1 brak efektu ±0.10; H-S2 null-e; H-S3 przez szum | `calib_exvivo/README.md` (2026-12-18) | H-S1 ✗ (2000 GC: efekt −0.10…−0.18; LIF nierozstrzygnięte), H-S2 ✓, H-S3 ✓ | zmienia główny wniosek |
+| **P5b** przyczyna efektu skali | czy znika przy równym hamowaniu? | H-M1: mniej niż połowa efektu | `calib_exvivo/README.md` (2026-12-19) | ✓ (−0.02 wobec −0.18) | |
+
+*Wersja angielska tej tabeli jest w `plos_cb_draft.tex` (S1 Table), przeniesiona 2026-12-20.*
+
 ## B. Analizy eksploracyjne (kryterium nieudokumentowane jako zapisane przed przebiegiem)
 
 | analiza | wynik | uwagi |

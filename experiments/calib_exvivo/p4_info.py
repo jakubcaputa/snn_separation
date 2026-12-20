@@ -116,6 +116,18 @@ def measures(inp, out, seed, r_x=None):
             'fr': nout / M_TR / T, 'R_in': rin, 'R_w': rw, 'R_b': rb, 'sep': rin - rb, 'disc': rw - rb}
 
 
+def make_stim_poisson(seed):
+    """P4c: pociągi Poissona w czasie ciągłym (bez najmniejszego odstępu, jak protokoły Madara): przerzedzanie wspólnego procesu; korelacja par ≈ R_IN."""
+    g = np.random.default_rng(8000 + seed); out = []
+    for _ in range(N_SEG):
+        mother = g.uniform(0.001, SEG - 0.001, g.poisson(RATE / R_IN * SEG))
+        out += [np.sort(mother[g.random(len(mother)) < R_IN]) for _ in range(M_TR)]
+    # Dwa impulsy w tym samym kroku symulacji (0.1 ms) Brian2 odrzuca — łączymy je (tylko sieć 2; pozostałe ich nie mają)
+    step = lambda t: np.floor((t * 1000 + 1e-4) / 0.1).astype(int)
+    out = [t[np.unique(step(t), return_index=True)[1]] for t in out]
+    return [out[i * M_TR + m] for m in range(M_TR) for i in range(N_SEG)]
+
+
 def join(segs):
     return np.concatenate([np.asarray(s) + i * SEG for i, s in enumerate(segs)])
 
@@ -157,7 +169,7 @@ def sim(a):
     from dg_core import make_connectivity
     from dg_core.exvivo import K_GC_VREST76, run_protocol
     os.makedirs(OUT, exist_ok=True)
-    stim = make_stim(a.net); inp = [join(stim[m * N_SEG:(m + 1) * N_SEG]) for m in range(M_TR)]
+    stim = (make_stim_poisson if a.poisson else make_stim)(a.net); inp = [join(stim[m * N_SEG:(m + 1) * N_SEG]) for m in range(M_TR)]
     rx = redundancy([inp], np.random.default_rng(a.net))
     for rate in RATES:
         for w in WS:
@@ -195,10 +207,14 @@ def analyze():
     print('pary niewyrównane (> 10% różnicy częstotliwości):', bad)
     H = {'niewyrownane': bad, 'B1': res['1.5|sep']['n_pos'] >= 4 and res['1.5|I']['n_pos'] <= 1, 'B2': res['6.0|I']['n_pos'] >= 4, 'B3': all(x[0] for x in ns) and max(x[1] for x in ns) < 0.10,
          'null_sep_wyzsza': f'{sum(x[0] for x in ns)}/{len(ns)}', 'null_I_max_ulamek': max(x[1] for x in ns), 'n_nets': len(nets)}
-    print(H); json.dump({'tests': H, 'res': res}, open(os.path.join(HERE, 'results', 'p4_summary.json'), 'w'), indent=1, default=str)
+    print(H); json.dump({'tests': H, 'res': res}, open(os.path.join(HERE, 'results', os.path.basename(OUT) + '_summary.json'), 'w'), indent=1, default=str)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--net', type=int, default=0); ap.add_argument('--jobs', type=int, default=16)
     for f in ('selftest', 'sim', 'analyze'): ap.add_argument('--' + f, action='store_true')
-    a = ap.parse_args(); selftest() if a.selftest else sim(a) if a.sim else analyze()
+    ap.add_argument('--poisson', action='store_true', help='P4c')
+    a = ap.parse_args()
+    if a.poisson:
+        OUT = os.path.join(HERE, 'results', 'p4c')
+    selftest() if a.selftest else sim(a) if a.sim else analyze()

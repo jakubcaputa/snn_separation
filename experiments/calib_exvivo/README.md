@@ -340,3 +340,110 @@ informacja w bit/s, maksimum po przedziałach {10, 20, 50, 100 ms} i opóźnieni
 0.99 / 1.70 Hz (W 0 / 8, sieć 0) i 1.04 / 1.66 Hz (sieć 1). Porównanie mierzyłoby aktywność, więc te przebiegi (`results/p4/`) są **nieważne**. Widziałem ich wyniki: I przy W = 8 wyższe przy 1.5 Hz (7.3 → 14.3 bit/s),
 co przy wyższej częstotliwości nic nie mówi o hamowaniu. Zmiana: bisekcja K_GC na tym samym bodźcu (±4%), wyniki w `results/p4b/`. Warunek ważności: częstotliwości W 0 i W 8 różnią się ≤ 10% (pary niespełniające odpadają z liczenia;
 przy < 4 ważnych sieciach test nierozstrzygający). **Hipotezy H-B1–H-B3 i progi bez zmian.**
+
+---
+
+## P5 (skala) i P6 (drugi model neuronu) — kryteria zapisane 2026-12-18, PRZED uruchomieniem
+
+Pytanie: czy trzy wyniki metodologiczne zależą od małej sieci (200 GC) albo od neuronu Izhikevicha? Skrypt `e1_regime_map/run_p5_p6.py`.
+- **Warianty:** `ref` (200 GC, Izhikevich), `n2000` (2000 GC / 200 FS / 100 HMC, stała liczba wejść na neuron), `lif` (200 GC, neuron LIF: τ_m 3 ms wg adnotacji Madara, spoczynek −70, próg −50, reset −65 mV, bez adaptacji; synapsy i reszta obwodu bez zmian).
+  Przed zapisaniem kryteriów widziałem tylko częstotliwości z jednego sweepu na wariant (2.9 / 3.1 / 4.0 Hz).
+- **Tło ciągłe (jak E1′):** R_in 0.75, odsetek aktywnych {5, 10, 20%} × W_FS_GC {0, 1, 2, 3, 5} × sieci 0–4; **skrawek (jak E1x):** częstotliwość {1.5, 6} Hz × W {0, 8} × sieci 0–4 (`n2000`: 0–2).
+- **H-S1:** przy każdym odsetku aktywnych dec nie zależy od W (p ≥ 0.05/3) i 95% CI zmiany 0 → 5 mieści się w ±0.10.
+- **H-S2:** null-e obejmują obwód: |r_out permutacyjny| < 0.05 i r_out permutacyjny < DG < k-WTA przy każdym odsetku.
+- **H-S3 (separacja przez szum):** przy 1.5 Hz, W 0 → 8, indeks R_in − R_b rośnie, a R_w maleje we wszystkich ważnych sieciach (co najmniej 3).
+- Liczą się tylko punkty wyrównane (odsetek ±0.02, częstotliwość ±15%). Wynik uznajemy za odporny, jeśli hipoteza przechodzi w `n2000` i w `lif`; jeśli nie — artykuł podaje, w którym wariancie zawodzi.
+- „Realistyczne proporcje” z planu ograniczone: proporcje populacji zostają jak w sieci 200 GC. Zmiana proporcji przy stałej liczbie wejść nie zmieniłaby napędu pojedynczej komórki; opisujemy to jako ograniczenie.
+
+### Wynik P4b (2026-12-19) — **H-B1 i H-B2 nie przechodzą, H-B3 przechodzi**
+
+`results/p4b_summary.json`; 30/30 warunków, wszystkie pary wyrównane (≤ 10%). Zmiana przy W_FS_GC 0 → 8 (średnia po 5 sieciach; w ilu rośnie):
+
+| częstotliwość | R_in − R_b | R_w | R_w − R_b | I [bit/s] | Y_R |
+|---|---|---|---|---|---|
+| 1.5 Hz | +0.032 (4/5) | −0.079 (1/5) | −0.038 (0/5) | 15.2 → 15.5 (2/5) | 439 → 432 (2/5) |
+| 3 Hz | −0.026 (1/5) | +0.035 (4/5) | 0.00 (3/5) | 35.4 → 27.1 (**0/5**) | 815 → 644 (0/5) |
+| 6 Hz | −0.069 (0/5) | +0.135 (5/5) | +0.050 (5/5) | 56.4 → 51.2 (**0/5**) | 831 → 651 (0/5) |
+
+- **H-B1 nie przechodzi:** przy 1.5 Hz informacja nie maleje. **H-B2 nie przechodzi:** przy 6 Hz informacja **maleje** w 5/5 sieci, choć rzetelność R_w i R_w − R_b rosną. Miary korelacyjne i informacyjna wskazują tam w przeciwne strony (opisowo).
+- **H-B3 przechodzi:** po przetasowaniu czasów impulsów indeks R_in − R_b jest wyższy w 30/30 warunków, a informacja spada do < 0.2%. To czysty przykład, że indeks nagradza zniszczenie kodu.
+- **Rozjazd z E1x:** tam przy 1.5 Hz R_w spadało z 0.79 do 0.24, tu z 0.28 do 0.20. Prawdopodobna przyczyna (niesprawdzona): mój bodziec powstał w oknach 10 ms i nie ma impulsów bliższych niż ok. 12 ms, a protokoły Madara mają dublety co 2–4 ms.
+
+### Wynik P5 i P6 (2026-12-19)
+
+`e1_regime_map/results/p5_p6_summary.json`.
+
+| | 200 GC, Izhikevich | **2000 GC** | 200 GC, LIF |
+|---|---|---|---|
+| zmiana dec, W 0 → 5, odsetek 5% | +0.00 [−0.05, 0.05] | **−0.10 [−0.14, −0.07]** | +0.01 [−0.03, 0.05] |
+| odsetek 10% | +0.00 [−0.09, 0.09] | **−0.18 [−0.21, −0.16]** | −0.03 [−0.10, 0.03] |
+| odsetek 20% | −0.02 [−0.18, 0.13] | **−0.15 [−0.18, −0.11]** | −0.02 [−0.15, 0.12] |
+| H-S1 (brak efektu, ±0.10) | nie przechodzi (20%: za szeroki przedział) | **nie przechodzi: efekt istotny** | nie przechodzi (20%: za szeroki przedział) |
+| H-S2 (null-e obejmują obwód) | tak | tak | tak |
+| H-S3 (przez szum, 1.5 Hz) | tak (5/5) | tak (3/3) | tak (5/5) |
+
+- **Odporne na skalę i model neuronu: null-e (S2) i „separacja przez szum” na protokole Madara (S3).**
+- **Nieodporne: „przy wyrównanym odsetku aktywnych hamowanie fazowe nie zmienia separacji”.** W sieci 2000 GC hamowanie fazowe **obniża** separację (p < 10⁻⁵, zależność od dawki, odsetek aktywnych wyrównany do 0.002). Efekt −0.18 leży poza przedziałem dla sieci 200 GC, więc to nie tylko większa czułość.
+  Zdanie z E1′ trzeba zmienić na: hamowanie fazowe **nie poprawia** separacji, a w większej sieci ją pogarsza.
+- Przy 6 Hz LIF nie odtwarza kierunku zmian z sieci Izhikevicha (R_in − R_b +0.06 zamiast −0.17).
+
+### P4c i P5b — testy przyczyn (kryteria zapisane 2026-12-19, PRZED uruchomieniem, PO wynikach P4b i P5)
+
+**P4c** (`p4_info.py --poisson`): jak P4b, ale pociągi Poissona w czasie ciągłym (bez najmniejszego odstępu). Hipotezy H-B1–H-B3 i progi bez zmian, dodatkowo **H-B4:** przy 1.5 Hz spadek R_w (W 0 → 8) jest większy niż w P4b w ≥ 4/5 sieci.
+W artykule podajemy **oba** bodźce; P4c nie zastępuje P4b.
+
+**P5b** (`run_p5_p6.py --variant n2000dense | n2000fixin`): skąd efekt skali? Hipoteza: w sieci 200 GC każda komórka dostaje synapsy od połowy FS, więc hamowanie jest niemal wspólne; w sieci 2000 GC od 5% FS, więc jedne GC są
+trwale słabiej hamowane i odpowiadają na każdy wzorzec. `dense`: 10× więcej synaps FS→GC o 10× mniejszej wadze (hamowanie prawie jednakowe); `fixin`: dokładnie 10 synaps na GC. Reszta jak w P5 (tło ciągłe).
+- **H-M1:** w `dense` zmiana dec (W 0 → 5) przy odsetku 10% jest mniejsza niż połowa efektu z P5 (> −0.092). `fixin` opisowo (czy wystarczy różna liczba synaps).
+
+### P3c — P3a i E1xs2 w sieci 2000 GC (kryteria zapisane 2026-12-19, PRZED uruchomieniem, po wyniku P5)
+
+P5 pokazało, że przy 2000 GC hamowanie fazowe obniża separację w reżimie z ciągłym tłem, czego sieć 200 GC nie pokazywała. Wynik P3a („przy wyrównanym odsetku efekt znika”) policzono tylko dla 200 GC, więc go powtarzamy.
+- `run_matched_slice_spatial.py --fs-scale --n-gc 2000`, dwa wyrównania: odsetek aktywnych (`--match af`, jak P3a) i częstotliwość (`--match rate`, jak E1xs2). Pełna siatka po 225 punktów, sieci 0–4; liczba wejść na neuron stała.
+- **Kryterium bez zmian** (`prereg_test`: 18 testów, Bonferroni, potwierdzenie w sąsiednim R_in, równoważność ±0.10); warunki ważności jak w P3a (FS ≥ 5 Hz, ≥ 80% trafionych).
+- Konsekwencja zapisana z góry: jeśli przy wyrównanym odsetku wyjdzie ZALEŻNOŚĆ, zdanie z P3a w artykule ograniczamy do sieci 200 GC i podajemy wynik dla 2000 GC jako główny. Jeśli kierunek będzie taki sam przy obu wyrównaniach,
+  teza „to, co trzymamy stałe, decyduje” nie ma oparcia w reżimie skrawka w dużej sieci i tak to napiszemy.
+
+### Wynik P5b (2026-12-19) — **H-M1 przechodzi: efekt skali bierze się z nierównego hamowania komórek**
+
+Zmiana dec przy W 0 → 5, wyrównany odsetek aktywnych, tło ciągłe:
+
+| odsetek | 200 GC | 2000 GC | 2000, dokładnie 10 synaps na GC (`fixin`) | 2000, hamowanie prawie jednakowe (`dense`) |
+|---|---|---|---|---|
+| 5% | +0.00 | −0.10 | −0.03 | −0.01 [−0.04, 0.03] |
+| 10% | +0.00 | **−0.18** | −0.06 | **−0.02 [−0.06, 0.01]** |
+| 20% | −0.02 | −0.15 | −0.02 | +0.00 [−0.02, 0.02] |
+
+Gdy każda GC dostaje prawie takie samo hamowanie, efekt znika; wyrównanie samej liczby synaps usuwa około dwóch trzecich lub więcej. Mechanizm: rzadkie, stałe, losowe połączenia FS→GC zostawiają pewne komórki trwale słabiej hamowane, te odpowiadają na wiele wzorców i upodabniają odpowiedzi.
+**To wynik pozytywny, którego wcześniej nie było:** nieustrukturyzowane hamowanie fazowe nie tylko nie separuje, ale przez swoją nierówność może separację pogarszać. (Trwałości odpowiedzi tych samych komórek nie mierzyliśmy bezpośrednio.)
+
+### Wynik P3c (2026-12-19) — **ZALEŻNOŚĆ przy obu wyrównaniach**; 225/225 trafionych, FS 10.6 Hz
+
+| wyrównujemy (2000 GC) | zależności wg kryterium | zmiana dec, W 0 → 8 |
+|---|---|---|
+| częstotliwość | **12/18** (dec w 9/9 komórek) | −0.01 … −0.15 |
+| odsetek aktywnych | **2/18** (dec, odsetek 0.20, R_in 0.5 i 0.75) | −0.05 i −0.03; przy odsetku 0.30 i 0.45: −0.02 … 0.00 |
+
+**Wg konsekwencji zapisanej z góry:** (1) zdanie z P3a ograniczamy do 200 GC, wynik dla 2000 GC podajemy jako główny; (2) kierunek jest przy obu wyrównaniach ten sam (ujemny), więc w reżimie skrawka w dużej sieci wybór wyrównania **nie odwraca** wniosku o hamowaniu,
+tylko zmienia wielkość efektu (przy wyrównanej częstotliwości większość spadku pochodzi ze zmiany odsetka aktywnych). Teza „to, co trzymamy stałe, decyduje” w mocnej postaci nie ma tu oparcia.
+
+### P4c (2026-12-19) — wynik wstępny: sieć 2 padła z przyczyn technicznych, powtarzana
+
+Ciągły bodziec Poissona przywraca efekt z E1x przy 1.5 Hz (R_in − R_b +0.14 w 4/4 sieci, R_w −0.21), ale informacja przy tym **nie spada** (rośnie w 3/4; jedna para niewyrównana o 12%) — H-B1 nie przejdzie także tutaj. Przy 3 Hz indeks rośnie, a R_w i informacja maleją w 4/4 sieci.
+Uwaga z oceny repozytorium o liczbie tasowań sprawdzona: 5 wobec 30 tasowań zmienia I o 0.01 bit/s (rozrzut 0.04), więc zostaje 5. Do Methods: słowa są binarne (nie liczą wielokrotnych impulsów w przedziale).
+
+*Techniczne (P4c):* sieć 2 padała, bo dwa impulsy bodźca wypadały w tym samym kroku 0.1 ms; takie impulsy są teraz łączone. Sieci 0, 1, 3, 4 nie mają takich par, więc ich bodziec i wyniki się nie zmieniły.
+
+### Wynik P4c (2026-12-20, 5 sieci) — **H-B1, H-B2 nie przechodzą; H-B3, H-B4 przechodzą**
+
+Bodziec Poissona w czasie ciągłym, W 0 → 8 (średnia po sieciach; w ilu rośnie). Jedna para (1.5 Hz, sieć 0) ma częstotliwości różne o 11%, więc odpada; zostają 4 ważne sieci.
+
+| częstotliwość | R_in − R_b | R_w | I [bit/s] |
+|---|---|---|---|
+| 1.5 Hz | 0.38 → 0.53 (5/5) | 0.60 → 0.35 (0/5) | 9.1 → 15.5 (4/5) |
+| 3 Hz | 0.41 → 0.51 (5/5) | 0.51 → 0.36 (0/5) | 26.1 → 17.7 (**0/5**) |
+| 6 Hz | 0.25 → 0.19 (0/5) | 0.70 → 0.85 (5/5) | 45.0 → 43.1 (1/5) |
+
+- Efekt E1x („separacja rośnie, bo odpowiedzi są niepowtarzalne”) wraca na bodźcu z krótkimi odstępami (H-B4: spadek R_w większy niż w P4b w ≥ 4/5 sieci).
+- **Przy 3 Hz informacja potwierdza „separację przez szum”** (indeks rośnie 5/5, R_w i I maleją 5/5); przy 1.5 Hz **nie**: informacja rośnie, choć powtarzalność spada. Opisowo: przy 3 Hz spadek I w 5/5 sieci na obu bodźcach.
+- Do artykułu: miary korelacyjne i informacyjne potrafią wskazywać przeciwne kierunki, i to zależnie od aktywności; żadna nie wystarcza sama.

@@ -37,6 +37,47 @@ Wyniki w `experiments/calib_exvivo/README.md` (sekcje „Druga poprawka odczytu�
 2. Mail do prof. Błasiak: nowy szkic z akapitem o kierunku z części ML i prośbą o spotkanie; czy ujawniać ten kierunek przed wysłaniem do ECAI (recenzja podwójnie ślepa — prywatny mail jej nie narusza, ale to decyzja promotora).
 3. Trzeci artykuł: plan zakłada dwa (PLOS + ECAI). Jeśli potrzebny trzeci, naturalny kandydat to wyniki negatywne o rzadkości i cztery kontrole (dziś dodatek A draftu ECAI) jako artykuł warsztatowy — nie planowany.
 
+### PLOS — stan 2026-12-20: draft zaktualizowany po P1–P6
+
+Nowy tytuł „What pattern separation scores measure: activity, reliability and uneven inhibition…”. Teza: hamowanie fazowe o losowych połączeniach nie poprawia separacji przy wyrównanym odsetku aktywnych, a w sieci 2000 GC ją pogarsza przez nierówne hamowanie; pozorna poprawa pochodzi z ciszy albo z niepowtarzalnych odpowiedzi.
+Doszły: fig. 9 (`make_plos_fig_scale.py`), miary informacyjne, oba warianty gabazyny (tekst, tabela, S2 Text), 5-punktowa lista raportowania, S1 Table. Usunięte: odesłanie do artykułu ML. **Zostaje:** P7 (osobne publiczne repo, licencja, DOI), fig. 7c z blokiem 71%, autorzy i finansowanie, szablon PLOS, kompilacja.
+
+### ECAI — stan 2026-12-20: draft przebudowany
+
+`ecai_draft.tex` napisany od nowa wokół przyspieszonego odtwarzania: tytuł „Analytic Continual Learning in a Hundred Steps…”, Theorem 1 (√κ, ograniczenie osiągane), tabela główna na 5 zbiorach, rys. 2 (`make_ecai_fig_acceleration.py`), ok. 2800 słów tekstu głównego; stare wątki w dodatkach A–E.
+Autorzy zanonimizowani. Poprzednia wersja: commit `f274a06`. Dodatkowy wynik opisowy (`run_e67_curves.py`): gradienty sprzężone dochodzą do tej samej dokładności w tej samej liczbie kroków, ale potrzebują iloczynów skalarnych po całej warstwie.
+**Zostaje:** (1) kompilacja i liczba stron (użytkownik, Overleaf); (2) przegląd literatury zrobiony 2026-12-20 (6 wyszukiwań, nic blokującego); **przeczytać w całości arXiv 2611.29888** (bezwładność w RNN, najbliższa praca; znamy tylko streszczenie); (3) test szumu wag E6.9 w toku; (4) opcjonalnie mniej komunikatów (kwant 0.03 + tłumienie), przyspieszenie z interneuronami; (5) bibliografia z TODO; (6) anonimowe repozytorium; (7) szablon ECAI, gdy wyjdzie.
+
+### ECAI — nowa oś artykułu (2026-12-19, po E6.7)
+
+**Proponowana teza:** lokalny obwód hebbowski dochodzi do analitycznego rozwiązania uczenia ciągłego w ok. 100 krokach wymiany krótkich impulsów, bo hamowanie zwrotne z jedną dodatkową zmienną na jednostkę (bezwładność) zbiega jak √κ, a dolną granicę widma zna z samej konstrukcji.
+| filar | stan |
+|---|---|
+| Równoważność z regresją grzbietową (Prop. 1) | jest |
+| Dokładne ograniczenie zbieżności √κ (nowe Prop. 2 zamiast Richardsona) | dowód jest, sprawdzony numerycznie |
+| Impulsy stopniowane, 100 kroków = wynik dokładny, 5 zbiorów | **potwierdzone** (E6.7); wariant z ciaśniejszym twierdzeniem liczy się (E6.7h) |
+| Wyższość nad metodami uczonymi lokalnie | liczy się (E6.8) |
+| W pełni lokalna skala impulsu; wersja ±1 / LIF jako wariant ubogi sprzętowo | potwierdzone (E6.2, E6.2b) |
+| Co nie pomaga: rzadkość; przełącznik trybu umiarkowanie | jest; skrócić |
+**Wypada:** teza o 8 bitach i odporności, stare Prop. 2, rys. 2 (nowy: dokładność wobec liczby kroków dla trzech wersji). **Do zacytowania:** stacjonarna iteracja drugiego rzędu (Polyak; Golub i Varga), dopasowanie liniowe na Loihi 2 (arXiv 2508.09466), RLS dla SNN (Front. Neuroinform. 2023), F-OAL (arXiv 2403.15751) — sprawdzić w źródłach.
+
+### Ocena repozytorium i publikacji (`OCENA_REPO_I_PUBLIKACJI.md`, 2026-12-19) — co przyjmujemy
+
+| uwaga | rozstrzygnięcie |
+|---|---|
+| Abstract, Author Summary i „A prospective prediction” w PLOS sprzeczne z P2 | **słuszne, przeoczenie** — poprawić przy najbliższej edycji draftu (po lekturze użytkownika); wariant B także w tekście, `tab:slice` i fig. 7c |
+| Publiczne repo dla PLOS odsłania ECAI | **słuszne co do zasady** — osobne repozytoria: publiczne dla PLOS, anonimowe dla ECAI. Pilniejsze niż w ocenie: obecne repo ma 121 plików ML na GitHubie; **sprawdzić, czy jest prywatne**. „Złamie recenzję” za mocne: ECAI nie wyklucza pracy za nieanonimowy preprint |
+| Usunąć odesłanie do artykułu ML z Discussion PLOS | przyjęte, do czasu decyzji ECAI |
+| 5-punktowa lista raportowania separacji w Discussion | **przyjęte**, dobry pomysł; dopisać punkt o skali i o nierównym hamowaniu (P5b) |
+| P2 jako atut (model wskazuje rozstrzygający pomiar) | przyjęte |
+| E6.6 jako „killer result” | **nieaktualne** — kontrole to obaliły (przerwana dynamika liniowa i dodatkowa przekątna równie dobre, W najodporniejsze). Zostaje węższe H-L3 |
+| Kwantyzacja `quant()` jedną skalą | dotyczy R i W, nie A; wykryło nierówne traktowanie RLS → kontrola E6.2b |
+| Skala kwantu z dokładnej odwrotności | **słuszne i ważne** („lokalna reguła” nie była w pełni lokalna) → kontrola E6.2b |
+| Kompilacja LaTeX jak najwcześniej, budżet 7 stron | przyjęte; wymaga Overleafa (użytkownik) |
+| TMLR jako plan B | tylko plan B po ewentualnym odrzuceniu; **użytkownik 2026-12-19: ECAI jest celem** |
+| Praca w blokach, ECAI z priorytetem III–IV, PLOS w maju | przyjęte |
+| Sprzątanie: plik `&1`, stare plany do archiwum | do zrobienia po zgodzie użytkownika |
+
 ### Plan podniesienia wartości artykułu ECAI — seria E6 (2026-12-18; decyzja użytkownika: ECAI i PLOS równolegle)
 
 **Cel:** odpowiedzieć na „to jest RLS z historią”. Nie da się tego zrobić lepszą dokładnością (rozwiązanie jest to samo), więc szukamy własności, których postać z zapisaną odwrotnością (RLS/ACIL) nie ma,
@@ -69,7 +110,8 @@ a ponieważ RanPAC trzyma G, a nie odwrotność, λ może zmieniać przy odtwarz
 **Czego nie robimy i dlaczego:** odtwarzanie impulsowe z interneuronami (układ siodłowy, niepewna zbieżność); współczynnik zapominania (zmienia tezę); nowe zbiory DVS (wymagają wytrenowania sieci SNN jako ekstraktora; wrócić, jeśli E6.1 nie wyjdzie).
 
 **Po pilotach (2026-12-18, `wyniki_szczegolowe.md` sek. 16):** E6.1 **odpada jako wynik główny** (jedno stałe λ = 316 lepsze od każdej reguły homeostatycznej; strata 0.0013 Ā do strojonego).
-**Nowy kandydat, E6.6 — odporność odtwarzania impulsowego na błąd wag hamujących:** przy wagach 8-bitowych i N = 10 000 dokładne rozwiązanie spada do 0.02, sieć LIF ma 0.66; przy szumie 20% 0.01 wobec 0.63.
+**E6.6 też odpadł (pilot kontrolny, 2026-12-18 wieczór):** przerwana dynamika liniowa i dodatkowa regularyzacja są tak samo odporne, a gotowy klasyfikator prawie nic nie traci. W kolejce przebieg potwierdzający LIF (prereg 8.14): realizm, nie nowa teza. **Artykuł ECAI nie ma więc na razie nowego wyniku głównego; szanse bez zmian (ok. 1/3–2/5).**
+*(Zapis pierwotny:)* kandydat E6.6 — odporność odtwarzania impulsowego na błąd wag hamujących:** przy wagach 8-bitowych i N = 10 000 dokładne rozwiązanie spada do 0.02, sieć LIF ma 0.66; przy szumie 20% 0.01 wobec 0.63.
 Warunek użycia: kontrole w `pilots/pilot_e63_robust.py` (dodatkowa przekątna, dynamika liniowa z przerwaniem i przeciekiem, zaszumiona odwrotność RLS, zaszumiony klasyfikator W). Potem prereg i potwierdzenie na zbiorze testowym.
 
 **Bramka (pierwotna, rozstrzygnięta: E6.1 nie przechodzi):** po pilotach. Jeśli jedna nastawa traci ≤ 0.01 Ā do λ strojonego na zbiorach, na których jej nie dobierano → E6.1 do tekstu głównego i streszczenia. Jeśli nie → E6.1 w dodatku, a ciężar na E6.2–E6.3.
