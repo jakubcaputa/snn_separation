@@ -1213,3 +1213,7 @@ Najlepszą metodę lokalną wybieramy na zbiorze testowym, co działa na jej kor
 
 **Krzywe do rys. 2** (`run_e67_curves.py`, `results/e67c/`; opisowe; SHD 5 ziaren, CIFAR-100 2 z 5 w chwili zapisu). Dokładność po 30 / 50 / 100 krokach: CIFAR-100 — stopniowane 0.688 / 0.701 / 0.705, gradienty sprzężone 0.691 / 0.702 / 0.704, zwykła 0.615 / 0.630 / 0.648; SHD — 0.817 / 0.838 / 0.842, 0.827 / 0.840 / 0.840, 0.737 / 0.764 / 0.784.
 Impulsy ±1: 0.700 i 0.837 po 3000 krokach. Przez pierwsze 5–10 kroków wersja stopniowana jest gorsza od zwykłej.
+
+**Postać członu drugiego rzędu** (`analyze_momentum_forms.py`, 2026-12-20; rachunek bez danych, opisowy). Casco-Rodriguez i in. (arXiv 2611.29888) uważają pamięć własnego stanu za nierealną dla neuronu i proponują pochodną **wejść** opóźnioną o krok.
+W naszym układzie liniowym, przy najlepszych parametrach i widmie [1, μ], liczba kroków na e-krotny spadek błędu: μ = 530: 11.5 (nasza) / 25.4 (ich); 2500: 25.0 / 56.6; 3700: 30.4 / 69.1; 4500: 33.5 / 76.3; 8800: 46.9 / 107.2; zwykłe hamowanie μ/2.
+Skalowanie √μ zostaje, koszt 2.2–2.3×. To tempo asymptotyczne; dokładności na zbiorach z tą postacią nie liczyliśmy.

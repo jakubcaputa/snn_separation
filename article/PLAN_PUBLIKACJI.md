@@ -37,16 +37,34 @@ Wyniki w `experiments/calib_exvivo/README.md` (sekcje „Druga poprawka odczytu�
 2. Mail do prof. Błasiak: nowy szkic z akapitem o kierunku z części ML i prośbą o spotkanie; czy ujawniać ten kierunek przed wysłaniem do ECAI (recenzja podwójnie ślepa — prywatny mail jej nie narusza, ale to decyzja promotora).
 3. Trzeci artykuł: plan zakłada dwa (PLOS + ECAI). Jeśli potrzebny trzeci, naturalny kandydat to wyniki negatywne o rzadkości i cztery kontrole (dziś dodatek A draftu ECAI) jako artykuł warsztatowy — nie planowany.
 
+### Plan od 2026-12-20 (aktualny — zastępuje tabelę powyżej)
+
+**Zasady** (z oceny użytkownika, przyjęte): (1) ECAI: po E6.9 **koniec nowych eksperymentów**, tylko redakcja; wyjątek wymaga decyzji użytkownika. (2) PLOS: tylko P7 i uwagi współautorów.
+(3) Nic dużego do draftu bez kompilacji. (4) `snn_separation` zostaje prywatne do decyzji ECAI (16.07.2027); PLOS dostaje osobne repozytorium bez plików ML.
+Tropy z oceny, które są już zamknięte: odporność na 8 bitów i szum jako zaleta impulsów (**wycofane**, E6.2b i E6.3), LIF (E6.2, potwierdzone), rachunek kosztów (w drafcie).
+
+| kiedy | ECAI | PLOS CB |
+|---|---|---|
+| do końca grudnia | wyniki E6.9 do draftu (Limitations iv); zamrożenie eksperymentów | uwagi użytkownika po lekturze; mail do prof. Błasiak |
+| styczeń | ok. 2 wolne strony: do tekstu głównego wraca tabela „rzadkość a dekorelacja” z kontrolą przesunięcia w czasie (z dodatku A) i ewentualnie panel szumu wag; uwagi promotora | współautorzy, finansowanie; P7: osobne repo, licencja, jedno polecenie odtwarzające rysunki |
+| luty–marzec | szablon ECAI, gdy wyjdzie (zgłoszenia od 14.02); anonimowe repozytorium; materiały dodatkowe | szablon PLOS, DOI, wysyłka, jeśli współautorzy gotowi |
+| kwiecień | **abstrakt 26.04, artykuł 30.04** | — |
+
+**Kompilacja 2026-12-20** (tectonic, poza repo): ECAI ok. 4.5 strony tekstu + ok. 1.6 strony bibliografii w szablonie zastępczym; PLOS 18 stron. PLOS wcześniej **nie kompilował się** (brak `\molar`) — poprawione.
+**Casco-Rodriguez i in. (arXiv 2611.29888) przeczytane w całości:** wyuczone RNN z szumem, próbkowanie Langevina, odtwarzanie wspomnień; bez układów liniowych i tempa zbieżności, więc nie podważa Theorem 1.
+Z ich bibliografii wynikło ważniejsze: dynamikę drugiego rzędu w obwodach z hamowaniem opisali już Aitchison i Lengyel 2016 (Hamiltonian Monte Carlo) — **nie piszemy, że jest nowa**; nowe jest zastosowanie, ograniczenie ze znaną dolną granicą i impulsy stopniowane.
+**Aplikacja `interactive_dg.py`:** ostatnia zmiana 2026-09-14 (po wersji z 18.06 trzy commity: `89d022e`, `0f3c2f1`, `8b77366`); sprawdzona 2026-12-20 w obu trybach, bez błędów. Brakuje w niej FS→HMC, które jest w `dg_core`.
+
 ### PLOS — stan 2026-12-20: draft zaktualizowany po P1–P6
 
 Nowy tytuł „What pattern separation scores measure: activity, reliability and uneven inhibition…”. Teza: hamowanie fazowe o losowych połączeniach nie poprawia separacji przy wyrównanym odsetku aktywnych, a w sieci 2000 GC ją pogarsza przez nierówne hamowanie; pozorna poprawa pochodzi z ciszy albo z niepowtarzalnych odpowiedzi.
-Doszły: fig. 9 (`make_plos_fig_scale.py`), miary informacyjne, oba warianty gabazyny (tekst, tabela, S2 Text), 5-punktowa lista raportowania, S1 Table. Usunięte: odesłanie do artykułu ML. **Zostaje:** P7 (osobne publiczne repo, licencja, DOI), fig. 7c z blokiem 71%, autorzy i finansowanie, szablon PLOS, kompilacja.
+Doszły: fig. 9 (`make_plos_fig_scale.py`), miary informacyjne, oba warianty gabazyny (tekst, tabela, S2 Text), 5-punktowa lista raportowania, S1 Table. Usunięte: odesłanie do artykułu ML. Fig. 7c z blokiem 71% zrobiona; numery usunięte z obrazków. **Zostaje:** P7 (osobne publiczne repo, licencja, DOI), autorzy i finansowanie, szablon PLOS.
 
 ### ECAI — stan 2026-12-20: draft przebudowany
 
 `ecai_draft.tex` napisany od nowa wokół przyspieszonego odtwarzania: tytuł „Analytic Continual Learning in a Hundred Steps…”, Theorem 1 (√κ, ograniczenie osiągane), tabela główna na 5 zbiorach, rys. 2 (`make_ecai_fig_acceleration.py`), ok. 2800 słów tekstu głównego; stare wątki w dodatkach A–E.
 Autorzy zanonimizowani. Poprzednia wersja: commit `f274a06`. Dodatkowy wynik opisowy (`run_e67_curves.py`): gradienty sprzężone dochodzą do tej samej dokładności w tej samej liczbie kroków, ale potrzebują iloczynów skalarnych po całej warstwie.
-**Zostaje:** (1) kompilacja i liczba stron (użytkownik, Overleaf); (2) przegląd literatury zrobiony 2026-12-20 (6 wyszukiwań, nic blokującego); **przeczytać w całości arXiv 2611.29888** (bezwładność w RNN, najbliższa praca; znamy tylko streszczenie); (3) test szumu wag E6.9 w toku; (4) opcjonalnie mniej komunikatów (kwant 0.03 + tłumienie), przyspieszenie z interneuronami; (5) bibliografia z TODO; (6) anonimowe repozytorium; (7) szablon ECAI, gdy wyjdzie.
+**Zostaje:** (1) ~~kompilacja~~ zrobiona; (2) ~~przegląd literatury~~ zrobiony; (3) test szumu wag E6.9 w toku; (4) opcjonalnie mniej komunikatów (kwant 0.03 + tłumienie), przyspieszenie z interneuronami; (5) ~~bibliografia~~ kompletna; (6) anonimowe repozytorium; (7) szablon ECAI, gdy wyjdzie.
 
 ### ECAI — nowa oś artykułu (2026-12-19, po E6.7)
 

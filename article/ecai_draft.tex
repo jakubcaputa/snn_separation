@@ -34,14 +34,15 @@
 \noindent\fbox{\parbox{0.97\linewidth}{\small
 \textbf{Open issues (living list; remove before submission).} \textit{Last updated: 2026-12-20.}
 \begin{enumerate}[leftmargin=*,itemsep=0pt]
-  \item \textbf{Novelty of Theorem~\ref{thm:acc}.} The iteration is classical. Literature check on 2026-12-20 (six searches): no second-order recall in lateral inhibition or continual learning found. The nearest paper, Casco-Rodriguez et al.\ (arXiv
-        2611.29888, November 2026), was read as an abstract only. \textbf{Read it in full before submission}; check whether it treats linear systems or convergence rates.
+  \item \textbf{Novelty of Theorem~\ref{thm:acc}.} The iteration is classical, and second-order dynamics in inhibitory circuits are known from sampling
+        (Aitchison and Lengyel 2016). Casco-Rodriguez et al.\ (arXiv 2611.29888) read in full on 2026-12-20: trained noisy RNNs, Langevin sampling, no linear systems and no
+        convergence rates. \textbf{Do not write that second-order dynamics in inhibition are new}; new are the use for analytic continual learning, the attained bound with a floor known
+        by construction, and graded spikes.
   \item \textbf{Two global scalars.} $\omega$ and $\beta$ depend on one number, $\mu$, obtained by power iteration. The text says so; do not
         write ``fully local''.
   \item \textbf{Weight noise} (Section~\ref{sec:limits}): one validation seed only. Confirm on test seeds or keep the wording ``pilot''.
-  \item \textbf{Length.} Not compiled yet. Target 7 pages + 2 pages of references; appendices go to the supplement.
-  \item \textbf{References} marked TODO, incl.\ the new ones (Polyak, Golub and Varga, sigma-delta, Loihi~2): check against the sources.
-        Average accuracies 0.942 / 0.927 of RanPAC are from the Fly-CL paper; check whether they include first-task adaptation.
+  \item \textbf{Length.} Compiled on 2026-12-20 in this generic template: main text about 4.5 pages (this box included), references about 1.6 pages. Re-measure in the ECAI template; about 2 pages are free.
+  \item \textbf{References.} All entries complete. Average accuracies 0.942 / 0.927 of RanPAC are from the Fly-CL paper; check whether they include first-task adaptation.
   \item \textbf{Withdrawn, do not reintroduce:} robustness to 8-bit weights (artefact of unequal quantisation, E6.2b); robustness to weight
         error as a property of spikes (E6.3 controls); homeostatic choice of $\lambda$ (E6.1).
 \end{enumerate}}}
@@ -108,11 +109,13 @@ local plasticity can reach it, and how fast.
 spiking networks track least-squares solutions~\cite{boerlin2013}; an inhibition-like matrix learns the pseudoinverse of a readout
 online~\cite{tapson2013}; anti-Hebbian plasticity whitens activity~\cite{foldiak1990,pehlevan2015,duong2023}. On Loihi~2, linear models have been fitted by
 gradient descent~\cite{robustfit2025} and quadratic programs solved with graded spikes, with an integral term for the constraints~\cite{mangalore2024}. Second-order iterations for
-linear systems are classical~\cite{polyak1964,golub1961}. Closest in mechanism, momentum in recurrent networks, proposed to arise from dendrites that respond to changes in their input, speeds up the replay of stored sequences~\cite{casco2026}. We did not find
-second-order dynamics used to settle lateral inhibition, or any of these mechanisms applied to analytic continual learning.
+linear systems are classical~\cite{polyak1964,golub1961}. In neuroscience, second-order dynamics have been used to sample faster: excitatory--inhibitory circuits can implement
+Hamiltonian Monte Carlo, with inhibitory cells as the auxiliary variables~\cite{aitchison2016}, and asymmetric recurrent weights speed up sampling from a Gaussian~\cite{hennequin2014}. Momentum has been
+added to trained recurrent networks~\cite{nguyen2020}, where it also speeds up the replay of learned sequences~\cite{casco2026}. These works sample from a distribution or train the network end to end. We use such
+dynamics to settle inhibition whose weights are Hebbian sums, with a convergence guarantee; we found no earlier use in analytic continual learning.
 
 \paragraph{Brain-inspired continual learning.} FlyModel~\cite{shen2023}, sparse distributed memory~\cite{bricken2023}, active
-dendrites~\cite{iyer2022}, context gating~\cite{masse2018} and spiking variants~\cite{shen2024,xu2026} reduce overlap through
+dendrites~\cite{iyer2022}, context gating~\cite{masse2018} and spiking variants~\cite{shen2024,hu2026} reduce overlap through
 sparsity. HLOP learns lateral connections by Hebbian rules in a spiking network and uses them to project weight updates of a gradient-trained model away from past activity~\cite{xiao2024}; our lateral weights compute the output itself. Three-factor rules gate plasticity by a neuromodulatory signal~\cite{fremaux2016,mazurek2025}, and acetylcholine has been
 proposed to separate encoding from retrieval in the hippocampus~\cite{hasselmo2006}. We test what sparsity and such a mode switch contribute here.
 
@@ -232,13 +235,14 @@ quantum of graded spikes was chosen in a pilot on CIFAR-100 validation data and 
   \small
   \caption{\textbf{Final accuracy, ten tasks, 5 seeds.} Best local learner: the best of twelve variants, picked on the test set, which favours it (method in
   parentheses; Section~\ref{sec:local}). Circuit, $N=10\,000$: recall by plain inhibition, by accelerated inhibition with graded spikes, and
-  by solving~\eqref{eq:fix} exactly. Messages: graded spikes per unit and input in 100 steps.}
+  by solving~\eqref{eq:fix} exactly. Messages: graded spikes per unit and input in 100 steps. $\mu_{\max}$: largest eigenvalue of $A$.}
   \label{tab:main}
+  \setlength{\tabcolsep}{4pt}\footnotesize
   \begin{tabular}{@{}lcccccccc@{}}
     \toprule
     & & & plain & \multicolumn{3}{c}{accelerated, graded spikes} & exact & \\
     \cmidrule(lr){5-7}
-    benchmark & prototypes & best local learner & 100 steps & 30 steps & 100 steps & messages & solution & largest eigenvalue \\
+    benchmark & prototypes & best local learner & 100 steps & 30 steps & 100 steps & messages & solution & $\mu_{\max}$ \\
     \midrule
     CIFAR-100, ResNet-18   & 0.561 & 0.590 (masked delta)   & 0.649 & 0.687 & \textbf{0.704} & 81 & 0.704 & 8800 \\
     CIFAR-100, ViT-B/16    & 0.862 & 0.871 (masked softmax) & 0.891 & 0.899 & \textbf{0.900} & 76 & 0.900 & 3700 \\
@@ -325,7 +329,9 @@ layer. This pays off when data arrive continuously and the inverse would have to
 operations. It does not pay off when the classifier is trained once and queried many times on a conventional processor.
 
 For neuroscience, the result suggests what a slow variable in inhibited neurons could be good for: a neuron that remembers its recent state lets a strongly coupled
-layer settle much faster. Dendritic sensitivity to changes in input is one proposed substrate for such a term~\cite{casco2026}. Whether dentate circuits use it this way is an open question; our units are abstractions.
+layer settle much faster. A neuron may not be able to add its own past change to its state; dendrites that respond to changes in their input have been proposed instead~\cite{casco2026}. In our linear
+system that variant, with a delay of one step, keeps the $\sqrt\kappa$ scaling but needs 2.2 to 2.3 times as many steps (asymptotic rate at the best parameters, computed numerically for $\mu$ between 530 and 8800). Whether dentate
+circuits use such a term is an open question; our units are abstractions.
 
 \paragraph{Limitations.}
 \label{sec:limits}
@@ -340,13 +346,13 @@ at 30 steps was unaffected (0.668 against 0.664), but it fell to 0.44 at 100 ste
 
 \bibitem{marr1971} Marr, D. (1971). Simple memory: a theory for archicortex. \emph{Phil. Trans. R. Soc. B} 262, 23--81.
 \bibitem{treves1994} Treves, A. \& Rolls, E. T. (1994). Computational analysis of the role of the hippocampus in memory. \emph{Hippocampus} 4, 374--391.
-\bibitem{shen2023} Shen, Y., Dasgupta, S. \& Navlakha, S. (2023). Reducing catastrophic forgetting with associative learning: a lesson from fruit flies. \emph{Neural Computation} 35. \todo{volume, pages}
+\bibitem{shen2023} Shen, Y., Dasgupta, S. \& Navlakha, S. (2023). Reducing catastrophic forgetting with associative learning: a lesson from fruit flies. \emph{Neural Computation} 35(11), 1797--1819.
 \bibitem{bricken2023} Bricken, T. et al. (2023). Sparse distributed memory is a continual learner. \emph{ICLR}.
 \bibitem{iyer2022} Iyer, A. et al. (2022). Avoiding catastrophe: active dendrites enable multi-task learning in dynamic environments. \emph{Front. Neurorobot.} 16, 846219.
 \bibitem{masse2018} Masse, N. Y., Grant, G. D. \& Freedman, D. J. (2018). Alleviating catastrophic forgetting using context-dependent gating and synaptic stabilization. \emph{PNAS} 115, E10467--E10475.
 \bibitem{zou2026} Zou, H., Zang, Y., Xu, W. \& Ji, X. (2026). Fly-CL: a fly-inspired framework for enhancing efficient decorrelation and reduced training time in pre-trained model-based continual representation learning. \emph{ICLR}. arXiv:2510.16877.
 \bibitem{shen2024} Shen, J., Ni, W., Xu, Q. \& Tang, H. (2024). Efficient spiking neural networks with sparse selective activation for continual learning. \emph{AAAI} 38(1), 611--619.
-\bibitem{xu2026} \todo{authors} (2026). PS-SNN: pattern separation learning for expandable spiking neural networks in class-incremental learning. \emph{Sci. Rep.} doi:10.1038/s41598-026-42970-6.
+\bibitem{hu2026} Hu, K., Wen, L., Zhang, T. \& Zhang, H. (2026). PS-SNN: pattern separation learning for expandable spiking neural networks in class-incremental learning. \emph{Sci. Rep.} 16, 12653.
 \bibitem{hayes2020} Hayes, T. L. \& Kanan, C. (2020). Lifelong machine learning with deep streaming linear discriminant analysis. \emph{CVPR Workshops}.
 \bibitem{zhuang2022} Zhuang, H., Weng, Z., Wei, H., Xie, R., Toh, K.-A. \& Lin, Z. (2022). ACIL: analytic class-incremental learning with absolute memorization and privacy protection. \emph{NeurIPS}. arXiv:2205.14922.
 \bibitem{mcdonnell2023} McDonnell, M. D., Gong, D., Parvaneh, A., Abbasnejad, E. \& van den Hengel, A. (2023). RanPAC: random projections and pre-trained models for continual learning. \emph{NeurIPS}.
@@ -354,13 +360,13 @@ at 30 steps was unaffected (0.668 against 0.664), but it fell to 0.44 at 100 ste
 \bibitem{hasselmo2006} Hasselmo, M. E. (2006). The role of acetylcholine in learning and memory. \emph{Curr. Opin. Neurobiol.} 16, 710--715.
 \bibitem{rozell2008} Rozell, C. J., Johnson, D. H., Baraniuk, R. G. \& Olshausen, B. A. (2008). Sparse coding via thresholding and local competition in neural circuits. \emph{Neural Computation} 20, 2526--2563.
 \bibitem{boerlin2013} Boerlin, M., Machens, C. K. \& Den\`eve, S. (2013). Predictive coding of dynamical variables in balanced spiking networks. \emph{PLOS Comput. Biol.} 9, e1003258.
-\bibitem{tapson2013} Tapson, J. \& van Schaik, A. (2013). Learning the pseudoinverse solution to network weights. \emph{Neural Networks} 45, 94--100. \todo{verify}
+\bibitem{tapson2013} Tapson, J. \& van Schaik, A. (2013). Learning the pseudoinverse solution to network weights. \emph{Neural Networks} 45, 94--100.
 \bibitem{cramer2020} Cramer, B., Stradmann, Y., Schemmel, J. \& Zenke, F. (2020). The Heidelberg spiking data sets for the systematic evaluation of spiking neural networks. \emph{IEEE TNNLS} 33, 2744--2757.
 \bibitem{foldiak1990} F\"oldi\'ak, P. (1990). Forming sparse representations by local anti-Hebbian learning. \emph{Biol. Cybern.} 64, 165--170.
 \bibitem{pehlevan2015} Pehlevan, C. \& Chklovskii, D. B. (2015). Optimization theory of Hebbian/anti-Hebbian networks for PCA and whitening. \emph{Allerton Conference}. arXiv:1511.09468.
 \bibitem{duong2023} Duong, L. R., Lipshutz, D., Heeger, D. J., Chklovskii, D. B. \& Simoncelli, E. P. (2023). Adaptive whitening in neural populations with gain-modulating interneurons. \emph{ICML}.
 \bibitem{fremaux2016} Fr\'emaux, N. \& Gerstner, W. (2016). Neuromodulated spike-timing-dependent plasticity, and theory of three-factor learning rules. \emph{Front. Neural Circuits} 9, 85.
-\bibitem{mazurek2025} Mazurek, S., Caputa, J., Argasi\'nski, J. K. \& Wielgosz, M. (2025). Three-factor learning in spiking neural networks: an overview of methods and trends from a machine learning perspective. \emph{Patterns}. arXiv:2504.05341. \todo{volume}
+\bibitem{mazurek2025} Mazurek, S., Caputa, J., Argasi\'nski, J. K. \& Wielgosz, M. (2025). Three-factor learning in spiking neural networks: an overview of methods and trends from a machine learning perspective. \emph{Patterns} 6(12), 101414.
 \bibitem{cha2025} Cha, S. \& Cho, K. (2025). Hyperparameters in continual learning: a reality check. \emph{TMLR}.
 \bibitem{hsu2018} Hsu, Y.-C., Liu, Y.-C., Ramasamy, A. \& Kira, Z. (2018). Re-evaluating continual learning scenarios: a categorization and case for strong baselines. arXiv:1810.12488.
 \bibitem{vandeven2022} van de Ven, G. M., Tuytelaars, T. \& Tolias, A. S. (2022). Three types of incremental learning. \emph{Nat. Mach. Intell.} 4, 1185--1197.
@@ -378,6 +384,9 @@ at 30 steps was unaffected (0.668 against 0.664), but it fell to 0.44 at 100 ste
 \bibitem{robustfit2025} Nguyen, T. N.-B., Doan, A.-D., Cai, Z. \& Chin, T.-J. (2025). Event-driven robust fitting on neuromorphic hardware. \emph{ICCV Workshops}. arXiv:2508.09466.
 \bibitem{mangalore2024} Mangalore, A. R., Fonseca Guerra, G. A., Risbud, S. R., Stratmann, P. \& Wild, A. (2024). Neuromorphic quadratic programming for efficient and scalable model predictive control. \emph{IEEE Robot. Autom. Mag.} arXiv:2401.14885.
 \bibitem{casco2026} Casco-Rodriguez, J., Krishna, N. H. \& Baraniuk, R. G. (2026). Second-order dynamics in noisy RNNs produce exploration and temporal compression in replay. arXiv:2611.29888.
+\bibitem{aitchison2016} Aitchison, L. \& Lengyel, M. (2016). The Hamiltonian brain: efficient probabilistic inference with excitatory--inhibitory neural circuit dynamics. \emph{PLOS Comput. Biol.} 12, e1005186.
+\bibitem{hennequin2014} Hennequin, G., Aitchison, L. \& Lengyel, M. (2014). Fast sampling-based inference in balanced neuronal networks. \emph{NeurIPS}.
+\bibitem{nguyen2020} Nguyen, T., Baraniuk, R., Bertozzi, A., Osher, S. \& Wang, B. (2020). MomentumRNN: integrating momentum into recurrent neural networks. \emph{NeurIPS}.
 \bibitem{xiao2024} Xiao, M., Meng, Q., Zhang, Z., He, D. \& Lin, Z. (2024). Hebbian learning based orthogonal projection for continual learning of spiking neural networks. \emph{ICLR}. arXiv:2402.11984.
 \bibitem{zhuang2024} Zhuang, H., Liu, Y., He, R., Tong, K., Zeng, Z., Chen, C., Wang, Y. \& Chau, L.-P. (2024). F-OAL: forward-only online analytic learning with fast training and low memory footprint in class incremental learning. arXiv:2403.15751.
 

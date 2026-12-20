@@ -22,6 +22,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{siunitx}
+\DeclareSIUnit\molar{M}
 \usepackage[margin=2.5cm]{geometry}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
@@ -60,7 +61,6 @@ spiking model of the dentate gyrus}}
   \item \textbf{P7, software:} a separate public repository with this model only, licence, one command for all figures, DOI. Decision of the author.
   \item \textbf{Mechanism of the size effect:} we infer that the same cells respond to many patterns because equalising inhibition removes the effect;
         we did not measure cell identity across patterns directly.
-  \item \textbf{Fig.~\ref{fig:slice}c} shows only a 30\% phasic block; add the 71\% variant.
 \end{enumerate}
 
 \paragraph{Known gaps that stay as limitations.} Mossy cell to granule cell strength is not anchored in data
@@ -379,8 +379,8 @@ well. We therefore keep both variants.
   \includegraphics[width=\textwidth]{fig7-slice.png}
   \caption{\textbf{Calibration to slice recordings.} (a) GC rates before and after gabazine:
   recorded cells (thin lines; thick, median, $n=7$) and the model. (b) $R_w$ and $R_b$ (data: median
-  and IQR). (c) Rate ratio at every point of the final grid for a 30\% phasic block, by whether gabazine also reduces tonic
-  inhibition; band: IQR of the recorded cells. A 71\% phasic block alone also reaches the band (Table~\ref{tab:slice}).}
+  and IQR). (c) Rate ratio, gabazine over control, for three assumptions about the drug: a 30\% phasic block without or with a 30\% tonic block (all points of the final grid),
+  and a 71\% phasic block alone (8 points of the identifiability grid). Diamonds: variants A and B of Table~\ref{tab:slice}; line and band: median and IQR of the recorded cells.}
   \label{fig:slice}
 \end{figure}
 
@@ -504,11 +504,11 @@ the same. In the variant with nearly equal inhibition, the FS$\to$GC connection 
     $\tau_{ex}$ [ms]           & 5 & 3 & 5 \\
     Tonic inhibition $K$       & 10 & 5 & 10 \\
     \midrule
-    \multicolumn{4}{l}{\textbf{Connection probability:} PP$\to$FS 0.40, GC$\to$FS 0.40, FS$\to$GC 0.50,
+    \multicolumn{4}{p{0.85\linewidth}}{\textbf{Connection probability:} PP$\to$FS 0.40, GC$\to$FS 0.40, FS$\to$GC 0.50,
       GC$\to$HMC 0.25, HMC$\to$FS 0.40, HMC$\to$GC 0.40}\\
-    \multicolumn{4}{l}{\textbf{Weights:} PP$\to$GC 4.0, PP$\to$FS 0.25, GC$\to$FS 10.0, FS$\to$GC 1.0,
+    \multicolumn{4}{p{0.85\linewidth}}{\textbf{Weights:} PP$\to$GC 4.0, PP$\to$FS 0.25, GC$\to$FS 10.0, FS$\to$GC 1.0,
       GC$\to$HMC 1.0, HMC$\to$FS 1.0, HMC$\to$GC 0.5}\\
-    \multicolumn{4}{l}{\textbf{Simulation:} $dt=\SI{0.1}{\milli\second}$, $T=\SI{600}{\milli\second}$,
+    \multicolumn{4}{p{0.85\linewidth}}{\textbf{Simulation:} $dt=\SI{0.1}{\milli\second}$, $T=\SI{600}{\milli\second}$,
       PP delay \SI{4}{\milli\second}, other delays \SI{1}{\milli\second}}\\
     \bottomrule
   \end{tabular}

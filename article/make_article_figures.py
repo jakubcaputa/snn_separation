@@ -45,6 +45,9 @@ SLIDES = FIGS / "slides"
 # Tryb slajdu: te same figury, ale BEZ nagłówka „Figure N." — na slajdzie tytuł
 # niesie sam slajd, a podwójny tytuł zabiera miejsce. Zapis do figures/slides/.
 SLIDE = False
+# Tytuł niesie podpis w LaTeX-u (PLOS nie pozwala na tytuły w plikach figur; numery w obrazkach
+# rozjechały się z numeracją artykułu po przebudowie 2026-12-20).
+TITLES = False
 
 
 def _out(name: str) -> Path:
@@ -129,7 +132,7 @@ def fig1_concept():
             color=VERM, va='bottom', ha='center', fontsize=8, fontweight='bold')
     ax.set_title('Pattern separation =\ndrop in correlation')
 
-    if not SLIDE: fig.suptitle('Figure 1. Pattern separation: similar inputs should give less similar outputs',
+    if TITLES and not SLIDE: fig.suptitle('Figure 1. Pattern separation: similar inputs should give less similar outputs',
                  fontsize=10, y=1.06)
     fig.savefig(_out("fig1-concept.png"))
     plt.close(fig)
@@ -208,7 +211,7 @@ def fig2_circuit():
     ax.text(2.02, 0.50, '$W_{FS\\to GC}$ — PHASIC\nsynaptic, spike-driven', fontsize=7.6,
             ha='center', color=VERM, zorder=2)
 
-    if not SLIDE: ax.set_title('Figure 2. The dentate gyrus microcircuit as modelled\n'
+    if TITLES and not SLIDE: ax.set_title('Figure 2. The dentate gyrus microcircuit as modelled\n'
                  '(200 GC / 20 FS / 10 HMC, Izhikevich neurons, Brian2)',
                  fontsize=10)
     fig.savefig(_out("fig2-circuit.png"))
@@ -265,7 +268,7 @@ def fig3_operating_point():
     ax.set_title('(b) The same knob is constrained\nby patch-clamp data')
     ax.legend(fontsize=7.2, loc='lower left', framealpha=0.95)
 
-    if not SLIDE: fig.suptitle('Figure 3. The operating point is constrained, not chosen freely',
+    if TITLES and not SLIDE: fig.suptitle('Figure 3. The operating point is constrained, not chosen freely',
                  fontsize=10, y=1.04)
     fig.savefig(_out("fig3-operating-point.png"))
     plt.close(fig)
@@ -337,7 +340,7 @@ def fig4_findings():
         a.grid(axis='y', alpha=0.25, lw=0.6)
         a.set_axisbelow(True)
 
-    if not SLIDE: fig.suptitle('Figure 4. What the framework has established so far — '
+    if TITLES and not SLIDE: fig.suptitle('Figure 4. What the framework has established so far — '
                  'each panel is one experiment, one message', fontsize=10, y=1.05)
     fig.savefig(_out("fig4-findings.png"))
     plt.close(fig)
@@ -399,7 +402,7 @@ def fig5_nulls():
                  'not the inhibitory circuit', fontsize=9.5)
     ax.grid(axis='y', alpha=0.25, lw=0.6); ax.set_axisbelow(True)
 
-    if not SLIDE: fig.suptitle('Figure 5. What the circuit is actually compared against',
+    if TITLES and not SLIDE: fig.suptitle('Figure 5. What the circuit is actually compared against',
                  fontsize=10, y=1.04)
     fig.savefig(_out("fig5-nulls.png"))
     plt.close(fig)
@@ -463,7 +466,7 @@ def fig6_runaway():
     ax.legend(fontsize=7.6, loc='upper right')
     for a_ in axes:
         a_.grid(alpha=0.25, lw=0.6); a_.set_axisbelow(True)
-    if not SLIDE: fig.suptitle('Figure 6. With mossy cells active the network can ignite; '
+    if TITLES and not SLIDE: fig.suptitle('Figure 6. With mossy cells active the network can ignite; '
                               'phasic inhibition prevents it (exploratory)',
                               fontsize=10, y=1.03)
     fig.savefig(_out("fig6-runaway.png"))
@@ -686,14 +689,22 @@ def fig7_slice():
     for i, (tb, lab) in enumerate(((0.0, 'phasic only'), (0.3, 'phasic + tonic\n(−30%)'))):
         v = np.array([g['ratio_median'] for g in grid if g['gabazine_tonic'] == tb])
         ax.scatter(np.full(len(v), i) + rng.uniform(-0.12, 0.12, len(v)), v, s=14, color=BLUE, alpha=0.6, lw=0)
-    ax.plot([1], [best['ratio_median']], marker='D', ms=8, color=BLUE, mec='k', label='best-fitting point')
-    ax.set_xticks([0, 1], ['phasic only', 'phasic + tonic\n(−30%)'])
-    ax.set_xlim(-0.5, 1.5)
+    ax.plot([1], [best['ratio_median']], marker='D', ms=8, color=BLUE, mec='k', label='best-fitting point (A)')
+    # wariant B (P2, grid_p2.py): blok fazowy 71% bez tonicznego, 4 wagi FS→GC × 2 zróżnicowania GC
+    p2 = [json.load(open(f)) for f in sorted((res / "p2").glob("pt_*_ph0.71_ton0.0.json"))]
+    v = np.array([g['ratio_median'] for g in p2])
+    ax.scatter(np.full(len(v), 2) + rng.uniform(-0.12, 0.12, len(v)), v, s=14, color=VERM, alpha=0.8, lw=0)
+    varB = next(g['ratio_median'] for g in p2 if g['W_FS_GC'] == 2.0 and g['K_GC_sd'] == 2.5)
+    ax.plot([2], [varB], marker='D', ms=8, color=VERM, mec='k', label='variant B')
+    print('  fig7c, 71%:', np.round(np.sort(v), 2), 'wariant B', round(varB, 2))
+    ax.set_xticks([0, 1, 2], ['phasic\n−30%', 'phasic −30%\ntonic −30%', 'phasic\n−71%'])
+    ax.set_xlim(-0.5, 2.5)
     ax.set_ylabel('rate ratio, gabazine / control')
-    ax.set_title('(c) What gabazine must block')
+    ax.set_title('(c) What gabazine may block')
+    ax.set_ylim(0.9, 3.7)
     ax.legend(fontsize=7.0, loc='upper left')
 
-    if not SLIDE: fig.suptitle('Figure 7. Calibration to slice recordings: control and gabazine',
+    if TITLES and not SLIDE: fig.suptitle('Figure 7. Calibration to slice recordings: control and gabazine',
                                fontsize=10, y=1.04)
     fig.savefig(_out("fig7-slice.png"))
     plt.close(fig)
@@ -734,7 +745,7 @@ def fig8_slice_separation():
     for ax in axes:
         ax.set_xlabel('phasic inhibition $W_{FS\\to GC}$')
         ax.set_xticks(W)
-    if not SLIDE: fig.suptitle('Figure 8. Separation in the slice-calibrated model at matched granule cell rate', fontsize=10, y=1.06)
+    if TITLES and not SLIDE: fig.suptitle('Figure 8. Separation in the slice-calibrated model at matched granule cell rate', fontsize=10, y=1.06)
     fig.savefig(_out("fig8-slice-separation.png"))
     plt.close(fig)
     print("  fig8 zapisana")
