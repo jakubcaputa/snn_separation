@@ -1,5 +1,2 @@
-python run_e69_noise.py --name cifar100f --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100f --seed 3 >> results/logs/e69.log 2>&1
-python run_e69_noise.py --name cifar100f --seed 4 >> results/logs/e69.log 2>&1
-python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e69.log 2>&1
 python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 3 >> results/logs/e69.log 2>&1
 python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 4 >> results/logs/e69.log 2>&1

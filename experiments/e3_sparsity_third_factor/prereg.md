@@ -918,3 +918,4 @@ dolna granica widma μ₀ ∈ {1, 10, 100}: ω = 4/(√μ+√μ₀)², β = ((�
 **Widziane:** pilot `pilot_e67_accel.py` (walidacja CIFAR-100, szum 10%): μ₀ = 10: 0.668 / 0.443 / 0.012 po 30 / 100 / 200 krokach; μ₀ = 100: 0.647 / 0.668 / 0.600.
 - **H-N1:** przy szumie 10% **stałe** ustawienie μ₀ = 100, T = 50 (jedno dla wszystkich zbiorów) traci średnio ≤ 0.04 do rozwiązania dokładnego bez szumu na każdym z pięciu zbiorów.
 - Opisowo: cała siatka; przy jakim szumie działa ustawienie podstawowe (μ₀ = 1, T = 100). Jeśli H-N1 nie przejdzie, artykuł mówi, że metoda wymaga dokładnych wag.
+- **Wynik (2026-12-20): H-N1 nie przechodzi** (SHD 0.042 przy progu 0.04). Szczegóły: wyniki_szczegolowe.md sek. 20.

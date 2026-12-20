@@ -1,5 +1,8 @@
 # E3 — rzadkość kodu DG jako trzeci czynnik uczenia
 
+> **2026-12-20:** ten plik opisuje E3 (stan z 2026-11-08). Eksperymenty do artykułu ECAI (E5, E6): [prereg.md](prereg.md) sek. 8 i [wyniki_szczegolowe.md](wyniki_szczegolowe.md) sek. 13–19;
+> plan: [PLAN_PUBLIKACJI.md](../../article/PLAN_PUBLIKACJI.md). Skrypty `run_e*.sh` są w `runners/`; uruchamiać z tego folderu: `./runners/run_e52.sh …`.
+
 *Stan: 2026-11-08. Wszystkie eksperymenty E3.0–E3.22 są policzone i opisane; w tle nic się nie liczy.
 **Kolejny krok to decyzja o tezie i miejscu publikacji (sek. 7).** Kolejność prac w projekcie: [STATUS.md](../../STATUS.md) sek. 4.*
 
@@ -10,7 +13,7 @@
 | [wyniki_szczegolowe.md](wyniki_szczegolowe.md) | wszystkie tabele liczb (sek. 12–12x) | gdy potrzebna konkretna liczba |
 | [prereg.md](prereg.md) | hipotezy i kryteria zapisane przed uruchomieniem (sek. 2, 6–6x) | przy ocenie werdyktu |
 | [literatura.md](literatura.md) | przegląd literatury, zderzenie z wynikami, sek. 14: podsieci, SupSup, replay | przy pisaniu |
-| [archiwum_plan.md](archiwum_plan.md) | plan z 2026-10-12, decyzje Q1–Q9, implementacja E3.0 | rzadko |
+| [archiwum_plan.md](../../archive/docs/archiwum_plan_e3.md) | plan z 2026-10-12, decyzje Q1–Q9, implementacja E3.0 | rzadko |
 
 Kod powstaje tylko w `snn_separation`; repo `snn_stdp_vs_surrogate_gradient` jest co
 najwyżej źródłem danych (MNIST) i nie jest modyfikowane. W PLAN_BADAWCZY „E3” oznaczało
@@ -191,7 +194,7 @@ Eksperymentowanie jest zamknięte; dalsze rundy szukania zwiększałyby tylko li
 | A + Split-CIFAR-100 | to samo, z wynikami 1 i 4 powtórzonymi na większym zbiorze | ok. 1–2 tygodnie obliczeń; poprawia szanse na ECAI |
 | B | podsieci bez bufora (gdy nie wolno przechowywać danych) | wąska teza; wymaga porównania z SupSup |
 
-Termin ECAI: 2027-01-20. **Plan eksperymentów pod ECAI (E4.0–E4.4): [plan_ecai.md](plan_ecai.md)** — skala (Split-CIFAR-100, TinyImageNet), metody odniesienia, audyt pułapek na metodach opublikowanych, model analityczny kierunku.
+Termin ECAI: 2027-01-20. **Plan eksperymentów pod ECAI (E4.0–E4.4): [plan_ecai.md](../../archive/docs/plan_ecai.md)** — skala (Split-CIFAR-100, TinyImageNet), metody odniesienia, audyt pułapek na metodach opublikowanych, model analityczny kierunku.
 
 ## 8. Pliki i uruchamianie
 

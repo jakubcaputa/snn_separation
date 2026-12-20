@@ -89,6 +89,61 @@ def run_protocol(cfg: DGConfig, conn: dict, stim_trains: list, n_repeats: int = 
     return {'gc': gc, 'fs': fs, 'n_stims': n_st, 'n_repeats': n_repeats}
 
 
+def run_protocol_batched(cfg: DGConfig, conn: dict, stim_trains: list, n_repeats: int = 5, seed: int = 0) -> dict:
+    """
+    To samo co `run_protocol`, ale wszystkie sweepy naraz: n_sweeps rozłącznych kopii tej samej sieci
+    (te same połączenia i to samo K komórek) w jednej symulacji. Koszt kroku w Brian2/numpy prawie nie
+    zależy od liczby komórek, więc jest to kilkanaście razy szybsze na jednym rdzeniu — dla aplikacji.
+    Losowania (zawodność włókien) są niezależne między kopiami; liczby losowe inne niż w `run_protocol`.
+    """
+    from brian2 import seed as bseed
+    bseed(int(seed)); np.random.seed(int(seed) % (2 ** 32 - 1))
+    n_st, B = len(stim_trains), len(stim_trains) * n_repeats
+    size = {'pp': cfg.N_GC, 'gc': cfg.N_GC, 'fs': cfg.N_FS, 'hmc': cfg.N_HMC}
+    off = np.arange(B, dtype=np.int32)[:, None]
+    big_conn = {}
+    for name, (s, t) in conn.items():
+        a, b = name.split('_')
+        big_conn[name] = ((s[None] + off * size[a]).ravel(), (t[None] + off * size[b]).ravel())
+    big = replace(cfg, N_GC=cfg.N_GC * B, N_FS=cfg.N_FS * B, N_HMC=cfg.N_HMC * B, K_copies=B)
+    n_src = cfg.N_GC * cfg.n_syn_pp
+    parts = [volley_input(cfg, stim_trains[k % n_st]) for k in range(B)]
+    idx = np.concatenate([i + k * n_src for k, (i, _) in enumerate(parts)]).astype(np.int32)
+    ts = np.concatenate([t for _, t in parts])
+    o = np.argsort(ts, kind='stable')
+    out = simulate(big, idx[o], ts[o], big_conn)
+
+    def split(spikes, n):
+        i, t = np.asarray(spikes[0]), np.asarray(spikes[1]) / 1000.0
+        o = np.argsort(i, kind='stable')
+        cells = np.split(t[o], np.searchsorted(i[o], np.arange(1, n * B)))
+        return [[cells[k * n + c] for k in range(B)] for c in range(n)]
+    return {'gc': split(out['gc_spikes'], cfg.N_GC), 'fs': split(out['fs_spikes'], cfg.N_FS), 'n_stims': n_st, 'n_repeats': n_repeats}
+
+
+def correlated_trains(R_in: float, n_trains: int = 5, rate_hz: float = 10.0, seed: int = 0, min_isi_s: float = 0.002,
+                      binsize_s: float = 0.010, n_draws: int = 300) -> list:
+    """
+    Pociągi Poissona o zadanym podobieństwie, w stylu protokołów Madara (nagrane protokoły nie są częścią repo):
+    każdy pociąg to losowo przerzedzony wspólny proces o częstotliwości rate/R_in. Z n_draws losowań bierzemy
+    zestaw, którego średnia korelacja w binach i średnia częstotliwość są najbliżej zadanych.
+    """
+    from .io_madar import _corr_matrix, raster
+    rng = np.random.default_rng(seed); T = T_SWEEP_MS / 1000.0; best = None
+    for _ in range(n_draws):
+        mother = np.sort(rng.uniform(0.001, T - 0.01, rng.poisson(rate_hz / R_in * T)))
+        mother = mother[np.r_[True, np.diff(mother) >= min_isi_s]] if len(mother) else mother
+        tr = [mother[rng.random(len(mother)) < R_in] for _ in range(n_trains)]
+        if min(map(len, tr)) < 2:
+            continue
+        r = float(np.nanmean(_corr_matrix(raster(tr, binsize_s))[np.triu_indices(n_trains, 1)]))
+        fr = np.mean([len(t) for t in tr]) / T
+        score = abs(r - R_in) + 0.3 * abs(fr / rate_hz - 1)
+        if best is None or score < best[0]:
+            best = (score, tr)
+    return best[1]
+
+
 def population_similarity(run: dict, stim_trains: list, binsize_s: float = 0.010,
                           n_repeats_used: int | None = None, cells: str = 'gc') -> list[dict]:
     """Każda komórka modelu traktowana jak jedno nagranie Madara (te same miary)."""

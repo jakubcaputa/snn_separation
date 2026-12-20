@@ -3,12 +3,12 @@
 *Aktualizacja: 2026-09-14. Scalenie dawnych `doktorat_plan.md` i `PLAN_PUBLIKACJI.md`.*
 
 > ⚠️ **Historyczny (stan na 2026-10-31).** H1 obalona, E3 zrealizowane jako osobny wątek
-> (numeracja: dawne „E3” Sobol/LHS = „E3-S”). Aktualny stan i kolejność prac: [STATUS.md](STATUS.md)
+> (numeracja: dawne „E3” Sobol/LHS = „E3-S”). Aktualny stan i kolejność prac: [STATUS.md](../../STATUS.md)
 > sek. 0 i 4. Hipotezy przepisujemy dopiero po decyzji o artykułach (STATUS sek. 4.1).
 > Pułapki z sek. 3.5 nadal obowiązują.
 
 **Ten plik odpowiada na dwa pytania: JAKIE SĄ HIPOTEZY i JAK JE TESTUJEMY.**
-Zmierzone liczby, stan prac i blokady są w [STATUS.md](STATUS.md) — tutaj są do nich
+Zmierzone liczby, stan prac i blokady są w [STATUS.md](../../STATUS.md) — tutaj są do nich
 odnośniki, nie kopie.
 
 | rozdz. | zawartość |
@@ -79,7 +79,7 @@ Kierunek: przestać badać „czy DG separuje" (na to odpowiedziano), zacząć b
 > ⛔ **STAN NA 2026-10-07: H1 JEST OBALONA, a H2 nie została sprawdzona w tej formie.**
 > Ten rozdział jest zapisem hipotez **sprzed** eksperymentów i celowo NIE został
 > przepisany — decyzja, czym zastąpić H1, jeszcze nie zapadła
-> ([STATUS.md](STATUS.md) sek. 4.1). Stan zmierzony: STATUS sek. 3, nie tutaj.
+> ([STATUS.md](../../STATUS.md) sek. 4.1). Stan zmierzony: STATUS sek. 3, nie tutaj.
 >
 > H1 spełniła **swój własny, zapisany niżej warunek obalenia**: separacja rośnie
 > monotonicznie ku ciszy, a maksimum przesuwa się razem z progiem odrzucania cichych
@@ -158,7 +158,7 @@ osi hamowania**, więc nie może odpowiedzieć na pytanie, ile hamowania jest
 optymalne. Stąd osobne E1; wcześniej tej osi w repo w ogóle nie było.
 
 ✅ **Rozstrzygnięte 2026-09-21: realne obalenie H1**, nie artefakt maski ani za wąska
-siatka ([STATUS.md](STATUS.md) sek. 3.3–3.4). Kontynuacja: E1′ z aktywnością zadaną
+siatka ([STATUS.md](../../STATUS.md) sek. 3.3–3.4). Kontynuacja: E1′ z aktywnością zadaną
 bisekcją (`run_matched_activity.py`).
 
 ### 3.2 Architektura obliczeniowa — cztery poziomy
@@ -206,7 +206,7 @@ mieć znaczenie.
 ### 3.3 Dwa reżimy mossy cells — obowiązkowe w każdym sweepie
 
 Przy domyślnych wagach MC są sparametryzowane do nieistotności i nie strzelają
-([STATUS.md](STATUS.md) sek. 5), więc sweep przeprowadzony tylko w tym punkcie
+([STATUS.md](../../STATUS.md) sek. 5), więc sweep przeprowadzony tylko w tym punkcie
 odpowiada na pytanie postawione z góry. Każdy sweep leci w dwóch reżimach:
 
 | reżim | drive (`W_GC_HMC`) | gain | brake (`W_FS_HMC`) | co reprezentuje |
@@ -262,7 +262,7 @@ design zoptymalizuje pod artefakt.
    aktywnych GC (progi: sek. 3.4 pkt 3).
 4. **`K_GC` pełni TRZY role naraz** — ustala próg efektywny, potencjał spoczynkowy
    **i** cały budżet hamowania tonicznego. Nie da się ich wybrać niezależnie, bo
-   `b` ustawia sumę `V_rest + V_th_eff`, a `K` ich odstęp ([STATUS.md](STATUS.md)
+   `b` ustawia sumę `V_rest + V_th_eff`, a `K` ich odstęp ([STATUS.md](../../STATUS.md)
    sek. 5). Każde zdanie „zwiększyliśmy hamowanie, podnosząc K" jest jednocześnie
    zdaniem „zmieniliśmy właściwości błony", i recenzent to zobaczy. Przy
    raportowaniu manipulacji na K **zawsze podawać wynikowe (V_rest, V_th_eff)**.
@@ -492,7 +492,7 @@ Jeśli figura nie ma miejsca, eksperyment nie ma priorytetu.
 ### 7.3 FAIR — wymóg PLOS CB
 
 Bieżąca gwarancja odtwarzalności repo (neutralne wartości nowych parametrów, hash
-spajków bit-w-bit) jest w [README.md](README.md). Do artykułu dochodzi:
+spajków bit-w-bit) jest w [README.md](../../README.md). Do artykułu dochodzi:
 
 - **Determinizm:** każdy przebieg zapisuje `{git_sha, config_hash, seed, wersje
   bibliotek}` w nagłówku pliku wynikowego. Brak tego = wynik nie idzie do artykułu.
@@ -559,7 +559,7 @@ three-factor learning (semestr 6).
 
 ### 9.1 Blokujące — wysłane do prof. Błasiak 2026-09-11
 
-Pytania B1–B3 i liczby, które je motywują: [STATUS.md](STATUS.md) sek. 2 (jedno
+Pytania B1–B3 i liczby, które je motywują: [STATUS.md](../../STATUS.md) sek. 2 (jedno
 miejsce). Najważniejsze z nich, B3 — kalibracja in vitro czy in vivo — jest pytaniem
 badawczym, nie usterką: rzutuje m.in. na porównywalność predykcji gabazynowej
 (sek. 6.2 V4) z danymi.

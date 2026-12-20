@@ -199,7 +199,7 @@ def simulate(cfg: DGConfig, input_idx: np.ndarray, input_t_ms: np.ndarray,
     if not lif:
         gc.u = cfg.b_gc * (-70 * mV)
     if hetero:
-        gc.Kc = cfg.K_GC + cfg.K_GC_sd * np.random.default_rng(cfg.K_seed).standard_normal(cfg.N_GC)
+        gc.Kc = cfg.K_GC + cfg.K_GC_sd * np.tile(np.random.default_rng(cfg.K_seed).standard_normal(cfg.N_GC // cfg.K_copies), cfg.K_copies)
     fs.v = -70 * mV;  fs.u = B_FS * (-70 * mV)
     hmc.v = -70 * mV; hmc.u = B_HMC * (-70 * mV)
 

@@ -43,4 +43,4 @@ b.legend(frameon=False, fontsize=5.2, loc='lower left')
 b.text(12, 0.35, 'dotted: bound', fontsize=5.2, color='#555555')
 fig.tight_layout(pad=0.3, w_pad=0.8); fig.subplots_adjust(left=0.14)
 for ext in ('pdf', 'png'):
-    fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'figures', f'ecai-fig2-convergence.{ext}'), dpi=300, bbox_inches='tight', pad_inches=0.02)
+    fig.savefig(os.path.join(os.path.dirname(os.path.abspath(__file__)), f'ecai-fig2-convergence.{ext}'), dpi=300, bbox_inches='tight', pad_inches=0.02)

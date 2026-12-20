@@ -1,6 +1,6 @@
 # Mail do prof. Anny Błasiak — wersja krótka, do wysłania (2026-12-18)
 
-*Skrót szkicu `2026-12-09_mail_blasiak_draft.md` (tam: źródła liczb, pełne punkty 1–5). Załączniki: `PREDICTION_gabazine.md`, `PREDICTION_gabazine_wariantB.md`, `fig7-slice.png`.*
+*Skrót szkicu `archiwum/2026-12-09_mail_blasiak_draft.md` (tam: źródła liczb, pełne punkty 1–5). Załączniki: `PREDICTION_gabazine.md`, `PREDICTION_gabazine_wariantB.md`, `fig7-slice.png` (nowa wersja z 20.12, z oboma wariantami), aplikacja `dist/dg_app_2026-12-20.zip` (tworzy ją `./make_app_zip.sh`).*
 *Akapit w nawiasach kwadratowych jest opcjonalny (ujawnia ideę artykułu ML) — zostawić bez nawiasów albo usunąć.*
 
 ---
@@ -24,6 +24,8 @@ Dla R_in = 0.75 i 5 powtórzeń oba przewidują szybsze odpalanie komórek ziarn
 - B: częstotliwość ×1.6, R_w 0.42 → 0.61, R_b 0.32 → 0.47.
 
 Państwa dane mogłyby więc pokazać, który wariant jest bliższy prawdy. Szczegóły są w załącznikach.
+
+**Aplikacja.** Dołączam nową wersję. Są w niej suwaki hamowania FS→FS i FS→HMC oraz tryb „Skrawek: gabazyna”: ten sam protokół i te same komórki przed gabazyną i po niej, z R_w, R_b i separacją. Można w nim porównać warianty A i B albo ustawić własny blok. Instrukcja uruchomienia jest w pliku CZYTAJ.txt.
 
 **Pytania:**
 

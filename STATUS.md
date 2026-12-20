@@ -22,7 +22,7 @@ się do niej kod). Wyniki E3 i kalibracji mają własne foldery; tu są tylko we
 > | kalibracja ex vivo, gabazyna | [experiments/calib_exvivo/README.md](experiments/calib_exvivo/README.md) |
 > | E3 — rzadkość jako trzeci czynnik | [experiments/e3_sparsity_third_factor/README.md](experiments/e3_sparsity_third_factor/README.md) |
 > | artykuły, prezentacja | sek. 6, [article/prezentacja_notatki.md](article/prezentacja_notatki.md) |
-> | hipotezy pierwotne (historyczne) | [PLAN_BADAWCZY.md](PLAN_BADAWCZY.md), [ml_paper.md](ml_paper.md) |
+> | hipotezy pierwotne (historyczne) | [PLAN_BADAWCZY.md](archive/docs/PLAN_BADAWCZY.md), [ml_paper.md](archive/docs/ml_paper.md) |
 
 ---
 
@@ -468,8 +468,8 @@ Wzajemne hamowanie interneuronów (`W_FS_FS`, domyślnie 0.0 — obwód bez zmia
 | # | decyzja | kto | gdzie szczegóły |
 |---|---|---|---|
 | 1 | **Teza i miejsce artykułu ML** (A: warunki i pułapki — rekomendacja; A + Split-CIFAR-100 dla ECAI; B: podsieci bez bufora) | Ty z promotorem | README E3 sek. 7 |
-| 2 | Plan pod ECAI (E4.0–E4.4) — **E4.0 zakończone 2026-11-08: test poprawności 5/5** (BiC 0.56, ER 0.54, CE maskowana bez bufora 0.52, EWC 0.19, joint 0.69); **E4.1 zakończone 2026-11-09: zasada kierunku NIE przechodzi kryterium na Split-CIFAR-100**; kontrole `evalrest` i `matched` dają przeciwne wnioski → **E4.1b zakończone 2026-11-09: moment sterowania się liczy; „rzadziej przy nowości” pomaga albo jest neutralne dla wszystkich reguł, najsilniej dla delty (+0.065, wbrew zasadzie kierunku)**; czwarta pułapka (wybór kontroli); **E4.1c zakończone 2026-11-09: zasada kierunku z E3 WYCOFANA jako efekt nowości** (na Split-MNIST rgate × rzadziej i delta × gęściej odwracają znak względem kontroli momentu; zysk pochodził ze zmienności f w czasie). Propozycja tezy metodologicznej + E4.2 jako rdzeń: plan_ecai.md, „Aktualizacja tezy” — **do decyzji z promotorem** (środowisko Split-CIFAR-100 + metody odniesienia; prereg.md sek. 7.0); dalsze kroki do potwierdzenia z promotorem | Ty z promotorem | [plan_ecai.md](experiments/e3_sparsity_third_factor/plan_ecai.md) |
-| 3 | **Mail do prof. Błasiak** — przewidywanie gabazyny + pytania; ma wartość tylko przed analizą danych Oli i Kingi | Ty | [szkic](korespondencja/2026-11-01_mail_blasiak_draft.md), sek. 2 |
+| 2 | Plan pod ECAI (E4.0–E4.4) — **E4.0 zakończone 2026-11-08: test poprawności 5/5** (BiC 0.56, ER 0.54, CE maskowana bez bufora 0.52, EWC 0.19, joint 0.69); **E4.1 zakończone 2026-11-09: zasada kierunku NIE przechodzi kryterium na Split-CIFAR-100**; kontrole `evalrest` i `matched` dają przeciwne wnioski → **E4.1b zakończone 2026-11-09: moment sterowania się liczy; „rzadziej przy nowości” pomaga albo jest neutralne dla wszystkich reguł, najsilniej dla delty (+0.065, wbrew zasadzie kierunku)**; czwarta pułapka (wybór kontroli); **E4.1c zakończone 2026-11-09: zasada kierunku z E3 WYCOFANA jako efekt nowości** (na Split-MNIST rgate × rzadziej i delta × gęściej odwracają znak względem kontroli momentu; zysk pochodził ze zmienności f w czasie). Propozycja tezy metodologicznej + E4.2 jako rdzeń: plan_ecai.md, „Aktualizacja tezy” — **do decyzji z promotorem** (środowisko Split-CIFAR-100 + metody odniesienia; prereg.md sek. 7.0); dalsze kroki do potwierdzenia z promotorem | Ty z promotorem | [plan_ecai.md](archive/docs/plan_ecai.md) |
+| 3 | **Mail do prof. Błasiak** — przewidywanie gabazyny + pytania; ma wartość tylko przed analizą danych Oli i Kingi | Ty | [szkic](korespondencja/archiwum/2026-11-01_mail_blasiak_draft.md), sek. 2 |
 | 4 | Commit obecnego stanu | Ty | — |
 
 ### 4.1 Decyzja o artykułach — **PODJĘTA 2026-11-01: dwa artykuły**

@@ -1,6 +1,6 @@
 # Plan dwóch publikacji — stan, research, eksperymenty
 
-*Utworzono 2026-11-12. Dokument wejściowy do rozmowy z promotorem. Zastępuje plan z `experiments/e3_sparsity_third_factor/plan_ecai.md`
+*Utworzono 2026-11-12. Dokument wejściowy do rozmowy z promotorem. Zastępuje plan z `archive/docs/plan_ecai.md`
 (tam zostaje historia E4.0–E4.1c).*
 
 **Dwa cele:**
@@ -45,15 +45,17 @@ Tropy z oceny, które są już zamknięte: odporność na 8 bitów i szum jako z
 
 | kiedy | ECAI | PLOS CB |
 |---|---|---|
-| do końca grudnia | wyniki E6.9 do draftu (Limitations iv); zamrożenie eksperymentów | uwagi użytkownika po lekturze; mail do prof. Błasiak |
-| styczeń | ok. 2 wolne strony: do tekstu głównego wraca tabela „rzadkość a dekorelacja” z kontrolą przesunięcia w czasie (z dodatku A) i ewentualnie panel szumu wag; uwagi promotora | współautorzy, finansowanie; P7: osobne repo, licencja, jedno polecenie odtwarzające rysunki |
+| do końca grudnia | E6.9 w drafcie (Limitations iv, dodatek F; H-N1 nie przeszło); **eksperymenty zamrożone** | uwagi użytkownika po lekturze; mail do prof. Błasiak |
+| styczeń | uwagi promotora. Wolnych stron **nie zapełniamy na siłę** (decyzja 2026-12-20): coś dochodzi tylko wtedy, gdy wzmacnia artykuł; pierwszy kandydat to tabela „rzadkość a dekorelacja” z dodatku A | współautorzy, finansowanie; P7: osobne repo, licencja, jedno polecenie odtwarzające rysunki |
 | luty–marzec | szablon ECAI, gdy wyjdzie (zgłoszenia od 14.02); anonimowe repozytorium; materiały dodatkowe | szablon PLOS, DOI, wysyłka, jeśli współautorzy gotowi |
 | kwiecień | **abstrakt 26.04, artykuł 30.04** | — |
 
 **Kompilacja 2026-12-20** (tectonic, poza repo): ECAI ok. 4.5 strony tekstu + ok. 1.6 strony bibliografii w szablonie zastępczym; PLOS 18 stron. PLOS wcześniej **nie kompilował się** (brak `\molar`) — poprawione.
 **Casco-Rodriguez i in. (arXiv 2611.29888) przeczytane w całości:** wyuczone RNN z szumem, próbkowanie Langevina, odtwarzanie wspomnień; bez układów liniowych i tempa zbieżności, więc nie podważa Theorem 1.
 Z ich bibliografii wynikło ważniejsze: dynamikę drugiego rzędu w obwodach z hamowaniem opisali już Aitchison i Lengyel 2016 (Hamiltonian Monte Carlo) — **nie piszemy, że jest nowa**; nowe jest zastosowanie, ograniczenie ze znaną dolną granicą i impulsy stopniowane.
-**Aplikacja `interactive_dg.py`:** ostatnia zmiana 2026-09-14 (po wersji z 18.06 trzy commity: `89d022e`, `0f3c2f1`, `8b77366`); sprawdzona 2026-12-20 w obu trybach, bez błędów. Brakuje w niej FS→HMC, które jest w `dg_core`.
+**Aplikacja (2026-12-20):** nowy tryb „Skrawek: gabazyna” (`slice_mode.py`; model wprost z `dg_core`, wszystkie sweepy w jednej symulacji: `exvivo.run_protocol_batched`), suwak FS→HMC, poprawiona tabela bilansu hamowania.
+Na protokole Madara R_in 0.75 i sieci 0 nowy przebieg daje A: ×1.73, R_w 0.43 → 0.76, R_b 0.33 → 0.57; B: ×1.57, 0.63, 0.47 (zapisane przewidywania z trzech sieci: ×1.82, 0.42 → 0.75, 0.32 → 0.57; ×1.62, 0.61, 0.47). Ustawienia domyślne trybu populacji bez zmian co do bitu; 20 testów przechodzi.
+**Porządki (2026-12-20):** dokumenty historyczne w `archive/docs/`, linia LIF w `archive/lif_2026-07/`, skrypty powłoki E3 w `runners/`, niewysłane szkice maili w `korespondencja/archiwum/`.
 
 ### PLOS — stan 2026-12-20: draft zaktualizowany po P1–P6
 
@@ -64,7 +66,7 @@ Doszły: fig. 9 (`make_plos_fig_scale.py`), miary informacyjne, oba warianty gab
 
 `ecai_draft.tex` napisany od nowa wokół przyspieszonego odtwarzania: tytuł „Analytic Continual Learning in a Hundred Steps…”, Theorem 1 (√κ, ograniczenie osiągane), tabela główna na 5 zbiorach, rys. 2 (`make_ecai_fig_acceleration.py`), ok. 2800 słów tekstu głównego; stare wątki w dodatkach A–E.
 Autorzy zanonimizowani. Poprzednia wersja: commit `f274a06`. Dodatkowy wynik opisowy (`run_e67_curves.py`): gradienty sprzężone dochodzą do tej samej dokładności w tej samej liczbie kroków, ale potrzebują iloczynów skalarnych po całej warstwie.
-**Zostaje:** (1) ~~kompilacja~~ zrobiona; (2) ~~przegląd literatury~~ zrobiony; (3) test szumu wag E6.9 w toku; (4) opcjonalnie mniej komunikatów (kwant 0.03 + tłumienie), przyspieszenie z interneuronami; (5) ~~bibliografia~~ kompletna; (6) anonimowe repozytorium; (7) szablon ECAI, gdy wyjdzie.
+**Zostaje:** (1) ~~kompilacja~~ zrobiona; (2) ~~przegląd literatury~~ zrobiony; (3) ~~test szumu wag E6.9~~ zrobiony; (4) opcjonalnie mniej komunikatów (kwant 0.03 + tłumienie), przyspieszenie z interneuronami; (5) ~~bibliografia~~ kompletna; (6) anonimowe repozytorium; (7) szablon ECAI, gdy wyjdzie.
 
 ### ECAI — nowa oś artykułu (2026-12-19, po E6.7)
 

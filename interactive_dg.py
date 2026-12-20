@@ -4,9 +4,10 @@ interactive_dg.py — Interaktywna symulacja zakrętu zębatego (Brian2)
 Uruchomienie:
     streamlit run interactive_dg.py
 
-Dwa tryby:
+Trzy tryby:
   1. Pojedynczy neuron LIF — jeden GC, N skorelowanych wzorców Poissona
   2. Populacja DG (Izhikevich) — pełny obwód GC/FS/HMC, hamowanie FF/FB
+  3. Skrawek: gabazyna — protokół w stylu Madara, kontrola i gabazyna (slice_mode.py; model z experiments/dg_core)
 """
 
 import logging
@@ -205,6 +206,7 @@ P_GC_HMC = 0.25
 P_HMC_FS = 0.40
 P_HMC_GC = 0.40
 P_FS_FS  = 0.30
+P_FS_HMC = 0.40
 
 
 @st.cache_data(show_spinner=False)
@@ -221,6 +223,7 @@ def make_connectivity(N_GC, N_FS, N_HMC):
         'gc_hmc': pairs(N_GC,  N_HMC, P_GC_HMC),
         'hmc_fs': pairs(N_HMC, N_FS,  P_HMC_FS),
         'hmc_gc': pairs(N_HMC, N_GC,  P_HMC_GC),
+        'fs_hmc': pairs(N_FS,  N_HMC, P_FS_HMC),   # kolejność losowań jak w dg_core
         'fs_fs' : _drop_autapse(pairs(N_FS, N_FS, P_FS_FS)),
     }
 
@@ -414,7 +417,7 @@ def simulate_brian(gc_input_idx, gc_input_t_ms, conn, N_GC, N_FS, N_HMC,
                    per_fiber=False, n_syn_pp=40,
                    budget_active_idx=None, budget_inact_idx=None,
                    p_rel_gc=1.0, p_rel_fs=1.0, p_rel_hmc=1.0,
-                   delay_jitter_ms=0.0, W_FS_FS=0.0):
+                   delay_jitter_ms=0.0, W_FS_FS=0.0, W_FS_HMC=0.0):
     start_scope()
     defaultclock.dt = DT_MS * ms
     T_MS = T_MS_POP
@@ -436,7 +439,8 @@ def simulate_brian(gc_input_idx, gc_input_t_ms, conn, N_GC, N_FS, N_HMC,
         f"dg_in/dt  = -g_in /({TAU_IN_GC}*ms) : volt\n"
         f"du/dt = {A_FS}/ms*({B_FS}*v - u) : volt\n"
     )
-    hmc_eqs = _izh_eqs(A_HMC, B_HMC, TAU_EX_HMC, tau_in=None,       K_tonic=K_HMC)
+    # g_in = FS→HMC; przy W_FS_HMC=0 kanał zostaje na zerze (jak FS→FS wyżej)
+    hmc_eqs = _izh_eqs(A_HMC, B_HMC, TAU_EX_HMC, tau_in=TAU_IN_GC,  K_tonic=K_HMC)
 
     n_pp_neurons = N_GC * n_syn_pp if per_fiber else N_GC
     pp = SpikeGeneratorGroup(n_pp_neurons, gc_input_idx, gc_input_t_ms * ms)
@@ -522,6 +526,11 @@ def simulate_brian(gc_input_idx, gc_input_t_ms, conn, N_GC, N_FS, N_HMC,
         s = _syn(hmc, gc,  conn['hmc_gc'][0], conn['hmc_gc'][1], W_HMC_GC, 'g_ex2', SYN_DELAY,
                  p_rel_gc, jit)
         if s is not None: net_objs.append(s)
+        # FS→HMC: hamulec pętli GC→HMC→GC (domyślnie wyłączony), warunki jak w dg_core
+        if W_FS_HMC > 0 and (enable_ff or enable_fb):
+            s = _syn(fs, hmc, conn['fs_hmc'][0], conn['fs_hmc'][1], W_FS_HMC, 'g_in', SYN_DELAY,
+                     p_rel_hmc, jit)
+            if s is not None: net_objs.append(s)
 
     sm_gc  = SpikeMonitor(gc)
     sm_fs  = SpikeMonitor(fs)
@@ -537,8 +546,8 @@ def simulate_brian(gc_input_idx, gc_input_t_ms, conn, N_GC, N_FS, N_HMC,
     record = budget_active_idx is not None and len(budget_active_idx)
     if record:
         stm_gc  = StateMonitor(gc,  ['v', 'g_ex', 'g_ex2', 'g_in'], record=True)
-        stm_fs  = StateMonitor(fs,  ['g_ex', 'g_ex2', 'g_ex3'],     record=True)
-        stm_hmc = StateMonitor(hmc, ['g_ex'],                       record=True)
+        stm_fs  = StateMonitor(fs,  ['g_ex', 'g_ex2', 'g_ex3', 'g_in'], record=True)
+        stm_hmc = StateMonitor(hmc, ['g_ex', 'g_in'],               record=True)
         net_objs += [stm_gc, stm_fs, stm_hmc]
 
     Network(*net_objs).run(T_MS * ms)
@@ -568,6 +577,7 @@ def simulate_brian(gc_input_idx, gc_input_t_ms, conn, N_GC, N_FS, N_HMC,
             'pp_gc': _m(gpp[act]), 'hmc_gc': _m(ghmc[act]), 'fs_gc': _m(gin[act]),
             'pp_fs': _m(gfs), 'gc_fs': _m(gfs2),  'hmc_fs': _m(gfs3),
             'gc_hmc': _m(ghmcg),
+            'fs_fs': _m(np.array(stm_fs.g_in / mV)), 'fs_hmc': _m(np.array(stm_hmc.g_in / mV)),
         }
 
     return (np.array(sm_gc.i),  np.array(sm_gc.t  / ms),
@@ -611,13 +621,13 @@ CCONN = [
     ('pp_gc','PP','GC','ex', 0.00), ('pp_fs','PP','FS','ex', 0.15),
     ('gc_fs','GC','FS','ex', 0.40), ('fs_gc','FS','GC','in',-0.40),
     ('gc_hmc','GC','HMC','ex',0.40),('hmc_fs','HMC','FS','ex',0.00),
-    ('hmc_gc','HMC','GC','ex',-0.40),
+    ('hmc_gc','HMC','GC','ex',-0.40),('fs_hmc','FS','HMC','in',0.00),
 ]
 CONN_LABELS = {
     'pp_gc' :('PP→GC',   (3.4,5.75)), 'pp_fs' :('PP→FS',   (3.7,7.10)),
     'gc_fs' :('GC→FS',   (6.95,6.85)),'fs_gc' :('FS→GC',   (5.55,5.55)),
     'gc_hmc':('GC→HMC',  (7.15,3.35)),'hmc_fs':('HMC→FS',  (8.30,5.00)),
-    'hmc_gc':('HMC→GC',  (5.45,3.25)),
+    'hmc_gc':('HMC→GC',  (5.45,3.25)),'fs_hmc':('FS→HMC',  (9.00,4.10)),
 }
 
 def _cactive(cid, ff, fb, hmc):
@@ -652,6 +662,8 @@ def draw_circuit(ax, ff, fb, hmc, N_GC, N_FS, N_HMC, flow_val=None, flow_lw=None
                 fontsize=6.5, fontweight='bold', color='white', zorder=6, multialignment='center')
     for cid, src, dst, stype, crv in CCONN:
         active = _cactive(cid, ff, fb, hmc)
+        if cid == 'fs_hmc' and not (active and flow_val and flow_val.get('fs_hmc', 0) > 0):
+            continue                        # połączenie opcjonalne: rysujemy tylko, gdy działa
         p1, p2 = CPOS[src], CPOS[dst]
         u = (p2-p1)/np.linalg.norm(p2-p1)
         perp = np.array([-u[1], u[0]])      # wektor prostopadły do linii połączenia
@@ -659,6 +671,8 @@ def draw_circuit(ax, ff, fb, hmc, N_GC, N_FS, N_HMC, flow_val=None, flow_lw=None
         # Pary dwukierunkowe (GC↔FS, GC↔HMC) rozsuwamy na DWA równoległe pasy: offset
         # liczony z kierunku src→dst, więc A→B i B→A trafiają po przeciwnych stronach.
         OFF = 0.26 if crv != 0 else 0.0
+        if cid in ('hmc_fs', 'fs_hmc') and flow_val and flow_val.get('fs_hmc', 0) > 0:
+            OFF = 0.22                      # para HMC↔FS: dwa pasy
         start = tuple(p1 + CRAD[src]*u + OFF*perp)
         end   = tuple(p2 - CRAD[dst]*u + OFF*perp)
         color = (COL_EX if stype=='ex' else COL_IN) if active else COL_DIM
@@ -669,6 +683,8 @@ def draw_circuit(ax, ff, fb, hmc, N_GC, N_FS, N_HMC, flow_val=None, flow_lw=None
             connectionstyle=f'arc3,rad={0.12*np.sign(crv)}', mutation_scale=13, zorder=4))
         if cid in CONN_LABELS:
             lbl,(tx,ty) = CONN_LABELS[cid]
+            if cid == 'hmc_fs' and flow_val and flow_val.get('fs_hmc', 0) > 0:
+                tx = 6.75                   # miejsce po prawej zajmuje FS→HMC
             # Dopisz wartość przepływu ładunku [mV] ze znakiem (+ pobudza, − hamuje)
             if active and flow_val and cid in flow_val:
                 sign = '−' if stype == 'in' else '+'
@@ -677,6 +693,9 @@ def draw_circuit(ax, ff, fb, hmc, N_GC, N_FS, N_HMC, flow_val=None, flow_lw=None
                     fontweight='bold' if active else 'normal',
                     bbox=dict(boxstyle='round,pad=0.15', fc='white', ec=color, lw=0.4,
                               alpha=0.90 if active else 0.35))
+    if flow_val and flow_val.get('fs_fs', 0) > 0:
+        ax.text(7.6, 8.75, f"FS→FS  −{flow_val['fs_fs']:.1f} mV", fontsize=4.6, ha='center', va='center', color=COL_IN,
+                fontweight='bold', zorder=7, bbox=dict(boxstyle='round,pad=0.15', fc='white', ec=COL_IN, lw=0.4))
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -689,9 +708,16 @@ st.caption(f"LIF: T_sim={T_MS_LIF:.0f} ms · Populacja: T_sim={T_MS_POP:.0f} ms 
 # ── Selektor trybu (na górze sidebara) ───────────────────────────────────────
 with st.sidebar:
     mode = st.radio("Tryb symulacji",
-                    ["🧠 Pojedynczy neuron (LIF)", "🌐 Populacja DG (Izhikevich)"],
+                    ["🧠 Pojedynczy neuron (LIF)", "🌐 Populacja DG (Izhikevich)", "🧪 Skrawek: gabazyna (jak Madar)"],
                     key="mode")
     st.markdown("---")
+
+if mode.startswith("🧪"):
+    import slice_mode
+    slice_mode.render()
+    st.stop()
+
+with st.sidebar:
 
     # ── Kontrolki LIF ─────────────────────────────────────────────────────────
     if mode == "🧠 Pojedynczy neuron (LIF)":
@@ -747,6 +773,10 @@ with st.sidebar:
             W_GC_HMC = st.slider("W GC→HMC  (napęd MC)",        0.5, 20.0,  1.0, step=0.5)
             W_HMC_FS = st.slider("W HMC→FS  (MC wzmacnia FS)",  0.0, 10.0,  1.0, step=0.5)
             W_HMC_GC = st.slider("W HMC→GC  (re-ekscytacja MC)", 0.0,  5.0,  0.5, step=0.1)
+            W_FS_HMC = st.slider("W FS→HMC  (hamowanie MC)",     0.0, 10.0,  0.0, step=0.5,
+                                 help="Domyślnie 0 = wyłączone. Pętla GC→HMC→GC jest czysto pobudzająca, więc przy "
+                                      "silnych wagach MC sieć może się rozpędzić; to połączenie jest jej hamulcem. "
+                                      "W eksperymentach z aktywnymi MC używamy 2.")
 
         st.markdown("---")
         st.header("Parametry wejściowe")
@@ -827,7 +857,7 @@ else:
                   round(r_fiber, 1) if per_fiber else 0,
                   round(r_fiber_bg, 2) if per_fiber else 0,
                   round(p_rel_gc, 2), round(p_rel_fs, 2), round(p_rel_hmc, 2),
-                  round(delay_jitter_ms, 2), round(W_FS_FS, 2))
+                  round(delay_jitter_ms, 2), round(W_FS_FS, 2), round(W_FS_HMC, 2))
 
 if "results" not in st.session_state:
     st.session_state.results  = None
@@ -903,7 +933,7 @@ if run_btn or st.session_state.last_key != params_key:
                 per_fiber=per_fiber, n_syn_pp=n_syn_pp,
                 budget_active_idx=act, budget_inact_idx=inact,
                 p_rel_gc=p_rel_gc, p_rel_fs=p_rel_fs, p_rel_hmc=p_rel_hmc,
-                delay_jitter_ms=delay_jitter_ms, W_FS_FS=W_FS_FS)
+                delay_jitter_ms=delay_jitter_ms, W_FS_FS=W_FS_FS, W_FS_HMC=W_FS_HMC)
             if k == 0:
                 budget0 = budget
                 flow_meas0 = flow_meas
@@ -928,7 +958,7 @@ if run_btn or st.session_state.last_key != params_key:
             r_fiber=r_fiber, r_fiber_bg=r_fiber_bg,
             budget=budget0, flow_meas=flow_meas0,
             K_GC=K_GC, K_FS=K_FS, K_HMC=K_HMC,
-            W_PP_GC=W_PP_GC, W_FS_GC=W_FS_GC,
+            W_PP_GC=W_PP_GC, W_FS_GC=W_FS_GC, W_FS_FS=W_FS_FS, W_FS_HMC=W_FS_HMC,
             p_rel_gc=p_rel_gc, p_rel_fs=p_rel_fs, p_rel_hmc=p_rel_hmc,
             delay_jitter_ms=delay_jitter_ms,
         )
@@ -952,7 +982,7 @@ if res['mode'] == 'lif':
     m1.metric("FR GC (LIF)",     f"{res['fr']:.1f} Hz")
     m2.metric("R_in",            f"{res['r_in']:.3f}")
     m3.metric("R_out",           f"{res['r_out']:.3f}")
-    m4.metric("Dekorelajcja",    f"{res['dec']:+.3f}",
+    m4.metric("Dekorelacja",    f"{res['dec']:+.3f}",
               delta=f"{res['elapsed']:.1f}s")
 
     col_l, col_r = st.columns(2)
@@ -1171,10 +1201,11 @@ else:
         # jest realny udział prądu tonicznego w hamowaniu GC" jest otwarte.
         st.markdown("**Bilans hamowania — toniczne vs fazowe (wg typu komórki)**")
         gin_mean = float(np.mean(bud['gin_act']))
+        flow = res['flow_meas']
         rows = [
             ("GC",  gin_mean, res['K_GC'],  "FS→GC (g_in, τ=8 ms)"),
-            ("FS",  0.0,      res['K_FS'],  "brak kanału hamującego w modelu"),
-            ("HMC", 0.0,      res['K_HMC'], "brak kanału hamującego w modelu"),
+            ("FS",  flow['fs_fs'],  res['K_FS'],  "FS→FS (τ=8 ms)" if res['W_FS_FS'] > 0 else "wyłączone (suwak W FS→FS)"),
+            ("HMC", flow['fs_hmc'], res['K_HMC'], "FS→HMC (τ=8 ms)" if res['W_FS_HMC'] > 0 else "wyłączone (suwak W FS→HMC)"),
         ]
         st.dataframe(
             {
@@ -1194,9 +1225,8 @@ else:
             f"Oba składniki są w tych samych jednostkach (wkład do dv/dt), więc "
             f"porównują się wprost. Przy obecnych ustawieniach **{share:.0f}% całego "
             f"hamowania GC pochodzi ze składnika tonicznego**, a nie z obwodu FS. "
-            f"FS i HMC nie mają w tym modelu kanału hamującego w ogóle — K_tonic jest "
-            f"ich jedynym hamowaniem. To jest uproszczenie do zaadresowania przy "
-            f"kalibracji (m.in. brak wzajemnego hamowania FS→FS). "
+            f"Hamowanie fazowe FS i HMC włączają suwaki **W FS→FS** i **W FS→HMC**; przy zerze "
+            f"K_tonic jest ich jedynym hamowaniem. "
             f"Zapis równoważny, używany we wcześniejszych analizach: sam napęd "
             f"synaptyczny musi przekroczyć G_crit = 4 + K_GC = {G_crit:.0f} mV."
         )
@@ -1314,7 +1344,7 @@ else:
     axes_p[1].legend(fontsize=7); axes_p[1].spines[['top','right']].set_visible(False)
     fig_p.tight_layout(); st.pyplot(fig_p, width='stretch'); plt.close(fig_p)
 
-    # Dekorelajcja
+    # Dekorelacja
     st.subheader("Separacja wzorców")
     col_a, col_b = st.columns(2)
     with col_a:
@@ -1330,7 +1360,7 @@ else:
                     f"dec={res['dec']:+.3f}", color='crimson', fontsize=9,
                     va='center', fontweight='bold')
         ax_dec.set_ylabel("Pearson R")
-        ax_dec.set_title("Dekorelajcja", fontsize=9, fontweight='bold')
+        ax_dec.set_title("Dekorelacja", fontsize=9, fontweight='bold')
         ax_dec.spines[['top','right']].set_visible(False)
         fig_dec.tight_layout(); st.pyplot(fig_dec, width='stretch'); plt.close(fig_dec)
 
@@ -1345,7 +1375,7 @@ else:
         ax_ts.axhline(0, color='gray', lw=0.6, ls=':')
         ax_ts.set_xscale('log'); ax_ts.set_xticks(bin_sizes)
         ax_ts.set_xticklabels([str(b) for b in bin_sizes], fontsize=8)
-        ax_ts.set_xlabel("Bin size (ms)"); ax_ts.set_ylabel("Dekorelajcja")
-        ax_ts.set_title("Dekorelajcja vs skala czasowa", fontsize=9, fontweight='bold')
+        ax_ts.set_xlabel("Bin size (ms)"); ax_ts.set_ylabel("Dekorelacja")
+        ax_ts.set_title("Dekorelacja vs skala czasowa", fontsize=9, fontweight='bold')
         ax_ts.spines[['top','right']].set_visible(False)
         fig_ts.tight_layout(); st.pyplot(fig_ts, width='stretch'); plt.close(fig_ts)

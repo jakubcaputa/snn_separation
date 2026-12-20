@@ -40,7 +40,7 @@
         by construction, and graded spikes.
   \item \textbf{Two global scalars.} $\omega$ and $\beta$ depend on one number, $\mu$, obtained by power iteration. The text says so; do not
         write ``fully local''.
-  \item \textbf{Weight noise} (Section~\ref{sec:limits}): one validation seed only. Confirm on test seeds or keep the wording ``pilot''.
+  \item \textbf{Weight noise} (Section~\ref{sec:limits}, Appendix~F): test set, 5 seeds (E6.9). Criterion H-N1 failed on SHD. Floor 10 with 50 steps looks better (loss at most 0.02) but was chosen after the fact: descriptive only.
   \item \textbf{Length.} Compiled on 2026-12-20 in this generic template: main text about 4.5 pages (this box included), references about 1.6 pages. Re-measure in the ECAI template; about 2 pages are free.
   \item \textbf{References.} All entries complete. Average accuracies 0.942 / 0.927 of RanPAC are from the Fly-CL paper; check whether they include first-task adaptation.
   \item \textbf{Withdrawn, do not reintroduce:} robustness to 8-bit weights (artefact of unequal quantisation, E6.2b); robustness to weight
@@ -337,8 +337,10 @@ circuits use such a term is an open question; our units are abstractions.
 \label{sec:limits}
 (i) Features come from frozen networks, and the solution is that of existing analytic learners, not a better one. (ii) Recall uses two gains shared by the layer, derived from one measured
 eigenvalue. (iii) Units are sigma-delta units with two state variables and carry positive and negative values; they are not biophysical neurons, and inhibition acts within one step.
-(iv) Acceleration is sensitive to errors in the inhibitory weights. In a pilot with 10\% multiplicative noise and a spectral floor set to 10 instead of 1, accuracy
-at 30 steps was unaffected (0.668 against 0.664), but it fell to 0.44 at 100 steps and to chance at 200. Stronger damping delays this. (v) All-to-all inhibition needs $N^2$ synapses; interneurons reduce this only in part.
+(iv) Acceleration is sensitive to errors in the inhibitory weights, which break the assumption $L\succeq0$ of Theorem~\ref{thm:acc}. We multiplied every weight by
+independent Gaussian noise (Appendix~F). With 2\% noise, 100 steps still come within 0.007 of the noise-free solution on every benchmark. With 5\% noise they lose up to 0.13, and with 10\% noise recall
+collapses on four of five. Stopping early helps: 30 steps with 10\% noise lose at most 0.024, about as much as 30 steps without noise. Stronger damping also helps, but the one setting we fixed in advance
+for 10\% noise missed its criterion (a loss of at most 0.04 on every benchmark) on SHD, with 0.042; it loses as much without noise, so the damping itself is the cost. (v) All-to-all inhibition needs $N^2$ synapses; interneurons reduce this only in part.
 
 \paragraph{Reproducibility.} Code, the file with pre-registered criteria, and all outputs: \todo{anonymous repository}.
 
@@ -635,6 +637,15 @@ strength gives 0.571 and per-unit gain control 0.559. Freezing the inhibitory we
 0.006, so drift is small. A delta-rule readout gains 0.112 from the decorrelated code (0.471 to 0.584); readouts that
 learn from reward alone gain little (reward-gated Hebbian: $+0.008$; reward-modulated STDP: $+0.029$).
 
+
+\section*{Appendix F. Noise in the inhibitory weights}
+
+Each weight of $L$ is multiplied by $1+\sigma\xi$ with independent standard normal $\xi$, drawn once per seed; the largest eigenvalue is estimated on the noisy matrix. The gains follow from an assumed spectral floor
+$\mu_0$: $\omega=4/(\sqrt\mu+\sqrt{\mu_0})^2$ and $\beta=\big((\sqrt\mu-\sqrt{\mu_0})/(\sqrt\mu+\sqrt{\mu_0})\big)^2$; $\mu_0=1$ is the setting of Theorem~\ref{thm:acc}, larger values damp more.
+The criterion fixed before the runs concerned $\sigma=10\%$, $\mu_0=100$, 50 steps (loss at most 0.04 on every benchmark); it failed on SHD (0.042). The other settings in Table~\ref{tab:noise} are descriptive.
+
+%%NOISE-TABLE-BEGIN (article/make_ecai_noise_table.py)
+%%NOISE-TABLE-END
 
 % =============================================================================
 % SUROWA RECENZJA — usunąć przed wysłaniem

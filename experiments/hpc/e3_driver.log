@@ -788,3 +788,9 @@ sbatch: error: Improperly formed environment variable (STEPS=(module load MATLAB
 12:56:02 submitted 3649572: python run_e69_noise.py --name imagenet_r_vit_b_16_in21k --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name imagenet_r_vit_b_16_in21k --seed 1 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name imagenet_r_vit_b_16_in21k --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name imagenet_r_vit_b_16_in21k --seed 3 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name imagenet_r_vit_b_16_in21k --seed 4 >> results/logs/e69.log 2>&1
 13:13:45 finished 3649572:  COMPLETED   00:14:39 
 13:13:45 submitted 3649615: python run_e69_noise.py --name cifar100f --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100f --seed 1 >> results/logs/e69.log 2>&1
+13:29:34 finished 3649615:  COMPLETED   00:09:44 
+13:29:34 submitted 3649635: python run_e69_noise.py --name cifar100f --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100f --seed 3 >> results/logs/e69.log 2>&1
+13:54:00 finished 3649635:  COMPLETED   00:09:37 
+13:54:00 submitted 3649669: python run_e69_noise.py --name cifar100f --seed 4 >> results/logs/e69.log 2>&1
+13:59:07 finished 3649669:  COMPLETED   00:04:52 
+13:59:07 submitted 3649682: python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e69.log 2>&1

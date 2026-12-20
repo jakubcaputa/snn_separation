@@ -5,8 +5,6 @@ dataset/
 *.pdf
 *.pptx
 *.npz
-prezentacja/demo_script.md
-prezentacja/doktorat_kierunki.md
 __pycache__/
 snn_sep_venv/
 .pytest_cache/
@@ -22,3 +20,6 @@ experiments/hpc/logs/
 # (reguły *.png i experiments/**/results/ wyżej by je wycięły).
 !experiments/e3_sparsity_third_factor/figures/
 !experiments/e3_sparsity_third_factor/figures/*.png
+
+# paczka z aplikacją do wysłania (odtwarza ją make_app_zip.sh)
+dist/

@@ -9,18 +9,19 @@ Model jest ograniczany danymi patch-clamp Madara, Ewella i Jonesa (BioStudies
 S-BSST219): te same bodźce wejściowe, cztery typy komórek, eksperyment
 farmakologiczny przed/po gabazynie.
 
-**Dokumentacja — każdy fakt ma jedno miejsce, pozostałe odsyłają.** Zacznij od STATUS sek. 0
-(gdzie jesteśmy) i sek. 4 (co dalej).
+**Dokumentacja.** Zacznij od [article/PLAN_PUBLIKACJI.md](article/PLAN_PUBLIKACJI.md), sekcja „Plan od 2026-12-20”:
+tam jest aktualny stan obu artykułów i dalsze kroki.
 
 | plik | pytanie |
 |---|---|
-| [STATUS.md](STATUS.md) | **gdzie jesteśmy, co dalej i w jakiej kolejności**; wyniki E1–E2 |
+| [article/PLAN_PUBLIKACJI.md](article/PLAN_PUBLIKACJI.md) | **gdzie jesteśmy i co dalej** (artykuły PLOS CB i ECAI) |
+| [STATUS.md](STATUS.md) | wyniki E1–E2 i stan do listopada 2026 (kod odsyła do numerów sekcji) |
 | [experiments/e3_sparsity_third_factor/README.md](experiments/e3_sparsity_third_factor/README.md) | E3 — rzadkość jako trzeci czynnik uczenia (wyniki, mechanizm, dalsze kroki) |
 | [experiments/calib_exvivo/README.md](experiments/calib_exvivo/README.md) | kalibracja do skrawka, R_w, przewidywanie dla gabazyny |
 | `README.md` (ten) | jak zainstalować, uruchomić, gdzie co leży |
-| [PLAN_BADAWCZY.md](PLAN_BADAWCZY.md) | hipotezy H1–H5 i plan E1–E7 — ⚠️ historyczny |
-| [ml_paper.md](ml_paper.md) | pierwotny pomysł na artykuł ML (realizowany jako E3) — ⚠️ historyczny |
-| [article/](article/) | draft artykułu (Overleaf), figury, prezentacja i jej notatki |
+| [PLAN_BADAWCZY.md](archive/docs/PLAN_BADAWCZY.md) | hipotezy H1–H5 i plan E1–E7 — ⚠️ historyczny |
+| [ml_paper.md](archive/docs/ml_paper.md) | pierwotny pomysł na artykuł ML (realizowany jako E3) — ⚠️ historyczny |
+| [article/](article/) | drafty `plos_cb_draft.tex` i `ecai_draft.tex`, figury, prezentacja i jej notatki |
 
 ---
 
@@ -128,8 +129,8 @@ identyczna) i poprawność kalibracji.
 ## Struktura repozytorium
 
 ```
-interactive_dg.py          narzędzie Streamlit — tryb pojedynczego neuronu (LIF)
-                           i tryb sieci (Izhikevich)
+interactive_dg.py          narzędzie Streamlit: pojedynczy neuron (LIF), sieć (Izhikevich)
+slice_mode.py              i tryb skrawka z gabazyną (model wprost z experiments/dg_core)
 dg_params.py               jedyne źródło prawdy dla częstotliwości wejścia PP
                            (40 włókien × 10 Hz = 400 Hz aggregate)
 
@@ -142,15 +143,12 @@ experiments/               łańcuch eksperymentalny bez GUI — z linii polece�
   readout_deferred/
   hpc/
 
-separation_parameters_sweep/   linia LIF pojedynczego neuronu
-single_neuron_patsep.py        (jej zależność)
-
-article/                   draft artykułu (Overleaf), figury, prezentacja .pptx
-                           article_draft.tex · figures/ · make_article_figures.py
+article/                   drafty (plos_cb_draft.tex, ecai_draft.tex), plan publikacji, figury,
+                           skrypty figur, prezentacja .pptx
+korespondencja/            maile z prof. Błasiak (archiwum/ — szkice niewysłane)
 
 tests/                     regresja modelu i kalibracji
-archive/                   skrypty, które zrobiły swoje — patrz archive/README.md
-prezentacja/               materiały na spotkania
+archive/                   skrypty i dokumenty, które zrobiły swoje — patrz archive/README.md
 dataset/                   dane Madara (poza gitem)
 papers/                    literatura w PDF (poza gitem)
 ```
@@ -197,7 +195,7 @@ było tłumaczyć numeracji. **Każdy folder odpowiada na jedno pytanie.**
 | `hpc/` | skrypty SLURM na Athenie (PLGrid); łańcuch E3 `e3_driver.sh` + `e3_queue.txt` | — |
 
 Statusy i wyniki: [STATUS.md](STATUS.md) sek. 3. Eksperymenty jeszcze niezbudowane
-(E3-S, E4–E7) i pełne brzmienie hipotez: [PLAN_BADAWCZY.md](PLAN_BADAWCZY.md).
+(E3-S, E4–E7) i pełne brzmienie hipotez: [PLAN_BADAWCZY.md](archive/docs/PLAN_BADAWCZY.md).
 E3 i kalibracja mają własne README w folderach. Kod E3 jest osobną bazą kodu od
 `snn_stdp_vs_surrogate_gradient` (to repo najwyżej importujemy, nie modyfikujemy).
 
@@ -210,11 +208,8 @@ python article/make_article_figures.py   # figury artykułu + figury slajdów (a
 python article/build_presentation.py     # article/prezentacja_stan_prac.pptx
 ```
 
-`article/article_draft.tex` kompiluje się na Overleafie (`pdflatex`, dwa przebiegi,
-bez bibtexa — bibliografia jest inline). Zakres: **aplikacja dla neurobiologów
-+ mechanizm separacji**; draft nie przesądza tezy pracy, bo ta decyzja jest otwarta
-([STATUS.md](STATUS.md) sek. 4.1). Zawartość `article/`: [STATUS.md](STATUS.md)
-sek. 6; objaśnienie prezentacji slajd po slajdzie: [article/prezentacja_notatki.md](article/prezentacja_notatki.md).
+Oba drafty kompilują się na Overleafie (`pdflatex`, dwa przebiegi, bez bibtexa — bibliografia jest inline)
+i lokalnie przez `tectonic`. Objaśnienie prezentacji slajd po slajdzie: [article/prezentacja_notatki.md](article/prezentacja_notatki.md).
 
 Figury i deck są **generowane, nie wklejane** — liczby biorą się z
 `experiments/*/results/*.npz` albo z jawnie oznaczonych wartości zapisanych w STATUS.
@@ -230,7 +225,7 @@ reszta `*.png`/`*.pptx` — odtwarza się je dwoma poleceniami wyżej.
 
 Cztery pułapki, z których **każda już raz cicho zepsuła wynik**: skalowanie sieci
 przez `scaled(N)` · dwa reżimy mossy cells · separacja czy wyciszenie · potrójna
-rola `K_GC`. Opis i konsekwencje: [PLAN_BADAWCZY.md](PLAN_BADAWCZY.md) sek. 3.5.
+rola `K_GC`. Opis i konsekwencje: [PLAN_BADAWCZY.md](archive/docs/PLAN_BADAWCZY.md) sek. 3.5.
 Przeczytaj, zanim dopiszesz nową siatkę — nie po tym, jak wyniki wyjdą dziwne.
 
 ---
@@ -245,7 +240,7 @@ wynik nie wymaga przeliczenia.** Pilnują tego testy w [tests/](tests/).
 
 Standard odtwarzalności docelowy dla publikacji (determinizm przebiegów, YAML-e
 konfiguracji, warstwy danych na Zenodo, kontener):
-[PLAN_BADAWCZY.md](PLAN_BADAWCZY.md) sek. 7.3.
+[PLAN_BADAWCZY.md](archive/docs/PLAN_BADAWCZY.md) sek. 7.3.
 
 ---
 

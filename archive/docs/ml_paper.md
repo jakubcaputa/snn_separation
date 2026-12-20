@@ -2,14 +2,14 @@
 
 *Utworzono 2026-10-07. Status: **historyczny** — wariant M1 został zrealizowany jako E3.*
 
-> **2026-10-31 — gdzie są wyniki:** [`experiments/e3_sparsity_third_factor/README.md`](experiments/e3_sparsity_third_factor/README.md).
+> **2026-10-31 — gdzie są wyniki:** [`experiments/e3_sparsity_third_factor/README.md`](../../experiments/e3_sparsity_third_factor/README.md).
 > W skrócie: „nowość → rzadszy kod” nie jest ogólnie korzystne — kierunek wyznacza reguła uczenia
 > (osłabianie wag tak/nie) i podobieństwo wzorców; kontrola o dopasowanej rzadkości (ten plik,
 > sek. 1) okazała się kluczowa. Plan artykułu ML: STATUS sek. 4.1 (wariant M1). Ten plik zostaje
 > jako zapis pierwotnego pomysłu.
 
 > **2026-10-12:** wariant M1 jest rozpisany jako eksperyment E3 w
-> [`experiments/e3_sparsity_third_factor/README.md`](experiments/e3_sparsity_third_factor/README.md).
+> [`experiments/e3_sparsity_third_factor/README.md`](../../experiments/e3_sparsity_third_factor/README.md).
 > Dwie zmiany względem tego pliku: (1) **kod powstaje w `snn_separation`**, a repo
 > `snn_stdp_vs_surrogate_gradient` służy co najwyżej jako źródło importu lub danych
 > i nie jest modyfikowane (sek. 1 i 8 poniżej są w tym punkcie nieaktualne);

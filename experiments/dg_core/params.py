@@ -109,6 +109,9 @@ class DGConfig:
     tau_in_gc: float = TAU_IN_GC
     K_GC_sd: float = 0.0
     K_seed: int = 0
+    # Ile niezależnych kopii sieci siedzi w tej konfiguracji (tryb skrawka w aplikacji, `exvivo.run_protocol_batched`):
+    # te same komórki, więc to samo K, w każdej kopii. 1 (domyślnie) = jak dotąd.
+    K_copies: int = 1
 
     # ── Zawodność synaptyczna („spike-wise noise" Madara) ─────────────────────
     # Prawdopodobieństwo, że pojedynczy spajk presynaptyczny faktycznie przekaże
