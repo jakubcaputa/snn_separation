@@ -415,7 +415,7 @@ def build():
     _text(s, Inches(0.75), Inches(5.24), Inches(7.45), Inches(1.55), [
         [("Bilans techniczny ECAI (eksperymenty ZAMROŻONE 20.12):", {"bold": True, "color": GREEN, "size": 13.5})],
         [("Objętość: ", {"bold": True}), ("~4.5 str. tekstu + ~1.6 str. bibliografii (limit ECAI: 7 + 2 str. → ~2 str. bezpiecznego zapasu)."), ],
-        [("Szanse: ", {"bold": True}), ("wzrost z ~30–40% do ~50–60% na ECAI 2027 (mocna, czysta historia z nową przewagą latencji 30× i pełnym rygorem; TMLR jako plan B ~70%).")],
+        [("Szanse: ", {"bold": True}), ("moja ocena, bez twardych danych: wyższe niż przed przebudową (100 zamiast 3000 kroków, dowód ograniczenia). Główne ryzyko: recenzent uzna metodę za znany RLS. TMLR jako plan B.")],
     ], size=12.5, margin=0, space_after=5)
 
     # Prawa kolumna: uczciwe ograniczenia i wycofane tropy
@@ -428,7 +428,7 @@ def build():
         [("Nie „w pełni lokalne”: ", {"bold": True, "color": NAVY}),
          ("ω i β zależą od jednego globalnego skalara μ (z iteracji potęgowej).")],
         [("Szum wag (E6.9): ", {"bold": True, "color": NAVY}),
-         ("100 kroków bezpieczne przy szumie 2%, przy 5–10% rośnie błąd (H-N1 nie przeszło na SHD; opisane w Limitations + Dodatek F).")],
+         ("100 kroków bezpieczne przy szumie 2%; przy 5% strata do 0.13, przy 10% załamanie na 4 z 5 zbiorów (H-N1 nie przeszło; Limitations, Dodatek F).")],
         [("Literatura sprawdzona: ", {"bold": True, "color": NAVY}),
          ("dynamikę 2. rzędu w hamowaniu opisali Aitchison & Lengyel (2016) — nasze to zastosowanie w CL, ograniczenie ze znanym μ_min i impulsy stopniowane.")],
         [("Świadomie wycofane: ", {"bold": True, "color": MUTED}),

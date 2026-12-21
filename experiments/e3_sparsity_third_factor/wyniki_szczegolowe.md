@@ -1223,7 +1223,7 @@ Skalowanie √μ zostaje, koszt 2.2–2.3×. To tempo asymptotyczne; dokładnoś
 Zbiór testowy, 5 ziaren, N = 10 000, impulsy stopniowane; szum mnożny niezależny dla każdej wagi. `results/e69/`, `python run_e69_noise.py --analyze`; tabela do artykułu: `article/make_ecai_noise_table.py`.
 
 **H-N1 (szum 10%, μ₀ = 100, T = 50, strata ≤ 0.04 na każdym zbiorze): NIE PRZECHODZI.** Straty: CIFAR-100×ResNet 0.036, CUB 0.010, ImageNet-R 0.011, **SHD 0.042**
-(CIFAR-100×ViT: w chwili zapisu 1 z 5 ziaren, 0.005; werdyktu nie zmienia, bo wystarczy jeden zbiór).
+CIFAR-100×ViT 0.006. Komplet: 25 przebiegów.
 
 Opisowo, strata do rozwiązania dokładnego bez szumu, najgorszy zbiór:
 

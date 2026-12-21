@@ -21,5 +21,7 @@ experiments/hpc/logs/
 !experiments/e3_sparsity_third_factor/figures/
 !experiments/e3_sparsity_third_factor/figures/*.png
 
+prezentacja/doktorat_kierunki.md
+
 # paczka z aplikacją do wysłania (odtwarza ją make_app_zip.sh)
 dist/

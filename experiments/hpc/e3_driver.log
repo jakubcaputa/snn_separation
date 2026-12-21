@@ -794,3 +794,9 @@ sbatch: error: Improperly formed environment variable (STEPS=(module load MATLAB
 13:54:00 submitted 3649669: python run_e69_noise.py --name cifar100f --seed 4 >> results/logs/e69.log 2>&1
 13:59:07 finished 3649669:  COMPLETED   00:04:52 
 13:59:07 submitted 3649682: python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 0 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 1 >> results/logs/e69.log 2>&1
+14:15:58 finished 3649682:  COMPLETED   00:09:33 
+14:15:58 submitted 3649712: python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 2 >> results/logs/e69.log 2>&1;python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 3 >> results/logs/e69.log 2>&1
+14:26:11 finished 3649712:  COMPLETED   00:09:44 
+14:26:11 submitted 3649726: python run_e69_noise.py --name cifar100_vit_b_16_in21k --seed 4 >> results/logs/e69.log 2>&1
+14:36:53 finished 3649726:  COMPLETED   00:04:50 
+14:36:53 queue empty

@@ -315,7 +315,7 @@ def build():
         [("W większej sieci (2000 GC) hamowanie fazowe POGARSZA separację:", {"bold": True, "color": ACCENT, "size": 13.5})],
         [("Przy tym samym odsetku aktywnych GC (5%, 10%, 20%): w 200 GC brak efektu, ale w 2000 GC separacja spada o ", {"size": 12.2}),
          ("−0.10 do −0.18 (p < 10⁻⁵)", {"bold": True, "size": 12.2}),
-         (". Dzieje się tak także w reżimie skrawka (P3c).", {"size": 12.2})],
+         (". W reżimie skrawka kierunek jest ten sam, ale efekt słabszy (2 z 18 testów).", {"size": 12.2})],
     ], margin=0, space_after=4)
 
     _box(s, Inches(6.78), Inches(5.48), Inches(6.00), Inches(1.45), SOFT_BLUE, line=BLUE, line_w=1.3)
@@ -384,10 +384,10 @@ def build():
         s, Inches(0.55), Inches(1.90), Inches(12.23), Inches(2.90),
         ["Miara (mediana po GC)", "Kontrola\n(model)", "Wariant A\nfazowe −30%, toniczne −30%", "Wariant B\nfazowe −71%, toniczne 0%"],
         [
-            ["Częstotliwość GC (zmiana)", "3.0 Hz", "×1.82  (+2.3 Hz)", "×1.62  (+1.8 Hz)"],
+            ["Częstotliwość GC (zmiana)", "3.2 Hz", "×1.82  (+2.3 Hz)", "×1.62  (+1.8 Hz)"],
             ["Powtarzalność R_w", "0.42", "0.75  (+0.33)", "0.61  (+0.19)"],
             ["Podobieństwo wyjść R_b", "0.32", "0.57  (+0.25)", "0.47  (+0.15)"],
-            ["Separacja  R_in − R_b", "0.44", "0.19  (−0.25)", "0.28  (−0.16)"],
+            ["Separacja  R_in − R_b", "0.44", "0.19  (−0.25)", "0.29  (−0.15)"],
         ],
         [Inches(3.43), Inches(1.80), Inches(3.50), Inches(3.50)],
         font_size=13, highlight_cols=(2, 3),
