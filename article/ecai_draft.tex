@@ -41,6 +41,7 @@
   \item \textbf{Two global scalars.} $\omega$ and $\beta$ depend on one number, $\mu$, obtained by power iteration. The text says so; do not
         write ``fully local''.
   \item \textbf{Weight noise} (Section~\ref{sec:limits}, Appendix~F): test set, 5 seeds (E6.9). Criterion H-N1 failed on SHD. Floor 10 with 50 steps looks better (loss at most 0.02) but was chosen after the fact: descriptive only.
+  \item \textbf{Signs of $L$.} $L$ is a covariance: in the toy demo (\texttt{article/demo\_ecai\_metoda.py}) about half of its entries are negative, i.e.\ excitation. Now stated in Limitations (iii); decide whether ``inhibition'' needs a footnote early on.
   \item \textbf{Length.} Compiled on 2026-12-20 in this generic template: main text about 4.5 pages (this box included), references about 1.6 pages. Re-measure in the ECAI template; about 2 pages are free.
   \item \textbf{References.} All entries complete. Average accuracies 0.942 / 0.927 of RanPAC are from the Fly-CL paper; check whether they include first-task adaptation.
   \item \textbf{Withdrawn, do not reintroduce:} robustness to 8-bit weights (artefact of unequal quantisation, E6.2b); robustness to weight
@@ -336,7 +337,7 @@ circuits use such a term is an open question; our units are abstractions.
 \paragraph{Limitations.}
 \label{sec:limits}
 (i) Features come from frozen networks, and the solution is that of existing analytic learners, not a better one. (ii) Recall uses two gains shared by the layer, derived from one measured
-eigenvalue. (iii) Units are sigma-delta units with two state variables and carry positive and negative values; they are not biophysical neurons, and inhibition acts within one step.
+eigenvalue. (iii) Units are sigma-delta units with two state variables and carry positive and negative values; they are not biophysical neurons, and inhibition acts within one step. $L$ is a covariance, so it also has negative entries: units that were active in alternation excite each other, which a circuit obeying Dale's law would need extra cells for.
 (iv) Acceleration is sensitive to errors in the inhibitory weights, which break the assumption $L\succeq0$ of Theorem~\ref{thm:acc}. We multiplied every weight by
 independent Gaussian noise (Appendix~F). With 2\% noise, 100 steps still come within 0.007 of the noise-free solution on every benchmark. With 5\% noise they lose up to 0.13, and with 10\% noise recall
 collapses on four of five. Stopping early helps: 30 steps with 10\% noise lose at most 0.024, about as much as 30 steps without noise. Stronger damping also helps, but the one setting we fixed in advance

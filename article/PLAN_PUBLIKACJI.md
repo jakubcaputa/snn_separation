@@ -55,6 +55,7 @@ Tropy z oceny, które są już zamknięte: odporność na 8 bitów i szum jako z
 Z ich bibliografii wynikło ważniejsze: dynamikę drugiego rzędu w obwodach z hamowaniem opisali już Aitchison i Lengyel 2016 (Hamiltonian Monte Carlo) — **nie piszemy, że jest nowa**; nowe jest zastosowanie, ograniczenie ze znaną dolną granicą i impulsy stopniowane.
 **Aplikacja (2026-12-20):** nowy tryb „Skrawek: gabazyna” (`slice_mode.py`; model wprost z `dg_core`, wszystkie sweepy w jednej symulacji: `exvivo.run_protocol_batched`), suwak FS→HMC, poprawiona tabela bilansu hamowania.
 Na protokole Madara R_in 0.75 i sieci 0 nowy przebieg daje A: ×1.73, R_w 0.43 → 0.76, R_b 0.33 → 0.57; B: ×1.57, 0.63, 0.47 (zapisane przewidywania z trzech sieci: ×1.82, 0.42 → 0.75, 0.32 → 0.57; ×1.62, 0.61, 0.47). Ustawienia domyślne trybu populacji bez zmian co do bitu; 20 testów przechodzi.
+**Skrypt objaśniający metodę ECAI (2026-12-22):** `article/demo_ecai_metoda.py` → `article/demo_ecai/*.png` (poza gitem), ok. 30 s na CPU. Wyszło przy nim: L ma wagi obu znaków (ok. połowa ujemnych, czyli pobudzenie) — dopisane do Limitations (iii) draftu.
 **Porządki (2026-12-20):** dokumenty historyczne w `archive/docs/`, linia LIF w `archive/lif_2026-07/`, skrypty powłoki E3 w `runners/`, niewysłane szkice maili w `korespondencja/archiwum/`.
 
 ### PLOS — stan 2026-12-20: draft zaktualizowany po P1–P6
